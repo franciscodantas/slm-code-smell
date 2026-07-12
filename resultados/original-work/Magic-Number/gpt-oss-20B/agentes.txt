@@ -1,0 +1,195 @@
+
+===== Test 1 =====
+
+Test Code:
+@Override
+    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+
+        if (isClosed()) {
+            logger.debug("{} Dropping register for a closed channel", logPrefix());
+        }
+
+        channel = ctx.channel();
+
+        if (debugEnabled) {
+            logPrefix = null;
+            logger.debug("{} channelRegistered()", logPrefix());
+        }
+
+        logPrefix = null;
+        pristine = true;
+        fallbackCommand = null;
+
+        setState(LifecycleState.REGISTERED);
+
+        readBuffer = ctx.alloc().buffer(8192 * 8);
+        rsm = new RedisStateMachine();
+        ctx.fireChannelRegistered();
+    }
+1. Result: YES  
+The code contains the numeric literal `8192 * 8` used to allocate the buffer. Both `8192` and `8` are hard‑coded values with no descriptive name, making them magic numbers. They should be extracted into named constants to improve readability and maintainability.
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+private RedisCommand<?, ?, ?> potentiallyWrapLatencyCommand(RedisCommand<?, ?, ?> command) {
+
+        if (!latencyMetricsEnabled) {
+            return command;
+        }
+
+        if (command instanceof WithLatency) {
+
+            WithLatency withLatency = (WithLatency) command;
+
+            withLatency.firstResponse(-1);
+            withLatency.sent(nanoTime());
+
+            return command;
+        }
+
+        LatencyMeteredCommand<?, ?, ?> latencyMeteredCommand = new LatencyMeteredCommand<>(command);
+        latencyMeteredCommand.firstResponse(-1);
+        latencyMeteredCommand.sent(nanoTime());
+
+        return latencyMeteredCommand;
+    }
+2. Result: YES  
+The method contains the literal `-1` used as an argument to `firstResponse`. This numeric literal is hard‑coded directly in the code, making it a magic number. It should be extracted into a descriptive constant (e.g., `INITIAL_RESPONSE_TIME = -1`) to improve readability and maintainability.
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+private int getConnectionAttempts() {
+        return Math.max(1, partitions.size());
+    }
+3. Result: YES  
+The method uses the numeric literal `1` directly in the call to `Math.max`. This literal is a magic number because it is hard‑coded without any descriptive name or constant, making the code less readable and harder to maintain.
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+        long pos = 0;
+        AnnotatedLargeText logText;
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+
+        while (!logText.isComplete()) {
+            // Instead of us hitting the log file as many times as possible, instead we get the information once every
+            // second to avoid CPU usage getting very high.
+            Thread.sleep(1000);
+            logText = getLogText();
+            pos = logText.writeLogTo(pos, out);
+        }
+    }
+4. Result: YES  
+The method contains numeric literals that are not assigned to descriptive constants or variables: `0` used to initialize `pos` and `1000` passed to `Thread.sleep`. These hard‑coded values are considered magic numbers because their purpose is not immediately clear from the code itself. To eliminate the smell, they should be extracted into named constants (e.g., `INITIAL_POSITION` and `SLEEP_INTERVAL_MS`).
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+public final long getStartTimeInMillis() {
+        if (startTime == 0)   return timestamp;   // fallback: approximate by the queuing time
+        return startTime;
+    }
+5. Result: YES  
+The method uses the numeric literal `0` directly in the comparison `startTime == 0`. This literal is a magic number because it is hard‑coded without a descriptive name, making the intent unclear and reducing maintainability.
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+public void waitUntilOnline() throws InterruptedException {
+        synchronized (statusChangeLock) {
+            while (!isOnline())
+                statusChangeLock.wait(1000);
+        }
+    }
+6. Result: YES  
+The literal `1000` is used directly as the timeout argument to `wait()`. Since it has no descriptive name or context, it is a magic number that should be extracted into a named constant.
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+public String getServletPrefix() {
+                        String result = this.path;
+                        int index = result.indexOf('*');
+                        if (index != -1) {
+                                result = result.substring(0, index);
+                        }
+                        if (result.endsWith("/")) {
+                                result = result.substring(0, result.length() - 1);
+                        }
+                        return result;
+                }
+7. Result: YES  
+The method uses numeric literals directly: `-1` in the comparison `index != -1` and `1` in the expression `result.length() - 1`. These literals are not named constants, so they constitute magic numbers.
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+private void performShutdown() {
+                try {
+                        Thread.sleep(500L);
+                }
+                catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                }
+                Assert.state(this.context != null, "'context' must not be null");
+                this.context.close();
+        }
+8. Result: YES  
+The literal `500L` is used directly in the code as the argument to `Thread.sleep`. This numeric constant is not defined as a named constant or variable, making it a magic number.
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+private String cleanBasePath(String basePath) {
+                if (StringUtils.hasText(basePath) && basePath.endsWith("/")) {
+                        return basePath.substring(0, basePath.length() - 1);
+                }
+                return basePath;
+        }
+9. Result: YES  
+The method uses the numeric literal `1` directly in the expression `basePath.length() - 1`. This literal is a magic number because it is hard‑coded without any descriptive name, making the intent less clear and the code harder to maintain.
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+@Override
+        public Void invoke(File f, VirtualChannel channel) throws IOException {
+            try (OutputStream os = p.getOut();
+                 OutputStream out = new GZIPOutputStream(os, 8192);
+                 RandomAccessFile raf = new RandomAccessFile(f, "r")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = raf.read(buf)) >= 0) {
+                    out.write(buf, 0, len);
+                }
+                return null;
+            }
+        }
+    }
+10. Result: YES  
+The literal `8192` is used directly as the buffer size for the `GZIPOutputStream` and for the byte array. This numeric value is hard‑coded without a descriptive constant or comment, making it a classic magic number.
+===========
+

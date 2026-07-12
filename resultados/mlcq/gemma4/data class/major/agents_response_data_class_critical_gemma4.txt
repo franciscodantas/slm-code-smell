@@ -1,0 +1,797 @@
+
+===== Test 1 =====
+
+Code:
+public interface MetricsIndexerSource extends BaseSource {
+  // Metrics2 and JMX constants
+  String METRICS_NAME = "PhoenixIndexer";
+  String METRICS_CONTEXT = "phoenix";
+  String METRICS_DESCRIPTION = "Metrics about the Phoenix Indexer";
+  String METRICS_JMX_CONTEXT = "RegionServer,sub=" + METRICS_NAME;
+
+  String INDEX_PREPARE_TIME = "indexPrepareTime";
+  String INDEX_PREPARE_TIME_DESC = "Histogram for the time in milliseconds for preparing an index write";
+  String SLOW_INDEX_PREPARE = "slowIndexPrepareCalls";
+  String SLOW_INDEX_PREPARE_DESC = "The number of index preparations slower than the configured threshold";
+
+  String INDEX_WRITE_TIME = "indexWriteTime";
+  String INDEX_WRITE_TIME_DESC = "Histogram for the time in milliseconds for writing an index update";
+  String SLOW_INDEX_WRITE = "slowIndexWriteCalls";
+  String SLOW_INDEX_WRITE_DESC = "The number of index writes slower than the configured threshold";
+
+  String DUPLICATE_KEY_TIME = "duplicateKeyCheckTime";
+  String DUPLICATE_KEY_TIME_DESC = "Histogram for the time in milliseconds to handle ON DUPLICATE keywords";
+  String SLOW_DUPLICATE_KEY = "slowDuplicateKeyCheckCalls";
+  String SLOW_DUPLICATE_KEY_DESC = "The number of on duplicate key checks slower than the configured threshold";
+
+  String PRE_WAL_RESTORE_TIME = "preWALRestoreTime";
+  String PRE_WAL_RESTORE_TIME_DESC = "Histogram for the time in milliseconds for Indexer's preWALRestore";
+  String SLOW_PRE_WAL_RESTORE = "slowPreWALRestoreCalls";
+  String SLOW_PRE_WAL_RESTORE_DESC = "The number of preWALRestore calls slower than the configured threshold";
+
+  String POST_PUT_TIME = "postPutTime";
+  String POST_PUT_TIME_DESC = "Histogram for the time in milliseconds for Indexer's postPut";
+  String SLOW_POST_PUT = "slowPostPutCalls";
+  String SLOW_POST_PUT_DESC = "The number of postPut calls slower than the configured threshold";
+
+  String POST_DELETE_TIME = "postDeleteTime";
+  String POST_DELETE_TIME_DESC = "Histogram for the time in milliseconds for Indexer's postDelete";
+  String SLOW_POST_DELETE = "slowPostDeleteCalls";
+  String SLOW_POST_DELETE_DESC = "The number of postDelete calls slower than the configured threshold";
+
+  String POST_OPEN_TIME = "postOpenTime";
+  String POST_OPEN_TIME_DESC = "Histogram for the time in milliseconds for Indexer's postOpen";
+  String SLOW_POST_OPEN = "slowPostOpenCalls";
+  String SLOW_POST_OPEN_DESC = "The number of postOpen calls slower than the configured threshold";
+
+  /**
+   * Updates the index preparation time histogram (preBatchMutate).
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateIndexPrepareTime(long t);
+
+  /**
+   * Increments the number of slow calls prepare an index write.
+   */
+  void incrementNumSlowIndexPrepareCalls();
+
+  /**
+   * Updates the index write time histogram (postBatchMutate).
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateIndexWriteTime(long t);
+
+  /**
+   * Increments the number of slow calls to write to the index.
+   */
+  void incrementNumSlowIndexWriteCalls();
+
+  /**
+   * Updates the preWALRestore time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePreWALRestoreTime(long t);
+
+  /**
+   * Increments the number of slow preWALRestore calls.
+   */
+  void incrementNumSlowPreWALRestoreCalls();
+
+  /**
+   * Updates the postPut time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostPutTime(long t);
+
+  /**
+   * Increments the number of slow postPut calls.
+   */
+  void incrementNumSlowPostPutCalls();
+
+  /**
+   * Updates the postDelete time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostDeleteTime(long t);
+
+  /**
+   * Increments the number of slow postDelete calls.
+   */
+  void incrementNumSlowPostDeleteCalls();
+
+  /**
+   * Updates the postOpen time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostOpenTime(long t);
+
+  /**
+   * Increments the number of slow postOpen calls.
+   */
+  void incrementNumSlowPostOpenCalls();
+
+  /**
+   * Updates the preIncrementAfterRowLock time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateDuplicateKeyCheckTime(long t);
+
+  /**
+   * Increments the number of slow preIncrementAfteRowLock calls.
+   */
+  void incrementSlowDuplicateKeyCheckCalls();
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not contain the Data Class smell because while it defines many constants (fields), it also defines numerous method signatures (`updateIndexPrepareTime`, `incrementNumSlowIndexPrepareCalls`, etc.). These methods represent distinct behaviors and operations related to metrics tracking, indicating that the interface is defining a contract for functionality rather than merely acting as a container for data fields.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The code does not contain the Data Class smell because while it defines many constants (fields), it also defines numerous method signatures (`updateIndexPrepareTime`, `incrementNumSlowIndexPrepareCalls`, etc.). These methods represent distinct behaviors and operations related to metrics tracking, indicating that the interface is defining a contract for functionality rather than merely acting as a container for data fields.
+
+========================================================
+
+
+===== Test 2 =====
+
+Code:
+public final class AtlasPerfTracer {
+    protected final Logger logger;
+    protected final String tag;
+    private   final long   startTimeMs;
+
+    private static long reportingThresholdMs = 0L;
+
+    public static Logger getPerfLogger(String name) {
+        return LoggerFactory.getLogger("org.apache.atlas.perf." + name);
+    }
+
+    public static Logger getPerfLogger(Class<?> cls) {
+        return AtlasPerfTracer.getPerfLogger(cls.getName());
+    }
+
+    public static boolean isPerfTraceEnabled(Logger logger) {
+        return logger.isDebugEnabled();
+    }
+
+    public static AtlasPerfTracer getPerfTracer(Logger logger, String tag) {
+        return new AtlasPerfTracer(logger, tag);
+    }
+
+    public static void log(AtlasPerfTracer tracer) {
+        if (tracer != null) {
+            tracer.log();
+        }
+    }
+
+    private AtlasPerfTracer(Logger logger, String tag) {
+        this.logger = logger;
+        this.tag    = tag;
+        startTimeMs = System.currentTimeMillis();
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public long getStartTime() {
+        return startTimeMs;
+    }
+
+    public long getElapsedTime() {
+        return System.currentTimeMillis() - startTimeMs;
+    }
+
+    public void log() {
+        long elapsedTime = getElapsedTime();
+        if (elapsedTime > reportingThresholdMs) {
+            logger.debug("PERF|{}|{}", tag, elapsedTime);
+        }
+    }
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not contain the Data Class smell because the class encapsulates state (`startTimeMs`, `tag`) and provides meaningful, related behavior that acts upon that state. Specifically, the `getElapsedTime()` method calculates a derived property from internal state, and the `log()` method executes complex logic (checking if elapsed time exceeds a threshold) before performing an action using the internal logger. The class is designed to manage the lifecycle of performance tracing, making it more than just a passive data container.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The code does not contain the Data Class smell because the class encapsulates state (`startTimeMs`, `tag`) and provides meaningful, related behavior that acts upon that state. Specifically, the `getElapsedTime()` method calculates a derived property from internal state, and the `log()` method executes complex logic (checking if elapsed time exceeds a threshold) before performing an action using the internal logger. The class is designed to manage the lifecycle of performance tracing, making it more than just a passive data container.
+
+========================================================
+
+
+===== Test 3 =====
+
+Code:
+public class GroupMultiplicitiesElements extends AbstractParserRuleElementFinder {
+		private final ParserRule rule = (ParserRule) GrammarUtil.findRuleForName(getGrammar(), "org.eclipse.xtext.validation.ConcreteSyntaxValidationTestLanguage.GroupMultiplicities");
+		private final Group cGroup = (Group)rule.eContents().get(1);
+		private final Keyword cNumberSignDigitFourKeyword_0 = (Keyword)cGroup.eContents().get(0);
+		private final Assignment cVal1Assignment_1 = (Assignment)cGroup.eContents().get(1);
+		private final RuleCall cVal1IDTerminalRuleCall_1_0 = (RuleCall)cVal1Assignment_1.eContents().get(0);
+		private final Keyword cKw1Keyword_2 = (Keyword)cGroup.eContents().get(2);
+		private final Group cGroup_3 = (Group)cGroup.eContents().get(3);
+		private final Assignment cVal2Assignment_3_0 = (Assignment)cGroup_3.eContents().get(0);
+		private final RuleCall cVal2IDTerminalRuleCall_3_0_0 = (RuleCall)cVal2Assignment_3_0.eContents().get(0);
+		private final Assignment cVal3Assignment_3_1 = (Assignment)cGroup_3.eContents().get(1);
+		private final RuleCall cVal3IDTerminalRuleCall_3_1_0 = (RuleCall)cVal3Assignment_3_1.eContents().get(0);
+		private final Keyword cKw2Keyword_4 = (Keyword)cGroup.eContents().get(4);
+		private final Group cGroup_5 = (Group)cGroup.eContents().get(5);
+		private final Assignment cVal4Assignment_5_0 = (Assignment)cGroup_5.eContents().get(0);
+		private final RuleCall cVal4IDTerminalRuleCall_5_0_0 = (RuleCall)cVal4Assignment_5_0.eContents().get(0);
+		private final Assignment cVal5Assignment_5_1 = (Assignment)cGroup_5.eContents().get(1);
+		private final RuleCall cVal5IDTerminalRuleCall_5_1_0 = (RuleCall)cVal5Assignment_5_1.eContents().get(0);
+		private final Keyword cKw3Keyword_6 = (Keyword)cGroup.eContents().get(6);
+		private final Group cGroup_7 = (Group)cGroup.eContents().get(7);
+		private final Assignment cVal6Assignment_7_0 = (Assignment)cGroup_7.eContents().get(0);
+		private final RuleCall cVal6IDTerminalRuleCall_7_0_0 = (RuleCall)cVal6Assignment_7_0.eContents().get(0);
+		private final Assignment cVal7Assignment_7_1 = (Assignment)cGroup_7.eContents().get(1);
+		private final RuleCall cVal7IDTerminalRuleCall_7_1_0 = (RuleCall)cVal7Assignment_7_1.eContents().get(0);
+		
+		//GroupMultiplicities:
+		//	"#4" val1=ID "kw1" (val2=ID val3=ID)? "kw2" (val4+=ID val5+=ID)+ "kw3" (val6+=ID val7+=ID)*;
+		@Override public ParserRule getRule() { return rule; }
+		
+		//"#4" val1=ID "kw1" (val2=ID val3=ID)? "kw2" (val4+=ID val5+=ID)+ "kw3" (val6+=ID val7+=ID)*
+		public Group getGroup() { return cGroup; }
+		
+		//"#4"
+		public Keyword getNumberSignDigitFourKeyword_0() { return cNumberSignDigitFourKeyword_0; }
+		
+		//val1=ID
+		public Assignment getVal1Assignment_1() { return cVal1Assignment_1; }
+		
+		//ID
+		public RuleCall getVal1IDTerminalRuleCall_1_0() { return cVal1IDTerminalRuleCall_1_0; }
+		
+		//"kw1"
+		public Keyword getKw1Keyword_2() { return cKw1Keyword_2; }
+		
+		//(val2=ID val3=ID)?
+		public Group getGroup_3() { return cGroup_3; }
+		
+		//val2=ID
+		public Assignment getVal2Assignment_3_0() { return cVal2Assignment_3_0; }
+		
+		//ID
+		public RuleCall getVal2IDTerminalRuleCall_3_0_0() { return cVal2IDTerminalRuleCall_3_0_0; }
+		
+		//val3=ID
+		public Assignment getVal3Assignment_3_1() { return cVal3Assignment_3_1; }
+		
+		//ID
+		public RuleCall getVal3IDTerminalRuleCall_3_1_0() { return cVal3IDTerminalRuleCall_3_1_0; }
+		
+		//"kw2"
+		public Keyword getKw2Keyword_4() { return cKw2Keyword_4; }
+		
+		//(val4+=ID val5+=ID)+
+		public Group getGroup_5() { return cGroup_5; }
+		
+		//val4+=ID
+		public Assignment getVal4Assignment_5_0() { return cVal4Assignment_5_0; }
+		
+		//ID
+		public RuleCall getVal4IDTerminalRuleCall_5_0_0() { return cVal4IDTerminalRuleCall_5_0_0; }
+		
+		//val5+=ID
+		public Assignment getVal5Assignment_5_1() { return cVal5Assignment_5_1; }
+		
+		//ID
+		public RuleCall getVal5IDTerminalRuleCall_5_1_0() { return cVal5IDTerminalRuleCall_5_1_0; }
+		
+		//"kw3"
+		public Keyword getKw3Keyword_6() { return cKw3Keyword_6; }
+		
+		//(val6+=ID val7+=ID)*
+		public Group getGroup_7() { return cGroup_7; }
+		
+		//val6+=ID
+		public Assignment getVal6Assignment_7_0() { return cVal6Assignment_7_0; }
+		
+		//ID
+		public RuleCall getVal6IDTerminalRuleCall_7_0_0() { return cVal6IDTerminalRuleCall_7_0_0; }
+		
+		//val7+=ID
+		public Assignment getVal7Assignment_7_1() { return cVal7Assignment_7_1; }
+		
+		//ID
+		public RuleCall getVal7IDTerminalRuleCall_7_1_0() { return cVal7IDTerminalRuleCall_7_1_0; }
+	}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell. The class `GroupMultiplicitiesElements` is primarily a container for numerous `private final` fields (which represent parsed elements from an xtext grammar). All its public methods are simple getters that merely return these stored field values (`getRule()`, `getGroup()`, etc.). It contains no complex business logic, behavior, or methods that manipulate the state or perform calculations on the data it holds. It simply exposes a fixed set of related data points.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell. The class `GroupMultiplicitiesElements` is primarily a container for numerous `private final` fields (which represent parsed elements from an xtext grammar). All its public methods are simple getters that merely return these stored field values (`getRule()`, `getGroup()`, etc.). It contains no complex business logic, behavior, or methods that manipulate the state or perform calculations on the data it holds. It simply exposes a fixed set of related data points.
+
+========================================================
+
+
+===== Test 4 =====
+
+Code:
+public class AccessRoleCreatorImpl extends AbstractKapuaEntityCreator<AccessRole> implements AccessRoleCreator {
+
+    private static final long serialVersionUID = 972154225756734130L;
+
+    private KapuaId accessInfo;
+    private KapuaId roleId;
+
+    /**
+     * Constructor
+     * 
+     * @param scopeId
+     */
+    public AccessRoleCreatorImpl(KapuaId scopeId) {
+        super(scopeId);
+    }
+
+    @Override
+    public KapuaId getAccessInfoId() {
+        return accessInfo;
+    }
+
+    @Override
+    public void setAccessInfoId(KapuaId accessInfo) {
+        this.accessInfo = accessInfo;
+    }
+
+    @Override
+    public KapuaId getRoleId() {
+        return roleId;
+    }
+
+    @Override
+    public void setRoleId(KapuaId roleId) {
+        this.roleId = roleId;
+    }
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary components are internal fields (`accessInfo` and `roleId`) and corresponding getter/setter methods that merely provide access to these fields. The class structure is designed solely to hold state and expose basic read/write functionality, lacking any complex business logic or behavior (e.g., validation methods, calculation methods, or domain-specific actions) that would justify its existence beyond being a simple data container.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary components are internal fields (`accessInfo` and `roleId`) and corresponding getter/setter methods that merely provide access to these fields. The class structure is designed solely to hold state and expose basic read/write functionality, lacking any complex business logic or behavior (e.g., validation methods, calculation methods, or domain-specific actions) that would justify its existence beyond being a simple data container.
+
+========================================================
+
+
+===== Test 5 =====
+
+Code:
+public class AvroWrapper<T> {
+  private T datum;
+
+  /** Wrap null. Construct {@link AvroWrapper} wrapping no datum. */
+  public AvroWrapper() { this(null); }
+
+  /** Wrap a datum. */
+  public AvroWrapper(T datum) { this.datum = datum; }
+
+  /** Return the wrapped datum. */
+  public T datum() { return datum; }
+
+  /** Set the wrapped datum. */
+  public void datum(T datum) { this.datum = datum; }
+
+  @Override
+  public int hashCode() {
+    return (datum == null) ? 0 : datum.hashCode();
+  }
+
+  @Override
+  public boolean equals(Object obj) {
+    if (this == obj)
+      return true;
+    if (obj == null)
+      return false;
+    if (getClass() != obj.getClass())
+      return false;
+    AvroWrapper that = (AvroWrapper)obj;
+    if (this.datum == null) {
+      return that.datum == null;
+    } else return datum.equals(that.datum);
+  }
+
+  /** Get the wrapped datum as JSON. */
+  @Override
+  public String toString() {
+    return datum.toString();
+  }
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not strictly contain the Data Class smell because it implements three methods (`hashCode()`, `equals()`, and `toString()`) which provide operational behavior beyond simple data storage and accessors. While the class is highly focused on wrapping a single piece of data, the explicit implementation of standard object contract methods prevents it from being classified as containing *only* fields, getters, and setters.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent's analysis is incorrect because it misinterprets what constitutes "behavior" in the context of code smells like the Data Class smell.
+
+### What is wrong with the analysis?
+
+1.  **Standard Methods vs. Behavior:** Implementing `hashCode()`, `equals()`, and `toString()` are not considered "operational behavior" that elevates a class beyond its role as a data container. These methods are boilerplate required for proper object usage in Java (e.g., using the object as a key in a `HashMap` or comparing it reliably). They define how the *object identity* works, but they do not encapsulate any domain logic or business operations related to the wrapped datum (`T`).
+2.  **Fundamental Purpose:** The entire class exists solely to hold one piece of data (`datum`) and provide mechanisms to read/write that data (getters/setters). Even with robust implementations of `equals` and `hashCode`, its sole function remains "wrapping" and providing accessors, which is the textbook definition of a Data Class or Value Object.
+
+### What should be corrected?
+
+The class still exhibits the Data Class smell because:
+1.  It has only fields (`datum`).
+2.  It provides only basic accessors/mutators (getters/setters).
+3.  Its methods that provide "behavior" (`hashCode`, `equals`, `toString`) are merely implementing standard object contract requirements necessary for data integrity, not domain-specific behavior.
+
+**Refactoring Recommendation:** The class should be refactored using modern Java features like `record` (if the target environment supports it) or by making the constructor and accessors immutable to improve its status as a Value Object, thereby reducing unnecessary mutability (`void datum(T datum)`). However, even after these improvements, its fundamental nature remains that of a data container.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+YES
+The provided code exhibits the Data Class code smell. The class structure is defined by a single private field (`datum`), which holds data of type `T`. All other methods—the constructors, the getter (`datum()`), the setter (`datum(T datum)`), and even the overrides for `hashCode()`, `equals()`, and `toString()`—are dedicated solely to initializing, accessing, or defining the equality contract of this single piece of encapsulated data.
+
+The core function of `AvroWrapper` is merely "wrapping" a value and providing accessors (getters/setters). Although implementing standard object methods like `hashCode()` and `equals()` makes the class robust for use in collections, these methods are considered boilerplate required by the Java language contract for proper data handling; they do not introduce any domain-specific logic or behavioral operations related to the value of `T`.
+
+To refactor this, one would typically move any business rules that operate *on* the wrapped datum (e.g., `public boolean isValid()`, `public String formatToJsonString(Context context)`) into the class itself, thereby turning it into a true Value Object with encapsulated behavior, or alternatively, if it is purely an immutable data structure, utilize modern Java features like `record` to minimize boilerplate and enforce immutability. As written, however, its fundamental nature remains that of a pure data container.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The provided code exhibits the Data Class code smell. The class structure is defined by a single private field (`datum`), which holds data of type `T`. All other methods—the constructors, the getter (`datum()`), the setter (`datum(T datum)`), and even the overrides for `hashCode()`, `equals()`, and `toString()`—are dedicated solely to initializing, accessing, or defining the equality contract of this single piece of encapsulated data.
+
+The core function of `AvroWrapper` is merely "wrapping" a value and providing accessors (getters/setters). Although implementing standard object methods like `hashCode()` and `equals()` makes the class robust for use in collections, these methods are considered boilerplate required by the Java language contract for proper data handling; they do not introduce any domain-specific logic or behavioral operations related to the value of `T`.
+
+To refactor this, one would typically move any business rules that operate *on* the wrapped datum (e.g., `public boolean isValid()`, `public String formatToJsonString(Context context)`) into the class itself, thereby turning it into a true Value Object with encapsulated behavior, or alternatively, if it is purely an immutable data structure, utilize modern Java features like `record` to minimize boilerplate and enforce immutability. As written, however, its fundamental nature remains that of a pure data container.
+
+========================================================
+
+
+===== Test 6 =====
+
+Code:
+public class ReferenceProperty
+    implements Property<EntityReference>
+{
+    EntityReference reference;
+
+    public ReferenceProperty()
+    {
+    }
+
+    public ReferenceProperty( EntityReference reference )
+    {
+        this.reference = reference;
+    }
+
+    @Override
+    public EntityReference get()
+    {
+        return reference;
+    }
+
+    @Override
+    public void set( EntityReference newValue )
+        throws IllegalArgumentException, IllegalStateException
+    {
+        reference = newValue;
+    }
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its sole purpose appears to be holding data (`reference`) and providing standard getter (`get()`) and setter (`set()`) methods for controlled access to that data. The class contains no business logic, validation rules, or complex behaviors; it merely encapsulates a single field.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its sole purpose appears to be holding data (`reference`) and providing standard getter (`get()`) and setter (`set()`) methods for controlled access to that data. The class contains no business logic, validation rules, or complex behaviors; it merely encapsulates a single field.
+
+========================================================
+
+
+===== Test 7 =====
+
+Code:
+@InterfaceAudience.Private
+@InterfaceStability.Unstable
+public class JobStatusChangedEvent implements HistoryEvent {
+  private JobStatusChanged datum = new JobStatusChanged();
+
+  /**
+   * Create an event to record the change in the Job Status
+   * @param id Job ID
+   * @param jobStatus The new job status
+   */
+  public JobStatusChangedEvent(JobID id, String jobStatus) {
+    datum.jobid = new Utf8(id.toString());
+    datum.jobStatus = new Utf8(jobStatus);
+  }
+
+  JobStatusChangedEvent() {}
+
+  public Object getDatum() { return datum; }
+  public void setDatum(Object datum) {
+    this.datum = (JobStatusChanged)datum;
+  }
+
+  /** Get the Job Id */
+  public JobID getJobId() { return JobID.forName(datum.jobid.toString()); }
+  /** Get the event status */
+  public String getStatus() { return datum.jobStatus.toString(); }
+  /** Get the event type */
+  public EventType getEventType() {
+    return EventType.JOB_STATUS_CHANGED;
+  }
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit the "Data Class" smell because some methods encapsulate specific business or conversion logic rather than simply providing direct access to raw fields. Specifically, `getJobId()` performs a transformation (taking a stored string and converting it back into a structured `JobID` object using `JobID.forName()`). This level of data processing and type enforcement elevates the class beyond being a mere passive container of fields.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent's analysis is incorrect because it overemphasizes the single piece of transformation logic (`getJobId()`) while ignoring the fundamental structure and primary purpose of the class, which remains a passive container for state.
+
+### Explanation of the Error
+
+1.  **The Nature of the Smell:** The Data Class smell isn't only triggered by having *zero* behavior; it is triggered when the vast majority of methods are simple accessors (getters/setters) that merely read or write internal fields, suggesting that the class is acting primarily as a data structure rather than an encapsulated unit of work.
+2.  **Insufficient Counter-Evidence:** Having one method with conversion logic (`getJobId()`) does not elevate the entire class out of this smell. The core responsibility of `JobStatusChangedEvent` is to *hold* event data, and its methods are still overwhelmingly dedicated to accessing that stored state (e.g., `getStatus()`, `getDatum()`).
+3.  **Encapsulation Failure:** The presence of `public Object getDatum()` and `public void setDatum(Object datum)` is a major red flag. It exposes the entire internal data structure (`datum`) as an opaque object, forcing consumers to cast it or rely on brittle runtime type checks, which is characteristic of poorly encapsulated data containers.
+4.  **The Core Problem:** The class's design suggests that its primary role is merely aggregating and providing read access to event attributes, not performing complex business operations related to the event lifecycle itself.
+
+### Suggested Correction (Refactoring Focus)
+
+To truly refactor this away from the Data Class smell, the focus should be on **immutability** and **reducing explicit state management**.
+
+1.  **Make the class immutable:** Since an event represents a historical fact, it should not change after creation. All fields should be `final`, and setters like `setDatum()` must be removed.
+2.  **Use proper constructors/builders:** Instead of relying on complex internal object manipulation (`datum.jobid = new Utf8(...)`), the constructor should directly initialize all necessary components, ensuring that the state is always valid upon creation.
+3.  **Refine Accessors:** The getters should be clean and direct. If a transformation (like converting raw string data to `JobID`) is required, it should happen within the getter, but crucially, the internal storage mechanism (`datum`) should not be exposed via generic accessors like `getDatum()`.
+
+The current structure is too heavily reliant on exposing raw state through getters/setters, making it a textbook example of a class that merely holds data.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary responsibility is merely to hold and expose state data rather than encapsulating business logic or complex behavior related to that data.
+
+1.  **State Container Focus:** The class structure revolves around a single internal field (`datum`) which holds all the event information. All methods are dedicated to reading, writing, or translating access to this stored state (e.g., `getJobId()`, `getStatus()`).
+2.  **Poor Encapsulation:** The presence of generic accessors like `public Object getDatum()` and `public void setDatum(Object datum)` is a major indicator that the class is treating its internal data structure as an opaque, mutable container, rather than managing it through strongly typed interfaces.
+3.  **Lack of Behavior:** While methods like `getJobId()` perform minor type conversion (string to `JobID`), this is merely *data access translation*, not complex business logic or a unit of work. The class does not execute any process; it only reports facts that have already occurred.
+
+To refactor, the class should be made immutable (removing setters) and its getters should provide clean, typed accessors directly without exposing the underlying raw data structure (`datum`).
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary responsibility is merely to hold and expose state data rather than encapsulating business logic or complex behavior related to that data.
+
+1.  **State Container Focus:** The class structure revolves around a single internal field (`datum`) which holds all the event information. All methods are dedicated to reading, writing, or translating access to this stored state (e.g., `getJobId()`, `getStatus()`).
+2.  **Poor Encapsulation:** The presence of generic accessors like `public Object getDatum()` and `public void setDatum(Object datum)` is a major indicator that the class is treating its internal data structure as an opaque, mutable container, rather than managing it through strongly typed interfaces.
+3.  **Lack of Behavior:** While methods like `getJobId()` perform minor type conversion (string to `JobID`), this is merely *data access translation*, not complex business logic or a unit of work. The class does not execute any process; it only reports facts that have already occurred.
+
+To refactor, the class should be made immutable (removing setters) and its getters should provide clean, typed accessors directly without exposing the underlying raw data structure (`datum`).
+
+========================================================
+
+
+===== Test 8 =====
+
+Code:
+public static final class SecretKeyEntry implements Entry {
+
+        private final SecretKey sKey;
+
+        /**
+         * Constructs a <code>SecretKeyEntry</code> with a
+         * <code>SecretKey</code>.
+         *
+         * @param secretKey the <code>SecretKey</code>
+         *
+         * @exception NullPointerException if <code>secretKey</code>
+         *      is <code>null</code>
+         */
+        public SecretKeyEntry(SecretKey secretKey) {
+            if (secretKey == null) {
+                throw new NullPointerException("invalid null input");
+            }
+            this.sKey = secretKey;
+        }
+
+        /**
+         * Gets the <code>SecretKey</code> from this entry.
+         *
+         * @return the <code>SecretKey</code> from this entry
+         */
+        public SecretKey getSecretKey() {
+            return sKey;
+        }
+
+        /**
+         * Returns a string representation of this SecretKeyEntry.
+         * @return a string representation of this SecretKeyEntry.
+         */
+        public String toString() {
+            return "Secret key entry with algorithm " + sKey.getAlgorithm();
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary function is to hold and manage a single piece of state (`sKey`) and provide simple accessors (`getSecretKey()`). Although it includes a `toString()` method, this is generally considered presentation logic rather than core business behavior. The class acts mainly as an immutable data container (a Value Object), lacking any complex methods or encapsulated behavioral logic that would make it behave more like a service or domain object.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary function is to hold and manage a single piece of state (`sKey`) and provide simple accessors (`getSecretKey()`). Although it includes a `toString()` method, this is generally considered presentation logic rather than core business behavior. The class acts mainly as an immutable data container (a Value Object), lacking any complex methods or encapsulated behavioral logic that would make it behave more like a service or domain object.
+
+========================================================
+
+
+===== Test 9 =====
+
+Code:
+@Entity
+@Table(name = JPADynRealmMembership.TABLE)
+public class JPADynRealmMembership extends AbstractGeneratedKeyEntity implements DynRealmMembership {
+
+    private static final long serialVersionUID = 8157856850557493134L;
+
+    public static final String TABLE = "DynRealmMembership";
+
+    @OneToOne
+    private JPADynRealm dynRealm;
+
+    @ManyToOne
+    private JPAAnyType anyType;
+
+    @NotNull
+    private String fiql;
+
+    @Override
+    public DynRealm getDynRealm() {
+        return dynRealm;
+    }
+
+    @Override
+    public void setDynRealm(final DynRealm dynRealm) {
+        checkType(dynRealm, JPADynRealm.class);
+        this.dynRealm = (JPADynRealm) dynRealm;
+    }
+
+    @Override
+    public AnyType getAnyType() {
+        return anyType;
+    }
+
+    @Override
+    public void setAnyType(final AnyType anyType) {
+        checkType(anyType, JPAAnyType.class);
+        this.anyType = (JPAAnyType) anyType;
+    }
+
+    @Override
+    public String getFIQLCond() {
+        return fiql;
+    }
+
+    @Override
+    public void setFIQLCond(final String fiql) {
+        this.fiql = fiql;
+    }
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The provided class exhibits the Data Class code smell because its primary purpose is data storage and retrieval, not executing business logic. It contains several private fields (`dynRealm`, `anyType`, `fiql`) representing persistent state, and all public methods are standard getters and setters designed solely to access or mutate these fields. Although the setters include type checking (which adds minor behavior), this validation is structural boilerplate related to persistence mapping rather than complex domain-specific business logic that would justify its existence as a behavioral object. The class acts mainly as a passive data container (an entity model).
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The provided class exhibits the Data Class code smell because its primary purpose is data storage and retrieval, not executing business logic. It contains several private fields (`dynRealm`, `anyType`, `fiql`) representing persistent state, and all public methods are standard getters and setters designed solely to access or mutate these fields. Although the setters include type checking (which adds minor behavior), this validation is structural boilerplate related to persistence mapping rather than complex domain-specific business logic that would justify its existence as a behavioral object. The class acts mainly as a passive data container (an entity model).
+
+========================================================
+
+
+===== Test 10 =====
+
+Code:
+public static class Value {
+        int        count = 0;
+        BigInteger txid;
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class code smell because the `Value` class solely consists of fields (`count`, `txid`) used to store data, but contains no methods (behavior) that operate on or encapsulate this data. It acts merely as a passive container for state variables.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class code smell because the `Value` class solely consists of fields (`count`, `txid`) used to store data, but contains no methods (behavior) that operate on or encapsulate this data. It acts merely as a passive container for state variables.
+
+========================================================
+

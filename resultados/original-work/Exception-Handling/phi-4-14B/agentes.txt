@@ -1,0 +1,492 @@
+
+===== Test 1 =====
+
+Test Code:
+private static void synchronize(Map<?, ? extends CompletionStage<String>> executions) {
+
+        // make sure, that all futures are executed before returning the result.
+        for (CompletionStage<String> future : executions.values()) {
+            try {
+                future.toCompletableFuture().get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RedisCommandInterruptedException(e);
+            } catch (ExecutionException e) {
+                // swallow exceptions
+            }
+        }
+1. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell because:
+
+1. **Catch Clauses**: The method contains at least a catch clause (`catch (InterruptedException e)` and `catch (ExecutionException e)`), which is part of the definition for this code smell.
+
+2. **Throw Statement**: Within the first catch block, there's a throw statement (`throw new RedisCommandInterruptedException(e);`). This also contributes to the "Exception Handling" code smell.
+
+To refactor:
+
+- Use specific exception types: The method already catches `InterruptedException` and `ExecutionException`, which are specific exceptions. However, it could be improved by handling these exceptions in a more meaningful way rather than just rethrowing or swallowing them.
+  
+- Avoid unnecessary catch or throw statements: Consider whether the exceptions need to be caught at this level or if they should propagate up to be handled elsewhere. For example, instead of catching `ExecutionException` and swallowing it, consider logging the exception or handling it in a way that provides more context or recovery options.
+
+Here's a refactored version:
+
+```java
+private static void synchronize(Map<?, ? extends CompletionStage<String>> executions) {
+    for (CompletionStage<String> future : executions.values()) {
+        try {
+            future.toCompletableFuture().get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // Preserve interrupt status
+            throw new RedisCommandInterruptedException("Future interrupted", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof SomeSpecificExceptionType) {
+                // Handle specific exception type
+            }
+            // Consider logging or rethrowing with more context
+            throw new CustomExecutionException("Error executing future", e);
+        }
+    }
+}
+```
+
+In this refactored version, exceptions are handled more specifically and meaningfully.
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+private StatefulRedisConnection<K, V>[] getConnections(
+            CompletableFuture<StatefulRedisConnection<K, V>>[] selectedReaderCandidates) {
+
+        List<StatefulRedisConnection<K, V>> connections = new ArrayList<>(selectedReaderCandidates.length);
+
+        for (CompletableFuture<StatefulRedisConnection<K, V>> candidate : selectedReaderCandidates) {
+
+            try {
+                connections.add(candidate.join());
+            } catch (Exception o_O) {
+            }
+        }
+
+        StatefulRedisConnection<K, V>[] result = new StatefulRedisConnection[connections.size()];
+        connections.toArray(result);
+        return result;
+    }
+2. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell because it contains a `catch` clause that catches a generic `Exception`. This can mask different types of exceptions, making debugging difficult. The catch block is also empty, which means any exception thrown by `candidate.join()` will be silently ignored without any handling or logging. 
+
+To refactor this code and improve its exception handling:
+
+1. **Use Specific Exception Types**: Instead of catching a generic `Exception`, catch specific exceptions that are expected to occur in the context of `candidate.join()`. This could include `ExecutionException` for issues with the completion of the future, or any other specific exceptions that might be thrown by the operations within `join()`.
+
+2. **Remove Unnecessary Catch Blocks**: If certain exceptions should propagate up rather than being caught and ignored, remove the catch block altogether.
+
+3. **Log Exceptions**: If you need to catch an exception for logging purposes, ensure that it is logged appropriately so that issues can be diagnosed later.
+
+Here's a refactored version of the method:
+
+```java
+private StatefulRedisConnection<K, V>[] getConnections(
+            CompletableFuture<StatefulRedisConnection<K, V>>[] selectedReaderCandidates) {
+
+    List<StatefulRedisConnection<K, V>> connections = new ArrayList<>(selectedReaderCandidates.length);
+
+    for (CompletableFuture<StatefulRedisConnection<K, V>> candidate : selectedReaderCandidates) {
+        try {
+            connections.add(candidate.join());
+        } catch (ExecutionException e) {
+            // Log the exception or handle it as necessary
+            log.error("Failed to join CompletableFuture: " + e.getCause().getMessage(), e);
+        }
+    }
+
+    StatefulRedisConnection<K, V>[] result = new StatefulRedisConnection[connections.size()];
+    connections.toArray(result);
+    return result;
+}
+```
+
+In this refactored version, `ExecutionException` is caught and logged, providing more meaningful error handling while avoiding the pitfalls of catching a generic exception.
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+public static Method getMostSpecificMethod(Method method, Class<?> targetClass) {
+
+        if (method != null && isOverridable(method, targetClass) && targetClass != null
+                && targetClass != method.getDeclaringClass()) {
+            try {
+                try {
+                    return targetClass.getMethod(method.getName(), method.getParameterTypes());
+                } catch (NoSuchMethodException ex) {
+                    return method;
+                }
+            } catch (SecurityException ex) {
+            }
+        }
+        return method;
+    }
+3. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell because it contains both a `try-catch` block with at least one `catch` clause. Specifically, there are two nested `try-catch` blocks: 
+
+1. The inner `try-catch` handles `NoSuchMethodException`. This is appropriate if the intention is to handle this specific exception when attempting to find a method in the target class.
+   
+2. The outer `try-catch` block catches `SecurityException`, but it does nothing with it (i.e., the catch block is empty). Catching exceptions without handling them or logging them can be considered unnecessary and may lead to silent failures.
+
+To refactor, you should:
+
+- Ensure that each exception type caught is specific and necessary.
+- Avoid catching exceptions if they are not handled. If `SecurityException` needs to be caught for some reason, consider rethrowing it, logging it, or handling it appropriately.
+- Consider whether the method could throw these exceptions intentionally, in which case you might want to declare them using a `throws` clause instead of catching them internally.
+
+Here's a refactored version:
+
+```java
+public static Method getMostSpecificMethod(Method method, Class<?> targetClass) throws SecurityException {
+
+    if (method != null && isOverridable(method, targetClass) && targetClass != null
+            && targetClass != method.getDeclaringClass()) {
+        try {
+            return targetClass.getMethod(method.getName(), method.getParameterTypes());
+        } catch (NoSuchMethodException ex) {
+            return method;
+        }
+    }
+    return method;
+}
+```
+
+In this version, `SecurityException` is declared to be thrown by the method instead of being caught and ignored. This makes it clear that if a `SecurityException` occurs, it should be handled by the caller.
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+private Map<Method, Method> createMethodMap(Class<?> delegate, Class<?>[] methodSources) {
+
+            Map<Method, Method> map;
+            List<Method> methods = new ArrayList<>();
+            for (Class<?> sourceClass : methodSources) {
+                methods.addAll(getMethods(sourceClass));
+            }
+
+            map = new HashMap<>(methods.size(), 1.0f);
+
+            for (Method method : methods) {
+
+                try {
+                    map.put(method, delegate.getMethod(method.getName(), method.getParameterTypes()));
+                } catch (NoSuchMethodException ignore) {
+                }
+            }
+            return map;
+        }
+4. Result: YES
+
+The provided code exhibits the "Exception Handling" smell because it contains a catch clause. Specifically, there is a `try-catch` block where the catch block handles a `NoSuchMethodException`. The exception type caught (`NoSuchMethodException`) is specific, which is good practice. However, the use of an empty catch block (`catch (NoSuchMethodException ignore) { }`) might be considered unnecessary if the method can handle this situation more gracefully or if logging is required for debugging purposes. Additionally, there are no `throw` statements in the code, but the presence of the catch clause itself qualifies it as having the "Exception Handling" smell according to your definition.
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+private RuntimeException handleRunFailure(@Nullable ConfigurableApplicationContext context, Throwable exception,
+			@Nullable SpringApplicationRunListeners listeners) {
+		if (exception instanceof AbandonedRunException abandonedRunException) {
+			return abandonedRunException;
+		}
+		try {
+			try {
+				handleExitCode(context, exception);
+				if (listeners != null) {
+					listeners.failed(context, exception);
+				}
+			}
+			finally {
+				reportFailure(getExceptionReporters(context), exception);
+				if (context != null) {
+					context.close();
+					shutdownHook.deregisterFailedApplicationContext(context);
+				}
+			}
+		}
+		catch (Exception ex) {
+			logger.warn("Unable to close ApplicationContext", ex);
+		}
+		return (exception instanceof RuntimeException runtimeException) ? runtimeException
+				: new IllegalStateException(exception);
+	}
+5. Result: YES
+
+The provided method `handleRunFailure` exhibits the "Exception Handling" code smell for a couple of reasons:
+
+1. **Nested Try-Catch Blocks**: The method contains nested try-catch blocks. This can make the flow of exception handling more complex and harder to understand or maintain.
+
+2. **Generic Exception Catching**: Within the catch block, it catches `Exception`, which is a generic exception type. It's generally better practice to catch specific exceptions that you expect might occur rather than using a generic catch-all like `Exception`. This helps in understanding what kind of errors are expected and how they should be handled.
+
+3. **Throwing New Exceptions**: The method ends with a conditional throw statement, creating and returning an `IllegalStateException` if the original exception is not an instance of `RuntimeException`. While this isn't inherently bad practice, it's important to ensure that exceptions are thrown only when necessary and that they provide meaningful context for debugging.
+
+To refactor:
+
+- **Specific Exceptions**: Catch specific exceptions instead of a generic `Exception`.
+- **Reduce Nesting**: Simplify the structure by reducing nested try-catch blocks where possible.
+- **Meaningful Throws**: Ensure any new exceptions thrown have clear messages or additional context if needed.
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+private static LoggingSystem get(ClassLoader classLoader, String loggingSystemClassName) {
+		try {
+			Class<?> systemClass = ClassUtils.forName(loggingSystemClassName, classLoader);
+			Constructor<?> constructor = systemClass.getDeclaredConstructor(ClassLoader.class);
+			constructor.setAccessible(true);
+			return (LoggingSystem) constructor.newInstance(classLoader);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+6. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell. Here's why:
+
+1. **Generic Exception Catching**: The `catch` block catches a generic `Exception`, which is considered a code smell because it can obscure specific issues that might arise. Instead, it would be better to catch more specific exceptions.
+
+2. **Unnecessary Rethrowing**: The method rethrows the caught exception as an `IllegalStateException`. This adds unnecessary layers of abstraction and makes debugging harder by not preserving the original stack trace or context.
+
+To refactor:
+
+- Catch specific exceptions like `ClassNotFoundException`, `NoSuchMethodException`, `IllegalAccessException`, and `InstantiationException`.
+- Consider handling each exception type appropriately, possibly logging them or providing more context.
+- Only rethrow if necessary, using a specific exception that conveys more meaning about what went wrong.
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+@Restricted(NoExternalUse.class)
+    public void fireOnChangeListeners() {
+        for (ExtensionListListener listener : listeners) {
+            try {
+                listener.onChange();
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE, "Error firing ExtensionListListener.onChange().", e);
+            }
+        }
+    }
+7. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell because it contains a `catch` clause that catches `Throwable`. This is considered a code smell for several reasons:
+
+1. **Catch Block Too Broad**: Catching `Throwable` includes all exceptions, including `Error` and its subclasses, which are typically not meant to be caught (e.g., `OutOfMemoryError`). It's generally better practice to catch specific exception types that you expect and can handle appropriately.
+
+2. **Lack of Specificity**: The code does not specify what kind of exceptions it anticipates from the `listener.onChange()` method call, which makes the error handling less precise and potentially masks unexpected behavior or errors that should be addressed differently.
+
+3. **Potential Masking of Errors**: By catching all types of `Throwable`, there is a risk of masking serious issues in the application that might need immediate attention or different handling strategies.
+
+To refactor this code, you should:
+
+- Identify specific exceptions that `listener.onChange()` could throw and handle those specifically.
+- If it's uncertain what exceptions may be thrown, consider logging an error message with as much context as possible before rethrowing the exception to allow higher-level logic to handle it.
+  
+Here is a refactored version using a more specific exception type:
+
+```java
+@Restricted(NoExternalUse.class)
+public void fireOnChangeListeners() {
+    for (ExtensionListListener listener : listeners) {
+        try {
+            listener.onChange();
+        } catch (SpecificExceptionType e) { // Replace with actual expected exceptions
+            LOGGER.log(Level.SEVERE, "Error firing ExtensionListListener.onChange().", e);
+        }
+    }
+}
+```
+
+In this refactored version, `SpecificExceptionType` should be replaced with the specific exception(s) that you expect might occur. If multiple specific exceptions could be thrown, they can be caught individually or in a single catch block using multi-catch syntax if appropriate.
+
+If it's not possible to identify specific exceptions due to lack of control over external code (like third-party libraries), it may still be preferable to rethrow the exception after logging:
+
+```java
+@Restricted(NoExternalUse.class)
+public void fireOnChangeListeners() {
+    for (ExtensionListListener listener : listeners) {
+        try {
+            listener.onChange();
+        } catch (Exception e) { // Catching Exception instead of Throwable
+            LOGGER.log(Level.SEVERE, "Error firing ExtensionListListener.onChange().", e);
+            throw e; // Rethrow to allow further handling upstream
+        }
+    }
+}
+```
+
+This change limits the scope of the `catch` block to `Exception`, which excludes `Error` and its subclasses.
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+public synchronized void deleteArtifacts() throws IOException {
+        try {
+            getArtifactManager().delete();
+        } catch (InterruptedException x) {
+            throw new IOException(x);
+        }
+    }
+8. Result: YES
+
+The provided code exhibits the "Exception Handling" code smell because it contains both a `try` block with a `catch` clause and a `throw` statement. Specifically:
+
+1. The method `deleteArtifacts()` has a `try` block that attempts to execute `getArtifactManager().delete()`, which might throw an exception.
+2. There is a `catch` clause for the `InterruptedException` type, catching this specific exception.
+3. Within the catch block, there's a `throw new IOException(x);`, which rethrows the caught exception as a different type (`IOException`). This can obscure the original cause of the error and make it harder to handle exceptions appropriately.
+
+To refactor:
+
+- Avoid throwing an unchecked exception like `IOException` for checked ones such as `InterruptedException`. Instead, either handle the specific exception or let it propagate naturally.
+- If rethrowing is necessary, use a more specific exception type that accurately reflects the underlying issue. Alternatively, consider logging the interruption and allowing it to be handled at a higher level if appropriate.
+
+Here's a refactored version of the code:
+
+```java
+public synchronized void deleteArtifacts() throws InterruptedException {
+    getArtifactManager().delete();
+}
+```
+
+In this refactoring, `InterruptedException` is allowed to propagate naturally. If additional handling for `IOException` is required, it should be done separately or through specific logic that doesn't mix exception types inappropriately.
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+@CheckForNull
+        public X509Certificate getCertificate() {
+            InstanceIdentityProvider<PUB, PRIV> provider = get(this);
+            try {
+                return provider == null ? null : provider.getCertificate();
+            } catch (RuntimeException e) {
+                LOGGER.log(Level.WARNING,
+                        "Instance identity provider " + provider + " propagated a runtime exception", e);
+                return null;
+            } catch (Error e) {
+                LOGGER.log(Level.INFO,
+                        "Encountered an error while consulting instance identity provider " + provider, e);
+                throw e;
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE,
+                        "Instance identity provider " + provider + " propagated an uncaught exception", e);
+                return null;
+            }
+        }
+    }
+9. Result: YES
+
+The provided method `getCertificate()` exhibits the "Exception Handling" code smell because it contains multiple catch clauses for different exception types: `RuntimeException`, `Error`, and `Throwable`. This indicates that there are several points in the code where exceptions might be thrown, potentially leading to complex error handling logic. 
+
+Here's a breakdown of why this is considered a code smell:
+
+1. **Multiple Catch Clauses**: The method has three catch blocks for different types of exceptions (`RuntimeException`, `Error`, and `Throwable`). This suggests that there are multiple points in the code where exceptions can occur, which might indicate scattered or unanticipated error handling.
+
+2. **Generic Exception Handling**: The use of a catch block for `Throwable` is generally discouraged unless absolutely necessary because it can catch all types of exceptions, including those that should not be caught (like `OutOfMemoryError`). This makes the code harder to reason about and maintain.
+
+3. **Specificity**: While catching specific exceptions like `RuntimeException` and `Error` might seem more precise, it still indicates multiple potential failure points within the method's logic or its dependencies (`provider.getCertificate()`).
+
+To refactor this code:
+
+- **Minimize Exception Propagation**: Ensure that only necessary exceptions are caught and handled. If an exception is expected as part of normal operation, consider redesigning the method to handle such cases without using exceptions.
+
+- **Use Specific Exceptions**: Instead of catching broad categories like `RuntimeException`, identify specific exceptions that might be thrown by `provider.getCertificate()` and catch those explicitly if they represent known error conditions.
+
+- **Avoid Catching Throwable**: If possible, avoid catching `Throwable` unless it's necessary for the application to recover from a serious failure (e.g., logging before shutting down).
+
+Here is an example of how you might refactor this code:
+
+```java
+@CheckForNull
+public X509Certificate getCertificate() {
+    InstanceIdentityProvider<PUB, PRIV> provider = get(this);
+    if (provider == null) {
+        return null;
+    }
+    
+    try {
+        return provider.getCertificate();
+    } catch (SpecificExceptionType1 e) { // Replace with specific exceptions expected
+        LOGGER.log(Level.WARNING,
+                "Instance identity provider " + provider + " encountered a known issue", e);
+        return null;
+    } catch (SpecificExceptionType2 e) { // Another specific exception
+        LOGGER.log(Level.SEVERE,
+                "Critical error with instance identity provider " + provider, e);
+        throw new CustomCheckedException("Error message", e); // Wrap if necessary
+    }
+}
+```
+
+In this refactored version:
+
+- Specific exceptions are caught and handled appropriately.
+- The `Throwable` catch block is removed to avoid catching unexpected errors like `OutOfMemoryError`.
+- If a critical exception needs to be propagated, it can be wrapped in a custom checked exception.
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+@NonNull
+    public String getDescription() {
+        Stapler stapler = Stapler.getCurrent();
+        if (stapler != null) {
+            try {
+                WebApp webapp = WebApp.getCurrent();
+                MetaClass meta = webapp.getMetaClass(this);
+                Script s = meta.loadTearOff(JellyClassTearOff.class).findScript("newInstanceDetail");
+                if (s == null) {
+                    return "";
+                }
+                DefaultScriptInvoker dsi = new DefaultScriptInvoker();
+                StringWriter sw = new StringWriter();
+                XMLOutput xml = dsi.createXMLOutput(sw, true);
+                dsi.invokeScript(Stapler.getCurrentRequest2(), Stapler.getCurrentResponse2(), s, this, xml);
+                return sw.toString();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, null, e);
+                return "";
+            }
+        } else {
+            return "";
+        }
+    }
+10. Result: YES
+
+The provided method `getDescription()` contains a try-catch block that catches a generic `Exception`. This is an example of the Exception Handling code smell because:
+
+1. The catch clause uses a broad exception type (`Exception`), which can lead to catching exceptions that are not intended to be handled at this level, potentially masking other issues.
+2. It logs the exception and returns an empty string without providing specific handling or rethrowing more specific exceptions. This makes it harder to diagnose problems because all exceptions are treated the same way.
+
+To refactor:
+
+- Use more specific exception types in the catch clause instead of `Exception` to handle only those exceptions that you can meaningfully address at this level.
+- Consider whether some exceptions should be allowed to propagate up rather than being caught and logged, which might indicate a need for error handling at a higher level.
+- If logging is necessary, ensure it provides meaningful context about the exception.
+
+By making these changes, you improve code clarity and maintainability while reducing the risk of inadvertently suppressing important errors.
+===========
+

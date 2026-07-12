@@ -1,0 +1,273 @@
+
+===== Test 1 =====
+
+Test Code:
+private static void synchronize(Map<?, ? extends CompletionStage<String>> executions) {
+
+        // make sure, that all futures are executed before returning the result.
+        for (CompletionStage<String> future : executions.values()) {
+            try {
+                future.toCompletableFuture().get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RedisCommandInterruptedException(e);
+            } catch (ExecutionException e) {
+                // swallow exceptions
+            }
+        }
+1. Result: YES
+The method `synchronize` contains a `try-catch` block which handles potential `InterruptedException` and `ExecutionException`. This indicates the presence of Exception Handling. 
+
+
+
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+private StatefulRedisConnection<K, V>[] getConnections(
+            CompletableFuture<StatefulRedisConnection<K, V>>[] selectedReaderCandidates) {
+
+        List<StatefulRedisConnection<K, V>> connections = new ArrayList<>(selectedReaderCandidates.length);
+
+        for (CompletableFuture<StatefulRedisConnection<K, V>> candidate : selectedReaderCandidates) {
+
+            try {
+                connections.add(candidate.join());
+            } catch (Exception o_O) {
+            }
+        }
+
+        StatefulRedisConnection<K, V>[] result = new StatefulRedisConnection[connections.size()];
+        connections.toArray(result);
+        return result;
+    }
+2. Result: YES
+The method contains a `try...catch` block, indicating potential exception handling. The catch clause catches any generic `Exception`, which is a sign of poor exception handling practices as it doesn't specify the type of exceptions being caught.  
+
+
+
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+public static Method getMostSpecificMethod(Method method, Class<?> targetClass) {
+
+        if (method != null && isOverridable(method, targetClass) && targetClass != null
+                && targetClass != method.getDeclaringClass()) {
+            try {
+                try {
+                    return targetClass.getMethod(method.getName(), method.getParameterTypes());
+                } catch (NoSuchMethodException ex) {
+                    return method;
+                }
+            } catch (SecurityException ex) {
+            }
+        }
+        return method;
+    }
+3. Result: YES
+The method `getMostSpecificMethod` exhibits the Exception Handling code smell because it contains a nested try-catch block to handle potential `NoSuchMethodException` and `SecurityException`.  
+
+
+
+Let me know if you'd like help refactoring this code!
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+private Map<Method, Method> createMethodMap(Class<?> delegate, Class<?>[] methodSources) {
+
+            Map<Method, Method> map;
+            List<Method> methods = new ArrayList<>();
+            for (Class<?> sourceClass : methodSources) {
+                methods.addAll(getMethods(sourceClass));
+            }
+
+            map = new HashMap<>(methods.size(), 1.0f);
+
+            for (Method method : methods) {
+
+                try {
+                    map.put(method, delegate.getMethod(method.getName(), method.getParameterTypes()));
+                } catch (NoSuchMethodException ignore) {
+                }
+            }
+            return map;
+        }
+4. Result: YES
+The `createMethodMap` method exhibits the Exception Handling code smell because it contains a `try-catch` block to handle potential `NoSuchMethodException`. 
+
+
+
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+private RuntimeException handleRunFailure(@Nullable ConfigurableApplicationContext context, Throwable exception,
+			@Nullable SpringApplicationRunListeners listeners) {
+		if (exception instanceof AbandonedRunException abandonedRunException) {
+			return abandonedRunException;
+		}
+		try {
+			try {
+				handleExitCode(context, exception);
+				if (listeners != null) {
+					listeners.failed(context, exception);
+				}
+			}
+			finally {
+				reportFailure(getExceptionReporters(context), exception);
+				if (context != null) {
+					context.close();
+					shutdownHook.deregisterFailedApplicationContext(context);
+				}
+			}
+		}
+		catch (Exception ex) {
+			logger.warn("Unable to close ApplicationContext", ex);
+		}
+		return (exception instanceof RuntimeException runtimeException) ? runtimeException
+				: new IllegalStateException(exception);
+	}
+5. Result: YES
+This method uses a `try-catch` block to handle potential exceptions during application shutdown and closure.  It also contains multiple nested `try-finally` blocks, indicating an attempt to manage exception flow within specific sections of the code. Additionally, there is a `throw` statement used to propagate a `RuntimeException`. 
+
+
+
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+private static LoggingSystem get(ClassLoader classLoader, String loggingSystemClassName) {
+		try {
+			Class<?> systemClass = ClassUtils.forName(loggingSystemClassName, classLoader);
+			Constructor<?> constructor = systemClass.getDeclaredConstructor(ClassLoader.class);
+			constructor.setAccessible(true);
+			return (LoggingSystem) constructor.newInstance(classLoader);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+6. Result: YES
+The method `get` utilizes a try-catch block to handle potential exceptions during class loading and instantiation. The catch clause catches any exception (`Exception`) and re-throws it as an `IllegalStateException`. This indicates the presence of exception handling. 
+
+
+
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+@Restricted(NoExternalUse.class)
+    public void fireOnChangeListeners() {
+        for (ExtensionListListener listener : listeners) {
+            try {
+                listener.onChange();
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE, "Error firing ExtensionListListener.onChange().", e);
+            }
+        }
+    }
+7. Result: YES
+The method `fireOnChangeListeners` uses a `try-catch` block to handle any potential exceptions thrown by the `onChange()` method of each listener in the `listeners` list. This is a classic example of the Exception Handling code smell. 
+
+
+
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+public synchronized void deleteArtifacts() throws IOException {
+        try {
+            getArtifactManager().delete();
+        } catch (InterruptedException x) {
+            throw new IOException(x);
+        }
+    }
+8. Result: YES
+The method `deleteArtifacts()` contains a `try` block and a `catch` clause to handle potential `InterruptedException`s.  It then throws an `IOException`, effectively re-throwing the exception as a different type. 
+
+
+
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+@CheckForNull
+        public X509Certificate getCertificate() {
+            InstanceIdentityProvider<PUB, PRIV> provider = get(this);
+            try {
+                return provider == null ? null : provider.getCertificate();
+            } catch (RuntimeException e) {
+                LOGGER.log(Level.WARNING,
+                        "Instance identity provider " + provider + " propagated a runtime exception", e);
+                return null;
+            } catch (Error e) {
+                LOGGER.log(Level.INFO,
+                        "Encountered an error while consulting instance identity provider " + provider, e);
+                throw e;
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE,
+                        "Instance identity provider " + provider + " propagated an uncaught exception", e);
+                return null;
+            }
+        }
+    }
+9. Result: YES
+The method `getCertificate()` contains multiple catch clauses that handle various exception types (`RuntimeException`, `Error`, and `Throwable`). This indicates the presence of exception handling in the code. 
+
+
+
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+@NonNull
+    public String getDescription() {
+        Stapler stapler = Stapler.getCurrent();
+        if (stapler != null) {
+            try {
+                WebApp webapp = WebApp.getCurrent();
+                MetaClass meta = webapp.getMetaClass(this);
+                Script s = meta.loadTearOff(JellyClassTearOff.class).findScript("newInstanceDetail");
+                if (s == null) {
+                    return "";
+                }
+                DefaultScriptInvoker dsi = new DefaultScriptInvoker();
+                StringWriter sw = new StringWriter();
+                XMLOutput xml = dsi.createXMLOutput(sw, true);
+                dsi.invokeScript(Stapler.getCurrentRequest2(), Stapler.getCurrentResponse2(), s, this, xml);
+                return sw.toString();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, null, e);
+                return "";
+            }
+        } else {
+            return "";
+        }
+    }
+10. Result: YES
+The method contains a `try...catch` block that catches any exception of type `Exception`.  This indicates the potential for a Code Smell: Exception Handling. 
+
+
+
+===========
+

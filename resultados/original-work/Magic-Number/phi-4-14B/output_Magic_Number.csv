@@ -1,0 +1,188 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Test Code,Line Count,Unnamed: 10,Test Smell,Output
+1,phi4,2026-05-27,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,channelRegistered,"    @Override
+    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+
+        if (isClosed()) {
+            logger.debug(""{} Dropping register for a closed channel"", logPrefix());
+        }
+
+        channel = ctx.channel();
+
+        if (debugEnabled) {
+            logPrefix = null;
+            logger.debug(""{} channelRegistered()"", logPrefix());
+        }
+
+        logPrefix = null;
+        pristine = true;
+        fallbackCommand = null;
+
+        setState(LifecycleState.REGISTERED);
+
+        readBuffer = ctx.alloc().buffer(8192 * 8);
+        rsm = new RedisStateMachine();
+        ctx.fireChannelRegistered();
+    }",24.0,,Magic Number,"YES
+
+The provided code snippet exhibits the ""Magic Number"" code smell due to the presence of the numeric literal `8192 * 8` directly in the code. This number is used when initializing the buffer size for `readBuffer`. To improve readability and maintainability, it should be extracted into a constant with a descriptive name that explains its purpose or significance."
+2,phi4,2026-05-27,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,potentiallyWrapLatencyCommand,"    private RedisCommand<?, ?, ?> potentiallyWrapLatencyCommand(RedisCommand<?, ?, ?> command) {
+
+        if (!latencyMetricsEnabled) {
+            return command;
+        }
+
+        if (command instanceof WithLatency) {
+
+            WithLatency withLatency = (WithLatency) command;
+
+            withLatency.firstResponse(-1);
+            withLatency.sent(nanoTime());
+
+            return command;
+        }
+
+        LatencyMeteredCommand<?, ?, ?> latencyMeteredCommand = new LatencyMeteredCommand<>(command);
+        latencyMeteredCommand.firstResponse(-1);
+        latencyMeteredCommand.sent(nanoTime());
+
+        return latencyMeteredCommand;
+    }",22.0,,Magic Number,"YES
+
+The provided code exhibits the ""Magic Number"" code smell due to the use of numeric literals `-1` and `nanoTime()` directly in the method. The number `-1` is used as a literal value for the `firstResponse` method calls, which can be confusing without context. To improve readability and maintainability, it should be extracted into a constant with a descriptive name that explains its purpose.
+
+The call to `nanoTime()` could also be considered a magic number if its usage isn't clear or self-explanatory in this context. While `nanoTime()` is a method from the standard library and not a literal numeric value, its direct use as an argument without explanation can obscure the intent of the code. Extracting it into a local variable with a descriptive name would clarify that this represents the current time in nanoseconds.
+
+Refactoring these parts by extracting them into constants or variables with meaningful names will enhance the clarity of the code and reduce potential confusion for future maintainers."
+3,phi4,2026-05-27,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/RedisClusterClient.java,getConnectionAttempts,"    private int getConnectionAttempts() {
+        return Math.max(1, partitions.size());
+    }",3.0,,Magic Number,"NO
+
+The provided method `getConnectionAttempts()` does not exhibit the ""Magic Number"" smell. The numeric literal `1` used in the `Math.max(1, partitions.size())` call is a common usage pattern for ensuring that the returned value is at least 1. This use of `1` as an argument to `Math.max` is generally considered clear and does not obscure the logic of the code, hence it is not typically treated as a magic number in this context. Magic numbers are usually arbitrary numeric literals whose purpose or meaning is unclear without additional context or documentation, which is not the case here."
+4,phi4,2026-05-27,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,writeWholeLogTo,"    public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+        long pos = 0;
+        AnnotatedLargeText logText;
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+
+        while (!logText.isComplete()) {
+            // Instead of us hitting the log file as many times as possible, instead we get the information once every
+            // second to avoid CPU usage getting very high.
+            Thread.sleep(1000);
+            logText = getLogText();
+            pos = logText.writeLogTo(pos, out);
+        }
+    }",14.0,,Magic Number,"YES
+
+The provided code contains magic numbers. Specifically:
+
+1. The number `1000` is used directly in the call to `Thread.sleep(1000)`. This represents a delay of one second but lacks context or meaning without an accompanying descriptive name.
+
+To refactor, you can extract this magic number into a constant with a descriptive name:
+
+```java
+private static final long SLEEP_INTERVAL_MS = 1000;
+
+public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+    long pos = 0;
+    AnnotatedLargeText logText;
+    logText = getLogText();
+    pos = logText.writeLogTo(pos, out);
+
+    while (!logText.isComplete()) {
+        Thread.sleep(SLEEP_INTERVAL_MS);
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+    }
+}
+```
+
+This makes the code more readable and maintainable by providing context for the magic number."
+5,phi4,2026-05-27,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,getStartTimeInMillis,"    public final long getStartTimeInMillis() {
+        if (startTime == 0)   return timestamp;   // fallback: approximate by the queuing time
+        return startTime;
+    }",4.0,,Magic Number,"YES
+
+The code contains a magic number: `0`. This is used directly in the condition `if (startTime == 0)`. The meaning of this literal value is not immediately clear from the context. To improve readability and maintainability, it should be extracted into a constant with a descriptive name, such as `DEFAULT_START_TIME`."
+6,phi4,2026-05-27,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Computer.java,waitUntilOnline,"    public void waitUntilOnline() throws InterruptedException {
+        synchronized (statusChangeLock) {
+            while (!isOnline())
+                statusChangeLock.wait(1000);
+        }
+    }",6.0,,Magic Number,"YES
+
+The provided code exhibits the ""Magic Number"" code smell because it contains a numeric literal `1000` directly within the method. This number represents the wait time in milliseconds for the `wait()` call, but its purpose is not immediately clear from the context of the code itself. To improve readability and maintainability, this magic number should be extracted into a well-named constant or variable that describes its intent, such as `WAIT_INTERVAL_MS`."
+7,phi4,2026-05-27,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-webmvc/src/main/java/org/springframework/boot/webmvc/autoconfigure/WebMvcProperties.java,getServletPrefix,"                public String getServletPrefix() {
+                        String result = this.path;
+                        int index = result.indexOf('*');
+                        if (index != -1) {
+                                result = result.substring(0, index);
+                        }
+                        if (result.endsWith(""/"")) {
+                                result = result.substring(0, result.length() - 1);
+                        }
+                        return result;
+                }",11.0,No,Magic Number,"YES
+
+The provided code exhibits the ""Magic Number"" code smell. The number `-1` is used directly in the condition `if (index != -1)`. This value is typically used to indicate that a substring was not found, but using it directly can make the code less readable and harder to maintain. To improve readability and maintainability, this magic number should be extracted into a constant with a descriptive name, such as `NOT_FOUND_INDEX`, and initialized at the beginning of the method or class. Additionally, the number `1` is used in `result.substring(0, result.length() - 1)`. While it's common to use `1` for string operations like removing the last character, extracting it into a constant with a descriptive name can still enhance clarity."
+9,phi4,2026-05-27,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator/src/main/java/org/springframework/boot/actuate/context/ShutdownEndpoint.java,performShutdown,"        private void performShutdown() {
+                try {
+                        Thread.sleep(500L);
+                }
+                catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                }
+                Assert.state(this.context != null, ""'context' must not be null"");
+                this.context.close();
+        }",10.0,,Magic Number,"YES
+
+The method `performShutdown` contains a magic number `500L`. This numeric literal is used directly in the `Thread.sleep(500L);` call without any explanation of its significance. To improve code readability and maintainability, this number should be extracted into a constant with a descriptive name, such as `SHUTDOWN_DELAY_MS`, indicating that it represents a delay in milliseconds during shutdown."
+10,phi4,2026-05-27,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator-autoconfigure/src/main/java/org/springframework/boot/actuate/autoconfigure/endpoint/web/WebEndpointProperties.java,cleanBasePath,"        private String cleanBasePath(String basePath) {
+                if (StringUtils.hasText(basePath) && basePath.endsWith(""/"")) {
+                        return basePath.substring(0, basePath.length() - 1);
+                }
+                return basePath;
+        }",6.0,,Magic Number,"NO
+
+The provided code does not exhibit the ""Magic Number"" code smell. The numbers used in the method `cleanBasePath` are specific to its logic: `basePath.length() - 1`. These numbers are directly related to string manipulation, where subtracting 1 from the length is a common operation when dealing with trailing characters (in this case, removing a trailing slash). They are not arbitrary numeric literals that lack context or meaning within the code. Therefore, they do not qualify as magic numbers in this scenario."
+11,phi4,2026-05-27,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,invoke,"        @Override
+        public Void invoke(File f, VirtualChannel channel) throws IOException {
+            try (OutputStream os = p.getOut();
+                 OutputStream out = new GZIPOutputStream(os, 8192);
+                 RandomAccessFile raf = new RandomAccessFile(f, ""r"")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = raf.read(buf)) >= 0) {
+                    out.write(buf, 0, len);
+                }
+                return null;
+            }
+        }
+    }",,No,Magic Number,"YES
+
+The provided code contains magic numbers. The number `8192` appears twice in the code: once as an argument to the `GZIPOutputStream` constructor and again as the size of the byte array `buf`. These numeric literals are used directly within the method without any descriptive context, making it unclear what they represent or why that specific value was chosen. To address this code smell, these magic numbers should be extracted into constants with descriptive names to improve readability and maintainability. For example:
+
+```java
+private static final int BUFFER_SIZE = 8192;
+```
+
+Then the code can be refactored as follows:
+
+```java
+@Override
+public Void invoke(File f, VirtualChannel channel) throws IOException {
+    try (OutputStream os = p.getOut();
+         OutputStream out = new GZIPOutputStream(os, BUFFER_SIZE);
+         RandomAccessFile raf = new RandomAccessFile(f, ""r"")) {
+        raf.seek(offset);
+        byte[] buf = new byte[BUFFER_SIZE];
+        int len;
+        while ((len = raf.read(buf)) >= 0) {
+            out.write(buf, 0, len);
+        }
+        return null;
+    }
+}
+```
+
+This refactoring clarifies the purpose of the number `8192` and makes it easier to modify if necessary."

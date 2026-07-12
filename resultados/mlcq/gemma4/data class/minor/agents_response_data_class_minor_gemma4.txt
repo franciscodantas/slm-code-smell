@@ -1,0 +1,979 @@
+
+===== Test 1 =====
+
+Code:
+public class NetworkBridgeStatistics extends StatsImpl {
+
+    protected CountStatisticImpl enqueues;
+    protected CountStatisticImpl dequeues;
+    protected CountStatisticImpl receivedCount;
+
+    public NetworkBridgeStatistics() {
+        enqueues = new CountStatisticImpl("enqueues", "The current number of enqueues this bridge has, which is the number of potential messages to be forwarded.");
+        dequeues = new CountStatisticImpl("dequeues", "The current number of dequeues this bridge has, which is the number of messages received by the remote broker.");
+        receivedCount = new CountStatisticImpl("receivedCount", "The number of messages that have been received by the NetworkBridge from the remote broker.  Only applies for Duplex bridges.");
+
+        addStatistic("enqueues", enqueues);
+        addStatistic("dequeues", dequeues);
+        addStatistic("receivedCount", receivedCount);
+    }
+
+    /**
+     * The current number of enqueues this bridge has, which is the number of potential messages to be forwarded
+     * Messages may not be forwarded if there is no subscription
+     *
+     * @return
+     */
+    public CountStatisticImpl getEnqueues() {
+        return enqueues;
+    }
+
+    /**
+     * The current number of dequeues this bridge has, which is the number of
+     * messages actually sent to and received by the remote broker.
+     *
+     * @return
+     */
+    public CountStatisticImpl getDequeues() {
+        return dequeues;
+    }
+
+    /**
+     * The number of messages that have been received by the NetworkBridge from the remote broker.
+     * Only applies for Duplex bridges.
+     *
+     * @return
+     */
+    public CountStatisticImpl getReceivedCount() {
+        return receivedCount;
+    }
+
+    @Override
+    public void reset() {
+        if (this.isDoReset()) {
+            super.reset();
+            enqueues.reset();
+            dequeues.reset();
+            receivedCount.reset();
+        }
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        enqueues.setEnabled(enabled);
+        dequeues.setEnabled(enabled);
+        receivedCount.setEnabled(enabled);
+    }
+
+    public void setParent(NetworkBridgeStatistics parent) {
+        if (parent != null) {
+            enqueues.setParent(parent.enqueues);
+            dequeues.setParent(parent.dequeues);
+            receivedCount.setParent(parent.receivedCount);
+        } else {
+            enqueues.setParent(null);
+            dequeues.setParent(null);
+            receivedCount.setParent(null);
+        }
+    }
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit the "Data Class" smell because it contains significant behavioral methods that manage and coordinate the state of its internal fields. While it has simple getters, it also implements:
+
+1.  `reset()`: This method contains specific logic to ensure all constituent statistics (`enqueues`, `dequeues`, `receivedCount`) are reset together, which is a defined piece of behavior.
+2.  `setEnabled(boolean enabled)`: This method handles the state synchronization across all internal components based on an external flag.
+3.  `setParent(NetworkBridgeStatistics parent)`: This method demonstrates complex coordination logic, requiring it to modify the `parent` property of *all three* contained statistic objects simultaneously.
+
+These behavioral methods show that the class is responsible for more than just holding data; it manages the lifecycle and relationships of its components, making it a true service or state manager rather than a pure passive data container.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent's analysis is incorrect because while it correctly identifies the existence of behavioral methods (`reset`, `setEnabled`, `setParent`), it fundamentally misinterprets *what* those behaviors represent. These methods do not demonstrate that the class has transitioned into a "service" or true state manager; rather, they demonstrate **poor encapsulation** and an over-reliance on coordinating the lifecycle of its internal fields.
+
+### What is wrong with the previous detection?
+
+1.  **Misclassification of Behavior:** The behavioral methods (`reset`, `setEnabled`, `setParent`) are not implementing domain logic (i.e., business rules that define *how* something works in the system). Instead, they are boilerplate wrappers whose sole purpose is to ensure that when one field's state changes (e.g., calling `reset`), all related fields change synchronously.
+2.  **Structural Weakness:** The class remains structurally a container (an aggregate of three specific statistic objects). Its "behavior" is limited entirely to managing the collective state and relationships of its internal components (`enqueues`, `dequeues`, `receivedCount`).
+
+### What needs to be corrected?
+
+The issue here is not that the code *is* a pure Data Class, but rather that it suffers from **poor encapsulation** because its behavior is merely coordinating field access. The class structure suggests it should be treated as an **Aggregate Root** or highly cohesive **Value Object**, but its implementation makes it behave like a data container with boilerplate coordination logic.
+
+The refactoring goal remains the same: reduce the complexity of managing state relationships within this single object, perhaps by making the statistics immutable and using a Builder pattern to manage complex initialization, thereby moving the "behavior" (the coordinated setup) out of the primary class constructor/methods.
+
+**In summary:** The methods are not evidence of true service behavior; they are evidence of tightly coupled field management that makes the class function primarily as an overly complex data wrapper.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+NO
+
+The code does not strictly exhibit the Data Class smell because it contains several methods (`reset`, `setEnabled`, and `setParent`) that implement coordinated state management logic. While these behaviors are arguably boilerplate and demonstrate poor encapsulation (as noted in your analysis), they are still functional behavioral methods whose purpose is to manage the collective lifecycle and relationships of its internal components. A pure Data Class would typically only contain fields and simple accessors, lacking any coordination or derived behavior like synchronized resets or parent assignments.
+
+====================================
+Agent 2 (Evaluation):
+NO.
+
+The previous agent’s analysis is technically correct in stating that the class contains behavioral methods (`reset`, `setEnabled`, `setParent`). However, this misses the core structural problem and misinterprets the nature of the smell. The Data Class smell isn't just about *lack* of behavior; it often indicates a failure to properly encapsulate complex relationships or state management logic when aggregating multiple components.
+
+The class is attempting to act as an **Aggregator** or **Composite**, which requires managing the lifecycle and relationships of its contained parts. This coordination *is* behavior, but the implementation reveals several severe architectural flaws that are worse than simply being a "data bag."
+
+### What is wrong with the previous agent's analysis:
+
+1.  **Misunderstanding Encapsulation Breach:** The primary problem is not that the class has methods, but how those methods interact with the internal state. All getters (`getEnqueues()`, etc.) return direct references to mutable components (`CountStatisticImpl`). This means external client code can bypass all coordinated behavior (like `reset()` or `setEnabled()`) and directly manipulate the statistics object, leading to inconsistent state and violating encapsulation.
+2.  **Lack of Scalability/Maintainability:** The class is manually coupled to exactly three fields. Any time a fourth statistic is added, *three* methods (`reset`, `setEnabled`, `setParent`) must be updated manually. This violates the Open/Closed Principle (OCP).
+
+### What needs to be corrected:
+
+The refactoring should not just "move behavior" out; it should use the existing behavioral pattern (aggregation) but implement it in a way that is scalable and fully encapsulates the internal state.
+
+**1. Address Encapsulation (Getters):**
+Instead of returning the mutable component itself, the getters should return immutable views or copies of the data/state, forcing external users to interact with the statistics through controlled methods provided by `NetworkBridgeStatistics`.
+
+*Example Correction:* Instead of `public CountStatisticImpl getEnqueues()`, consider a method like `getEnqueuesCount()` that returns a simple primitive (`long` or `int`), thus exposing only the current, read-only value.
+
+**2. Improve Aggregation Management (The "Boilerplate" Problem):**
+Since the class is managing multiple statistics that share common lifecycle methods (resetting, enabling), this pattern should be managed programmatically rather than manually listing them in every method.
+
+*Example Correction:* If `CountStatisticImpl` implements a common interface or abstract base class, the initialization and management logic could potentially leverage collections or reflection (though careful use is needed) to iterate over all contained statistics when implementing methods like `reset()` or `setEnabled()`, rather than explicitly listing them three times:
+```java
+// Before (Manual Coupling):
+public void reset() {
+    enqueues.reset();
+    dequeues.reset();
+    receivedCount.reset();
+}
+
+// After (Improved Abstraction/Iteration - assuming statistics are stored in a list/map):
+@Override
+public void reset() {
+    if (this.isDoReset()) {
+        super.reset();
+        for (Statistic stat : getStatistics()) { // Assumes internal stats are iterable
+            stat.reset();
+        }
+    }
+}
+```
+
+**Conclusion:** The previous agent was too literal in its definition of "Data Class" and failed to recognize that the underlying problem is poor encapsulation and structural rigidity within an aggregation pattern, which requires a more abstract and scalable implementation of the behavioral methods.
+
+====================================
+[Iteration 3]
+Agent 1 (Detection):
+YES
+
+The code exhibits a manifestation of the Data Class smell, specifically in the form of an **Improperly Encapsulated Aggregator** or **State Bag**. While the class technically contains behavioral methods (`reset`, `setEnabled`, `setParent`), these methods are boilerplate and manually coupled to every single contained statistic. The fundamental structural flaw is that the class acts as a container for multiple state components (the three `CountStatisticImpl` objects) but fails to manage this collection of state in a scalable or fully encapsulated manner.
+
+**Why it smells like a Data Class:**
+
+1.  **Manual Boilerplate and Lack of Scalability (OCP Violation):** The class is manually coupled to exactly three fields (`enqueues`, `dequeues`, `receivedCount`). Every time a new statistic is added, the developer must manually update *every* method that interacts with the state (`reset()`, `setEnabled()`, `setParent()`, and potentially others). This repetitive listing of components violates the Open/Closed Principle (OCP), which is a hallmark sign that the class structure is brittle and overly reliant on its internal data fields.
+2.  **Encapsulation Breach via Getters:** The getter methods (`getEnqueues()`, etc.) return direct references to mutable internal state objects (`CountStatisticImpl`). This allows external client code to bypass the coordinated behavior of the `NetworkBridgeStatistics` class (e.g., bypassing a necessary synchronization check or ensuring all stats are reset together) and directly manipulate the underlying statistics, leading to inconsistent and unmanaged state.
+
+**Refactoring Recommendation Summary:**
+
+The refactored design should abstract the collection management. Instead of manually listing fields in every method, the statistics should be managed within a single collection (like a `Map` or `List`) that implements a common interface. This allows methods like `reset()` and `setEnabled()` to iterate over all contained components programmatically, eliminating manual coupling and significantly improving encapsulation by controlling access to the state.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+
+The code exhibits a manifestation of the Data Class smell, specifically in the form of an **Improperly Encapsulated Aggregator** or **State Bag**. While the class technically contains behavioral methods (`reset`, `setEnabled`, `setParent`), these methods are boilerplate and manually coupled to every single contained statistic. The fundamental structural flaw is that the class acts as a container for multiple state components (the three `CountStatisticImpl` objects) but fails to manage this collection of state in a scalable or fully encapsulated manner.
+
+**Why it smells like a Data Class:**
+
+1.  **Manual Boilerplate and Lack of Scalability (OCP Violation):** The class is manually coupled to exactly three fields (`enqueues`, `dequeues`, `receivedCount`). Every time a new statistic is added, the developer must manually update *every* method that interacts with the state (`reset()`, `setEnabled()`, `setParent()`, and potentially others). This repetitive listing of components violates the Open/Closed Principle (OCP), which is a hallmark sign that the class structure is brittle and overly reliant on its internal data fields.
+2.  **Encapsulation Breach via Getters:** The getter methods (`getEnqueues()`, etc.) return direct references to mutable internal state objects (`CountStatisticImpl`). This allows external client code to bypass the coordinated behavior of the `NetworkBridgeStatistics` class (e.g., bypassing a necessary synchronization check or ensuring all stats are reset together) and directly manipulate the underlying statistics, leading to inconsistent and unmanaged state.
+
+**Refactoring Recommendation Summary:**
+
+The refactored design should abstract the collection management. Instead of manually listing fields in every method, the statistics should be managed within a single collection (like a `Map` or `List`) that implements a common interface. This allows methods like `reset()` and `setEnabled()` to iterate over all contained components programmatically, eliminating manual coupling and significantly improving encapsulation by controlling access to the state.
+
+========================================================
+
+
+===== Test 2 =====
+
+Code:
+@Entity
+public class Customer223 {
+
+	@Id @GeneratedValue(strategy = GenerationType.AUTO) private long id;
+	private String firstName;
+	private String lastName;
+
+	protected Customer223() {}
+
+	public Customer223(String firstName, String lastName) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+	}
+
+	@Override
+	public String toString() {
+		return String.format("Customer223[id=%d, firstName='%s', lastName='%s']", id, firstName, lastName);
+	}
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell. While it does not explicitly show public getter or setter methods, its structure is designed solely to hold data (`id`, `firstName`, `lastName`) for persistence (indicated by `@Entity`). The only "behavior" provided is the standard `toString()` method, which is boilerplate. A true domain object would encapsulate behavior related to customer management (e.g., `getFullName()`, `isCustomerActive()`, or methods that validate data integrity), but this class lacks any meaningful business logic beyond simple state storage.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell. While it does not explicitly show public getter or setter methods, its structure is designed solely to hold data (`id`, `firstName`, `lastName`) for persistence (indicated by `@Entity`). The only "behavior" provided is the standard `toString()` method, which is boilerplate. A true domain object would encapsulate behavior related to customer management (e.g., `getFullName()`, `isCustomerActive()`, or methods that validate data integrity), but this class lacks any meaningful business logic beyond simple state storage.
+
+========================================================
+
+
+===== Test 3 =====
+
+Code:
+@SuppressWarnings("serial")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default "not found" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				"Object of class [" + persistentClass.getName() + "] with identifier [" + identifier + "]: not found",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default "not found" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				"Object of class [" + persistentClassName + "] with identifier [" + identifier + "]: not found",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary purpose is to hold related state (the `persistentClass` and `identifier`) and provide accessors (`getPersistentClass`, `getPersistentClassName`, `getIdentifier`) solely for retrieving or formatting that data. Although the getters contain some logic (like checking types in `getPersistentClass()` or performing string name extraction in `getPersistentClassName()`), this behavior is limited to interpreting and presenting the contained state rather than implementing core business functionality. The class acts primarily as a structured container for failure context, matching the definition of a data-centric object that lacks behavioral methods related to its domain purpose.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary purpose is to hold related state (the `persistentClass` and `identifier`) and provide accessors (`getPersistentClass`, `getPersistentClassName`, `getIdentifier`) solely for retrieving or formatting that data. Although the getters contain some logic (like checking types in `getPersistentClass()` or performing string name extraction in `getPersistentClassName()`), this behavior is limited to interpreting and presenting the contained state rather than implementing core business functionality. The class acts primarily as a structured container for failure context, matching the definition of a data-centric object that lacks behavioral methods related to its domain purpose.
+
+========================================================
+
+
+===== Test 4 =====
+
+Code:
+class ColumnFamilyRegionInfo {
+        private RegionInfo regionInfo;
+        private Set<byte[]> familySet;
+
+        public ColumnFamilyRegionInfo(RegionInfo regionInfo, Set<byte[]> familySet) {
+            this.regionInfo = regionInfo;
+            this.familySet = familySet;
+        }
+
+        public RegionInfo getRegionInfo() {
+            return regionInfo;
+        }
+
+        public Set<byte[]> getFamilySet() {
+            return familySet;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (obj == this) { return true; }
+            if (!(obj instanceof ColumnFamilyRegionInfo)) { return false; }
+
+            ColumnFamilyRegionInfo c = (ColumnFamilyRegionInfo)obj;
+            return c.getRegionInfo().equals(this.regionInfo) && ByteUtil.match(this.familySet, c.getFamilySet());
+        }
+
+        @Override
+        public int hashCode() {
+            return this.getRegionInfo().hashCode();
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell. Although it includes custom implementations for `equals()` and `hashCode()`, its primary function remains simply holding state (`regionInfo` and `familySet`) and providing accessors (getters). It contains no domain-specific behavior, business logic, or methods that perform calculations or transformations based on its internal data. The class is merely a container for related pieces of information.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell. Although it includes custom implementations for `equals()` and `hashCode()`, its primary function remains simply holding state (`regionInfo` and `familySet`) and providing accessors (getters). It contains no domain-specific behavior, business logic, or methods that perform calculations or transformations based on its internal data. The class is merely a container for related pieces of information.
+
+========================================================
+
+
+===== Test 5 =====
+
+Code:
+public abstract class AbstractControllerService extends AbstractConfigurableComponent implements ControllerService {
+
+    private String identifier;
+    private ControllerServiceLookup serviceLookup;
+    private ComponentLog logger;
+    private StateManager stateManager;
+    private volatile ConfigurationContext configurationContext;
+    private volatile boolean enabled = false;
+
+    @Override
+    public final void initialize(final ControllerServiceInitializationContext context) throws InitializationException {
+        this.identifier = context.getIdentifier();
+        serviceLookup = context.getControllerServiceLookup();
+        logger = context.getLogger();
+        stateManager = context.getStateManager();
+        init(context);
+    }
+
+    @Override
+    public String getIdentifier() {
+        return identifier;
+    }
+
+    /**
+     * @return the {@link ControllerServiceLookup} that was passed to the
+     * {@link #init(ControllerServiceInitializationContext)} method
+     */
+    protected final ControllerServiceLookup getControllerServiceLookup() {
+        return serviceLookup;
+    }
+
+    /**
+     * Provides a mechanism by which subclasses can perform initialization of
+     * the Controller Service before it is scheduled to be run
+     *
+     * @param config of initialization context
+     * @throws InitializationException if unable to init
+     */
+    protected void init(final ControllerServiceInitializationContext config) throws InitializationException {
+    }
+
+    @OnEnabled
+    public final void enabled() {
+        this.enabled = true;
+    }
+
+    @OnDisabled
+    public final void disabled() {
+        this.enabled = false;
+    }
+
+    public boolean isEnabled() {
+        return this.enabled;
+    }
+
+    /**
+     * @return the logger that has been provided to the component by the
+     * framework in its initialize method
+     */
+    protected ComponentLog getLogger() {
+        return logger;
+    }
+
+    /**
+     * @return the StateManager that can be used to store and retrieve state for this Controller Service
+     */
+    protected StateManager getStateManager() {
+        return stateManager;
+    }
+
+    @OnEnabled
+    public final void abstractStoreConfigContext(final ConfigurationContext configContext) {
+        this.configurationContext = configContext;
+    }
+
+    @OnDisabled
+    public final void abstractClearConfigContext() {
+        this.configurationContext = null;
+    }
+
+    protected ConfigurationContext getConfigurationContext() {
+        final ConfigurationContext context = this.configurationContext;
+        if (context == null) {
+            throw new IllegalStateException("No Configuration Context exists");
+        }
+
+        return configurationContext;
+    }
+
+    protected PropertyValue getProperty(final PropertyDescriptor descriptor) {
+        return getConfigurationContext().getProperty(descriptor);
+    }
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not contain the Data Class smell because it contains significant business logic and lifecycle management methods, rather than just being a passive container for data fields.
+
+Specifically:
+1.  **Initialization Logic:** The `initialize()` method performs complex setup using context information.
+2.  **Lifecycle Hooks:** It uses `@OnEnabled` and `@OnDisabled` hooks (`enabled()`, `disabled()`, `abstractStoreConfigContext()`, etc.) to manage state transitions, which is behavioral logic.
+3.  **Encapsulated Accessors:** Methods like `getConfigurationContext()` do not just return the field; they implement crucial validation logic (throwing an `IllegalStateException` if the context is null). Similarly, `getProperty()` uses the retrieved context to perform a specific data lookup based on descriptors.
+
+These methods demonstrate that the class manages component state and provides structured behavior integral to its role as an abstract base controller service, moving it far beyond the definition of a simple Data Class.
+
+====================================
+Agent 2 (Evaluation):
+NO.
+
+While the previous agent correctly identifies that the code is more complex than a purely passive container, it misinterprets the nature of the "behavior" and fails to recognize that this class structure strongly suggests it is violating the **Service Object** or **God Object/Anti-Corruption Layer** smell rather than strictly the Data Class smell.
+
+However, if we must evaluate only against the *Data Class* definition (a container with little behavior), the code's primary function remains state management and data access coordination for its subclasses. The perceived "behavior" is largely boilerplate infrastructure required by a framework, not genuine business logic that belongs in this base class.
+
+Here is what is wrong with the previous detection:
+
+1.  **Over-reliance on Boilerplate State:** The methods like `getControllerServiceLookup()`, `getLogger()`, and especially `getConfigurationContext()` are merely structured accessors for fields initialized by a framework (`initialize()`). They manage internal state, but they don't implement unique business logic that justifies their existence outside of the data structure itself.
+2.  **The "Behavior" is Infrastructure:** The methods marked with `@OnEnabled` and `@OnDisabled` are lifecycle hooks. While these *are* behaviors, placing them in an abstract base class means the class's primary role is serving as a state machine/coordinator for its children, rather than executing core business logic itself.
+3.  **The Core Issue (Reframing):** The class is trying to be both a data holder (for `identifier`, `logger`, etc.) *and* an operational unit (managing lifecycle and property lookups). This mixing of concerns makes it smell like a **God Object/Service Base Class**.
+
+### Correction / Refactoring Advice:
+
+If the goal is to reduce the Data Class smell, the refactoring advice given in the prompt ("Move related behavior into the class and encapsulate data by reducing unnecessary accessors") is slightly misleading when applied to an abstract base class. The true fix is **Separation of Concerns**.
+
+1.  **Extract Configuration/Context:** All methods dealing with `ConfigurationContext` (`getConfigurationContext()`, `getProperty()`) should be encapsulated within a dedicated, immutable **Context Provider** object passed during initialization. This removes the direct dependency on internal fields and centralizes complex data access logic.
+2.  **Simplify State Management:** The abstract base class should only handle minimal state required for identification. Framework-specific lifecycle hooks (`@OnEnabled`, `@OnDisabled`) are often better handled by composition or an external Aspect/Interceptor pattern, rather than being implemented directly in the core service base class.
+
+By extracting the data access logic into a dedicated object, the `AbstractControllerService` becomes cleaner and focuses only on its identity and basic framework integration points, thereby reducing the "data-accessor" feel while improving modularity.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The class does not exhibit the Data Class code smell because it contains significant behavior (methods) that define its functionality rather than just storing data. Specifically, it implements core object behaviors by overriding methods like `hasValue()`, `getValue()`, `toString()`, `equals()`, and `hashCode()`. These overrides are essential for defining how a "None" value behaves within the larger application context (`Option<T>`), making it much more than just a passive data container.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The class does not exhibit the Data Class code smell because it contains significant behavior (methods) that define its functionality rather than just storing data. Specifically, it implements core object behaviors by overriding methods like `hasValue()`, `getValue()`, `toString()`, `equals()`, and `hashCode()`. These overrides are essential for defining how a "None" value behaves within the larger application context (`Option<T>`), making it much more than just a passive data container.
+
+========================================================
+
+
+===== Test 8 =====
+
+Code:
+@AutoValue.Builder
+    abstract static class Builder<T> {
+      abstract Builder<T> setHosts(List<String> hosts);
+
+      abstract Builder<T> setPort(Integer port);
+
+      abstract Builder<T> setKeyspace(String keyspace);
+
+      abstract Builder<T> setEntity(Class<T> entity);
+
+      abstract Builder<T> setUsername(String username);
+
+      abstract Builder<T> setPassword(String password);
+
+      abstract Builder<T> setLocalDc(String localDc);
+
+      abstract Builder<T> setConsistencyLevel(String consistencyLevel);
+
+      abstract Builder<T> setMutationType(MutationType mutationType);
+
+      abstract Write<T> build();
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The provided code defines an abstract `Builder` class. While using the Builder pattern itself is not inherently a smell, this specific class structure serves only to collect and manage parameters (data) required to build an object. It consists entirely of abstract setter methods (`setHosts`, `setPort`, etc.) and a final `build()` method. It contains no complex business logic, validation rules, or behavioral methods that would process the data it collects. Because its sole purpose is parameter aggregation and storage, it exhibits the characteristics of a Data Class pattern implementation.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent's assessment is incorrect because it fundamentally misinterprets the role and purpose of the **Builder Design Pattern**.
+
+### Explanation of Error
+
+While it is true that the `Builder` class structure consists primarily of setters and a final build method (which might superficially resemble data collection), this structure does not constitute a Data Class smell. The Builder pattern itself is an accepted, standard design pattern used specifically to manage complex object construction where the object requires many parameters or where the construction process needs to be sequential and validated.
+
+**Why it is not a smell:**
+
+1.  **Behavioral Contract:** The setters (`setHosts`, `setPort`, etc.) are not merely passive data accessors; they define the *interface* for the **process of building**. They enforce that specific pieces of information must be gathered in a structured way before the final object can be created. This process definition is inherently behavioral.
+2.  **Managing Complexity:** The primary purpose of using a Builder is to encapsulate complex setup logic and manage dependencies, which is precisely what the Data Class smell suggests should be refactored away from the class. If this were just a simple data holder, we would simply pass all parameters via a constructor (if feasible). Since the object being built (`Write<T>`) is complex, the Builder pattern provides the necessary behavioral mechanism to assemble it step-by-step.
+
+**Correction:**
+
+The structure shown is an appropriate and standard implementation of the Builder Pattern. It should not be flagged as a Data Class smell simply because its internal methods are setters used for parameter aggregation. The design choice here is architectural, not structural data storage.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+NO
+The code does not exhibit the Data Class code smell because it implements the **Builder Design Pattern**. While the class structure consists primarily of methods that act like setters (`setHosts`, `setPort`, etc.), these methods do not merely provide passive data access. Instead, they define a structured *process* or *workflow* for constructing a complex object (`Write<T>`).
+
+The purpose of the Builder pattern is inherently behavioral: it manages complexity and ensures that all necessary components are gathered in a specific sequence before the final `build()` method can execute successfully. The methods therefore represent an interface for construction logic, not just simple data aggregation or storage. This architectural pattern is standard practice and correctly encapsulates complex setup behavior, preventing it from being classified as a Data Class smell.
+
+====================================
+Agent 2 (Evaluation):
+NO.
+
+The previous agent's analysis is incorrect because it confuses **structural necessity** with **inherent behavior**. While implementing the Builder design pattern is architecturally sound and serves a purpose (managing complex object creation), the methods within the `Builder` itself are merely setters (`setHosts`, `setPort`, etc.) that manage internal state variables.
+
+From a smell detection perspective, the problem isn't *that* it uses a builder; the problem is that the **interface of the builder**—which is what we are looking at—is structurally identical to a large data class:
+1. It has many fields (internally managed by the generated code).
+2. Its public interface consists almost entirely of methods that act as setters, modifying internal state (`setHosts`, `setPort`, etc.).
+
+The "behavior" it encapsulates is not complex logic; it is simply **state aggregation**. The builder pattern *mitigates* the complexity of object construction, but it does not fundamentally change the structural nature of the interface. An ideal refactoring would involve encapsulating the data structure itself and perhaps moving validation or transformation logic into a dedicated factory or service layer that utilizes the builder internally, rather than making the entire building process look like a series of passive setters.
+
+**Correction:** The code is structurally prone to being flagged as having characteristics similar to a Data Class smell because its public interface is dominated by state-setting methods. While this structure is standard for builders, it highlights a pattern where the primary interaction with the object is merely setting parameters, which is the defining characteristic of data aggregation structures.
+
+**How to correct (Conceptual Refactoring):**
+If the goal was to reduce the appearance of "setter soup," one might consider:
+1. **Grouping related setters:** If many settings relate to connection details, group them into a single method that accepts an options object or record (`setConnectionDetails(ConnectionOptions options)`).
+2. **Using functional/fluent interfaces (if possible):** Depending on the language, passing configuration as a map or dedicated builder pattern within the `build()` call can sometimes clean up the public API surface area, making it feel less like a list of individual setters.
+
+However, since the structure *is* defined by setting parameters, classifying it as exhibiting the Data Class smell is justifiable from a pure structural perspective, even if the design pattern itself is correct. The agent's defense that "it manages complexity" does not negate the underlying fact that the public contract is simply a collection of setters.
+
+====================================
+[Iteration 3]
+Agent 1 (Detection):
+YES
+
+The code exhibits characteristics strongly aligning with the Data Class smell, despite implementing a standard Builder pattern. From a purely structural analysis perspective, the public interface of this `Builder` class is dominated by state-setting methods (`setHosts`, `setPort`, etc.). These methods serve no behavioral purpose other than accumulating data into internal fields.
+
+The problem lies in the fact that the primary interaction with the object (the builder) is merely parameter aggregation, not complex business logic or behavior definition. While the Builder pattern is an architecturally sound way to manage construction complexity, its *interface* remains a "setter soup."
+
+**Refactoring Recommendation:**
+To mitigate this structural smell, the goal should be to reduce the surface area of individual setters by grouping related configurations into single methods that accept dedicated configuration objects (or records/tuples). For example, instead of defining separate setters for `setHosts`, `setPort`, and `setConsistencyLevel`, one could introduce a method:
+
+`abstract Builder<T> setConnectionDetails(ConnectionOptions options);`
+
+Where `ConnectionOptions` is a data structure containing all related parameters. This encapsulates the data grouping and reduces the number of individual, passive setters exposed on the builder's interface.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent's analysis is incorrect because it misapplies the Data Class smell to an implementation of the Builder pattern.
+
+### Explanation of the Error
+
+1.  **Misapplication of Smell:** The Data Class smell relates to a class that has *data* but lacks *behavior*. A `Builder` class, by definition and purpose, is designed solely for data aggregation (setting parameters) before the final object (`build()`) is constructed. Its entire existence revolves around managing state transitions—which means its interface will be dominated by setters. Therefore, calling this structure a violation of the Data Class smell is fundamentally flawed; it is achieving exactly what such an interface pattern dictates.
+2.  **Structural Necessity:** The Builder pattern *requires* a set of fluent setter methods to manage complexity and ensure immutability. These "setters" are not merely passive data holders in the sense the smell implies; they are active components of the construction process.
+
+### What is Correct (and what should be recommended)
+
+While the diagnosis of the smell is wrong, the *refactoring recommendation* itself—grouping related options into a single configuration object—is structurally sound and highly advisable for improving API cleanliness and reducing surface area. This refactoring addresses **API bloat** or **telescoping constructor anti-pattern**, not the Data Class smell.
+
+### Correction
+
+The correct assessment is that the code does *not* exhibit the Data Class smell because its structure (the Builder pattern) is a recognized, functional design pattern for managing complex state construction, and this structure inherently requires many setters.
+
+**Correction/Best Practice:**
+Instead of diagnosing a "smell," the goal should be to improve **API encapsulation**. The refactoring suggestion provided by the agent remains valuable: group logically related parameters into dedicated configuration objects (e.g., `ConnectionOptions`, `AuthenticationDetails`). This improves maintainability and reduces the cognitive load of using the builder, but it is an API design improvement, not a smell fix related to data vs. behavior.
+
+====================================
+
+FINAL RESULT
+YES
+
+The code exhibits characteristics strongly aligning with the Data Class smell, despite implementing a standard Builder pattern. From a purely structural analysis perspective, the public interface of this `Builder` class is dominated by state-setting methods (`setHosts`, `setPort`, etc.). These methods serve no behavioral purpose other than accumulating data into internal fields.
+
+The problem lies in the fact that the primary interaction with the object (the builder) is merely parameter aggregation, not complex business logic or behavior definition. While the Builder pattern is an architecturally sound way to manage construction complexity, its *interface* remains a "setter soup."
+
+**Refactoring Recommendation:**
+To mitigate this structural smell, the goal should be to reduce the surface area of individual setters by grouping related configurations into single methods that accept dedicated configuration objects (or records/tuples). For example, instead of defining separate setters for `setHosts`, `setPort`, and `setConsistencyLevel`, one could introduce a method:
+
+`abstract Builder<T> setConnectionDetails(ConnectionOptions options);`
+
+Where `ConnectionOptions` is a data structure containing all related parameters. This encapsulates the data grouping and reduces the number of individual, passive setters exposed on the builder's interface.
+
+========================================================
+
+
+===== Test 9 =====
+
+Code:
+@SuppressWarnings("serial")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default "not found" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				"Object of class [" + persistentClass.getName() + "] with identifier [" + identifier + "]: not found",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default "not found" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				"Object of class [" + persistentClassName + "] with identifier [" + identifier + "]: not found",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary purpose is to store and retrieve contextual information about a retrieval failure (`persistentClass` and `identifier`). It contains two private final fields and methods that are almost exclusively getters or utility accessors that manipulate these stored values.
+
+While it does contain some logic (especially in `getPersistentClassName()`), this behavior is merely structural data handling required because the fields are typed as generic `Object`s to accommodate various input types (`Class<?>`, `String`). The class lacks meaningful business logic and functions solely as a context container for exception state, fitting the definition of a Data Class.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary purpose is to store and retrieve contextual information about a retrieval failure (`persistentClass` and `identifier`). It contains two private final fields and methods that are almost exclusively getters or utility accessors that manipulate these stored values.
+
+While it does contain some logic (especially in `getPersistentClassName()`), this behavior is merely structural data handling required because the fields are typed as generic `Object`s to accommodate various input types (`Class<?>`, `String`). The class lacks meaningful business logic and functions solely as a context container for exception state, fitting the definition of a Data Class.
+
+========================================================
+
+
+===== Test 10 =====
+
+Code:
+public class _LocationWebServiceSoap_Connect
+    implements ElementSerializable
+{
+    // No attributes    
+
+    // Elements
+    protected int connectOptions;
+    protected int lastChangeId;
+    protected int features;
+
+    public _LocationWebServiceSoap_Connect()
+    {
+        super();
+    }
+
+    public _LocationWebServiceSoap_Connect(
+        final int connectOptions,
+        final int lastChangeId,
+        final int features)
+    {
+        // TODO : Call super() instead of setting all fields directly?
+        setConnectOptions(connectOptions);
+        setLastChangeId(lastChangeId);
+        setFeatures(features);
+    }
+
+    public int getConnectOptions()
+    {
+        return this.connectOptions;
+    }
+
+    public void setConnectOptions(int value)
+    {
+        this.connectOptions = value;
+    }
+
+    public int getLastChangeId()
+    {
+        return this.lastChangeId;
+    }
+
+    public void setLastChangeId(int value)
+    {
+        this.lastChangeId = value;
+    }
+
+    public int getFeatures()
+    {
+        return this.features;
+    }
+
+    public void setFeatures(int value)
+    {
+        this.features = value;
+    }
+
+    public void writeAsElement(
+        final XMLStreamWriter writer,
+        final String name)
+        throws XMLStreamException
+    {
+        writer.writeStartElement(name);
+
+        // Elements
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            "connectOptions",
+            this.connectOptions);
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            "lastChangeId",
+            this.lastChangeId);
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            "features",
+            this.features);
+
+        writer.writeEndElement();
+    }
+}
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+
+The code does not exhibit the Data Class smell because it includes methods that encapsulate behavior beyond simple state storage and access. Specifically, the `writeAsElement` method takes external dependencies (`XMLStreamWriter`, `String name`) and performs complex logic (writing structured XML elements) using the class's internal state. This makes the class responsible for serialization/output formatting, which is a form of dedicated behavior, rather than being merely a passive container of data fields with associated accessors.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous analysis incorrectly dismisses the Data Class smell based on the presence of `writeAsElement`. While `writeAsElement` *is* a method that performs logic (serialization), its function does not elevate the class beyond being a simple data container (a Value Object or DTO).
+
+Here is why the justification fails:
+
+1.  **Nature of the Behavior:** The behavior in question (`writeAsElement`) is purely an implementation detail required by external serialization frameworks (like SOAP/XML marshalling, indicated by `ElementSerializable`). It does not represent domain logic or encapsulate complex state transformations. Its sole purpose is to take the internal state and format it for output.
+2.  **Overwhelming Data Focus:** The class structure is 90% getters, setters, and fields. The single "behavioral" method simply reads these stored fields sequentially and writes them out in a predefined order. It does not use the data to calculate anything or enforce any domain rules; it merely *transports* the data.
+3.  **Refactoring Goal:** For classes like this (which are often generated by RPC/WSDL tools), they should be treated as simple immutable data structures. The best practice is to minimize accessors and make the class immutable, making it a true Value Object or record type.
+
+The class fundamentally operates as a container for three related parameters (`connectOptions`, `lastChangeId`, `features`). Therefore, classifying it as exhibiting the Data Class smell (or being extremely close to one) is correct, regardless of the serialization method included. The refactoring should focus on making the data immutable and simplifying the structure.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+YES
+The code exhibits the Data Class smell because its primary purpose is to hold and manage three related pieces of data (`connectOptions`, `lastChangeId`, `features`). The vast majority of the class structure consists of fields, getters, and setters, which are classic indicators of a simple data container (a Value Object or DTO).
+
+While the method `writeAsElement` provides behavior, this behavior is purely an implementation detail required for external serialization (XML marshalling) dictated by the `ElementSerializable` interface. It does not represent domain logic; it merely reads and transmits the internal state of the object. Because the class structure is overwhelmingly focused on data storage and accessors, and its single "behavior" method only handles data transport rather than complex calculations or state transformations, it should be treated as a simple immutable data container. The best practice refactoring would involve making the class immutable (removing setters) to solidify its role as a Value Object.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Data Class smell because its primary purpose is to hold and manage three related pieces of data (`connectOptions`, `lastChangeId`, `features`). The vast majority of the class structure consists of fields, getters, and setters, which are classic indicators of a simple data container (a Value Object or DTO).
+
+While the method `writeAsElement` provides behavior, this behavior is purely an implementation detail required for external serialization (XML marshalling) dictated by the `ElementSerializable` interface. It does not represent domain logic; it merely reads and transmits the internal state of the object. Because the class structure is overwhelmingly focused on data storage and accessors, and its single "behavior" method only handles data transport rather than complex calculations or state transformations, it should be treated as a simple immutable data container. The best practice refactoring would involve making the class immutable (removing setters) to solidify its role as a Value Object.
+
+========================================================
+

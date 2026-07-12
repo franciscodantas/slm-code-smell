@@ -1,0 +1,569 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+13122,gemma4,2026-07-10,Data Class,Java,git@github.com:eclipse/xtext-core.git,https://github.com/eclipse/xtext-core/blob/e04964e4c2a3e0338c0079bd8333688835e77c31/org.eclipse.xtext.testlanguages.ide/src-gen/org/eclipse/xtext/testlanguages/backtracking/ide/contentassist/antlr/internal/InternalExBeeLangTestLanguageParser.java/#L3793-L3849,DFA103,"    class DFA103 extends DFA {
+
+        public DFA103(BaseRecognizer recognizer) {
+            this.recognizer = recognizer;
+            this.decisionNumber = 103;
+            this.eot = dfa_48;
+            this.eof = dfa_66;
+            this.min = dfa_49;
+            this.max = dfa_50;
+            this.accept = dfa_51;
+            this.special = dfa_52;
+            this.transition = dfa_53;
+        }
+        public String getDescription() {
+            return ""11979:2: ( rule__Unit__UnorderedGroup_7__4 )?"";
+        }
+        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA103_0 = input.LA(1);
+
+                         
+                        int index103_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( LA103_0 == Source && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 0) ) {s = 1;}
+
+                        else if ( LA103_0 == Output && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 1) ) {s = 2;}
+
+                        else if ( LA103_0 == Provides && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 2) ) {s = 3;}
+
+                        else if ( LA103_0 == Requires && ( getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 3) || getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 4) ) ) {s = 4;}
+
+                        else if ( LA103_0 == RULE_DOCUMENTATION && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 5) ) {s = 5;}
+
+                        else if ( LA103_0 == RULE_ID && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 5) ) {s = 6;}
+
+                        else if ( LA103_0 == Final && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 5) ) {s = 7;}
+
+                        else if ( LA103_0 == Function && getUnorderedGroupHelper().canSelect(grammarAccess.getUnitAccess().getUnorderedGroup_7(), 5) ) {s = 8;}
+
+                        else if ( (LA103_0==EOF||LA103_0==RightCurlyBracket) ) {s = 9;}
+
+                         
+                        input.seek(index103_0);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 103, _s, input);
+            error(nvae);
+            throw nvae;
+        }
+    }",57,"NO
+The code does not exhibit the Data Class smell because it contains significant behavioral logic. While the class structure involves setting up state variables (fields), its primary method, `specialStateTransition`, implements complex operational behavior. This method uses intricate logic involving token streams (`TokenStream`), lookahead checks (`input.LA(1)`), multiple conditional branches, and specific grammar context validation (`getUnorderedGroupHelper().canSelect(...)`) to determine the next state. This level of detailed state machine implementation goes far beyond merely holding data; it defines how the system behaves (i.e., how transitions occur).","NO
+The code does not exhibit the Data Class smell because it contains significant behavioral logic. While the class structure involves setting up state variables (fields), its primary method, `specialStateTransition`, implements complex operational behavior. This method uses intricate logic involving token streams (`TokenStream`), lookahead checks (`input.LA(1)`), multiple conditional branches, and specific grammar context validation (`getUnorderedGroupHelper().canSelect(...)`) to determine the next state. This level of detailed state machine implementation goes far beyond merely holding data; it defines how the system behaves (i.e., how transitions occur).",YES,NO,YES
+7197,gemma4,2026-07-10,Data Class,Java,git@github.com:apache/cayenne.git,https://github.com/apache/cayenne/blob/5be5235ed1c02589b6300e9729cf3c308c0173e8/cayenne-dbsync/src/main/java/org/apache/cayenne/dbsync/DbSyncModule.java/#L57-L92,DbSyncModule,"public class DbSyncModule implements Module {
+
+    /**
+     * A DI container key for the Map&lt;String, String&gt; storing properties
+     * used by built-in Cayenne service.
+     */
+    public static final String MERGER_FACTORIES_MAP = ""cayenne.dbsync.mergerfactories"";
+
+    public static MapBuilder<MergerTokenFactory> contributeMergerTokenFactories(Binder binder) {
+        return binder.bindMap(MergerTokenFactory.class, MERGER_FACTORIES_MAP);
+    }
+
+    @Override
+    public void configure(Binder binder) {
+
+        // default and per adapter merger factories...
+        binder.bind(MergerTokenFactory.class).to(DefaultMergerTokenFactory.class);
+        contributeMergerTokenFactories(binder)
+                .put(DB2Adapter.class.getName(), DB2MergerTokenFactory.class)
+                .put(DerbyAdapter.class.getName(), DerbyMergerTokenFactory.class)
+                .put(FirebirdAdapter.class.getName(), FirebirdMergerTokenFactory.class)
+                .put(H2Adapter.class.getName(), H2MergerTokenFactory.class)
+                .put(HSQLDBAdapter.class.getName(), HSQLMergerTokenFactory.class)
+                .put(IngresAdapter.class.getName(), IngresMergerTokenFactory.class)
+                .put(MySQLAdapter.class.getName(), MySQLMergerTokenFactory.class)
+                .put(OpenBaseAdapter.class.getName(), OpenBaseMergerTokenFactory.class)
+                .put(OracleAdapter.class.getName(), OracleMergerTokenFactory.class)
+                .put(Oracle8Adapter.class.getName(), OracleMergerTokenFactory.class)
+                .put(PostgresAdapter.class.getName(), PostgresMergerTokenFactory.class)
+                .put(SQLServerAdapter.class.getName(), SQLServerMergerTokenFactory.class)
+                .put(SybaseAdapter.class.getName(), SybaseMergerTokenFactory.class);
+
+        binder.bind(MergerTokenFactoryProvider.class).to(MergerTokenFactoryProvider.class);
+
+    }
+}",36,"NO
+The code does not exhibit the Data Class smell. This class is highly behavioral, serving as a module responsible for configuring dependency injection bindings. It contains complex methods (`configure` and `contributeMergerTokenFactories`) that execute logic (binding types to implementations using the provided `Binder`), rather than merely holding state data in fields that require simple getters and setters.","NO
+The code does not exhibit the Data Class smell. This class is highly behavioral, serving as a module responsible for configuring dependency injection bindings. It contains complex methods (`configure` and `contributeMergerTokenFactories`) that execute logic (binding types to implementations using the provided `Binder`), rather than merely holding state data in fields that require simple getters and setters.",YES,NO,YES
+4511,gemma4,2026-07-10,Data Class,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.xml/share/classes/com/sun/org/apache/bcel/internal/classfile/ConstantInteger.java/#L36-L126,ConstantInteger,"public final class ConstantInteger extends Constant implements ConstantObject {
+
+    private int bytes;
+
+
+    /**
+     * @param bytes Data
+     */
+    public ConstantInteger(final int bytes) {
+        super(Const.CONSTANT_Integer);
+        this.bytes = bytes;
+    }
+
+
+    /**
+     * Initialize from another object.
+     */
+    public ConstantInteger(final ConstantInteger c) {
+        this(c.getBytes());
+    }
+
+
+    /**
+     * Initialize instance from file data.
+     *
+     * @param file Input stream
+     * @throws IOException
+     */
+    ConstantInteger(final DataInput file) throws IOException {
+        this(file.readInt());
+    }
+
+
+    /**
+     * Called by objects that are traversing the nodes of the tree implicitely
+     * defined by the contents of a Java class. I.e., the hierarchy of methods,
+     * fields, attributes, etc. spawns a tree of objects.
+     *
+     * @param v Visitor object
+     */
+    @Override
+    public void accept( final Visitor v ) {
+        v.visitConstantInteger(this);
+    }
+
+
+    /**
+     * Dump constant integer to file stream in binary format.
+     *
+     * @param file Output file stream
+     * @throws IOException
+     */
+    @Override
+    public final void dump( final DataOutputStream file ) throws IOException {
+        file.writeByte(super.getTag());
+        file.writeInt(bytes);
+    }
+
+
+    /**
+     * @return data, i.e., 4 bytes.
+     */
+    public final int getBytes() {
+        return bytes;
+    }
+
+
+    /**
+     * @param bytes the raw bytes that represent this integer
+     */
+    public final void setBytes( final int bytes ) {
+        this.bytes = bytes;
+    }
+
+
+    /**
+     * @return String representation.
+     */
+    @Override
+    public final String toString() {
+        return super.toString() + ""(bytes = "" + bytes + "")"";
+    }
+
+
+    /** @return Integer object
+     */
+    @Override
+    public Object getConstantValue( final ConstantPool cp ) {
+        return Integer.valueOf(bytes);
+    }
+}",91,"NO
+The code does not exhibit the Data Class smell. Although the class holds only one primary piece of state (`bytes`), it contains several complex behaviors that go far beyond simple getters and setters. Specifically, it implements:
+
+1.  **Serialization/Persistence Behavior:** The `dump` method handles writing the constant to a file stream using specific format logic (I/O behavior).
+2.  **Design Pattern Implementation:** The `accept` method implements the Visitor pattern, which is complex behavioral logic for object traversal.
+3.  **Domain-Specific Conversion:** Methods like `getConstantValue` and constructors reading from `DataInput` handle specialized data conversion and initialization logic.
+
+These methods demonstrate that the class has significant responsibilities related to how its state interacts with external systems (files, visitors, constant pools), making it a behavioral object rather than a pure data container.","NO
+The code does not exhibit the Data Class smell. Although the class holds only one primary piece of state (`bytes`), it contains several complex behaviors that go far beyond simple getters and setters. Specifically, it implements:
+
+1.  **Serialization/Persistence Behavior:** The `dump` method handles writing the constant to a file stream using specific format logic (I/O behavior).
+2.  **Design Pattern Implementation:** The `accept` method implements the Visitor pattern, which is complex behavioral logic for object traversal.
+3.  **Domain-Specific Conversion:** Methods like `getConstantValue` and constructors reading from `DataInput` handle specialized data conversion and initialization logic.
+
+These methods demonstrate that the class has significant responsibilities related to how its state interacts with external systems (files, visitors, constant pools), making it a behavioral object rather than a pure data container.",YES,NO,YES
+7854,gemma4,2026-07-10,Data Class,Java,git@github.com:oracle/graal.git,https://github.com/oracle/graal/blob/4deb681aaaa79c248115037fc8e399c9876619fd/substratevm/src/com.oracle.svm.hosted/src/com/oracle/svm/hosted/c/CConstantValueSupportImpl.java/#L36-L93,CConstantValueSupportImpl,"public final class CConstantValueSupportImpl implements CConstantValueSupport {
+    private final NativeLibraries nativeLibraries;
+    private final MetaAccessProvider metaAccess;
+
+    public CConstantValueSupportImpl(NativeLibraries nativeLibraries, MetaAccessProvider metaAccess) {
+        this.nativeLibraries = nativeLibraries;
+        this.metaAccess = metaAccess;
+    }
+
+    @Override
+    public <T> T getCConstantValue(Class<?> declaringClass, String methodName, Class<T> returnType) {
+        ResolvedJavaMethod method;
+        try {
+            method = metaAccess.lookupJavaMethod(declaringClass.getMethod(methodName));
+        } catch (NoSuchMethodException | SecurityException e) {
+            throw VMError.shouldNotReachHere(""Method not found: "" + declaringClass.getName() + ""."" + methodName);
+        }
+        if (method.getAnnotation(CConstant.class) == null) {
+            throw VMError.shouldNotReachHere(""Method "" + declaringClass.getName() + ""."" + methodName + "" is not annotated with @"" + CConstant.class.getSimpleName());
+        }
+
+        ConstantInfo constantInfo = (ConstantInfo) nativeLibraries.findElementInfo(method);
+        Object value = constantInfo.getValueInfo().getProperty();
+        switch (constantInfo.getKind()) {
+            case INTEGER:
+            case POINTER:
+                Long longValue = (Long) value;
+                if (returnType == Boolean.class) {
+                    return returnType.cast(Boolean.valueOf(longValue.longValue() != 0));
+                } else if (returnType == Integer.class) {
+                    return returnType.cast(Integer.valueOf((int) longValue.longValue()));
+                } else if (returnType == Long.class) {
+                    return returnType.cast(value);
+                }
+                break;
+
+            case FLOAT:
+                if (returnType == Double.class) {
+                    return returnType.cast(value);
+                }
+                break;
+
+            case STRING:
+                if (returnType == String.class) {
+                    return returnType.cast(value);
+                }
+                break;
+
+            case BYTEARRAY:
+                if (returnType == byte[].class) {
+                    return returnType.cast(value);
+                }
+                break;
+        }
+
+        throw VMError.shouldNotReachHere(""Unexpected returnType: "" + returnType.getName());
+    }
+}",58,"NO
+The code does not exhibit the Data Class smell. The class contains a highly complex method (`getCConstantValue`) which implements significant business logic involving reflection, annotation checking, interaction with native libraries, and detailed type casting/switching. This substantial behavior means the class is not merely a container for data fields and simple accessors.","NO
+The code does not exhibit the Data Class smell. The class contains a highly complex method (`getCConstantValue`) which implements significant business logic involving reflection, annotation checking, interaction with native libraries, and detailed type casting/switching. This substantial behavior means the class is not merely a container for data fields and simple accessors.",YES,NO,YES
+14833,gemma4,2026-07-10,Data Class,Java,git@github.com:apache/ode.git,https://github.com/apache/ode/blob/b2ddc6436891f84f716ffcbed8c1cd1e374bd805/bpel-nobj/src/main/java/org/apache/ode/bpel/obj/OAssign.java/#L393-L437,PartnerLinkRef,"    public static class PartnerLinkRef extends OBase implements RValue, LValue, Serializable {
+        public static final long serialVersionUID = -1L;
+        private static final String PARTNERLINK = ""partnerLink"";
+        private static final String ISMYENDPOINTREFERENCE = ""isMyEndpointReference"";
+
+        @JsonCreator
+        public PartnerLinkRef() {
+            setIsMyEndpointReference(false);
+        }
+
+        public PartnerLinkRef(OProcess owner) {
+            super(owner);
+            setIsMyEndpointReference(false);
+        }
+
+        @JsonIgnore
+        public boolean isIsMyEndpointReference() {
+            Object o = fieldContainer.get(ISMYENDPOINTREFERENCE);
+            return o == null ? false : (Boolean) o;
+        }
+
+        @JsonIgnore
+        public OPartnerLink getPartnerLink() {
+            Object o = fieldContainer.get(PARTNERLINK);
+            return o == null ? null : (OPartnerLink) o;
+        }
+
+        // Must fit in a LValue even if it's not variable based
+        @JsonIgnore
+        public Variable getVariable() {
+            return null;
+        }
+
+        public void setIsMyEndpointReference(boolean isMyEndpointReference) {
+            fieldContainer.put(ISMYENDPOINTREFERENCE, isMyEndpointReference);
+        }
+
+        public void setPartnerLink(OPartnerLink partnerLink) {
+            fieldContainer.put(PARTNERLINK, partnerLink);
+        }
+
+        public String toString() {
+            return ""{PLinkRef "" + getPartnerLink() + ""!"" + isIsMyEndpointReference() + ""}"";
+        }
+    }",45,"YES
+The code exhibits the Data Class smell because its primary purpose is to act as a container for state (data) that is managed via internal fields (`fieldContainer`) and exposed through simple getters and setters.
+
+While it contains constructors and a `toString()` method, these methods do not introduce significant business logic or behavior; they merely initialize the data or format the already-stored data using the basic accessors. The core functionality revolves around setting and getting values for internal fields (`PARTNERLINK`, `ISMYENDPOINTREFERENCE`), which is the hallmark of a class that should ideally be refactored to encapsulate domain logic rather than just holding state.","YES
+The code exhibits the Data Class smell because its primary purpose is to act as a container for state (data) that is managed via internal fields (`fieldContainer`) and exposed through simple getters and setters.
+
+While it contains constructors and a `toString()` method, these methods do not introduce significant business logic or behavior; they merely initialize the data or format the already-stored data using the basic accessors. The core functionality revolves around setting and getting values for internal fields (`PARTNERLINK`, `ISMYENDPOINTREFERENCE`), which is the hallmark of a class that should ideally be refactored to encapsulate domain logic rather than just holding state.",YES,YES,YES
+13119,gemma4,2026-07-10,Data Class,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/tserver/src/main/java/org/apache/accumulo/tserver/replication/BatchWriterReplicationReplayer.java/#L50-L171,BatchWriterReplicationReplayer,"public class BatchWriterReplicationReplayer implements AccumuloReplicationReplayer {
+  private static final Logger log = LoggerFactory.getLogger(BatchWriterReplicationReplayer.class);
+
+  @Override
+  public long replicateLog(ClientContext context, String tableName, WalEdits data)
+      throws RemoteReplicationException {
+    final LogFileKey key = new LogFileKey();
+    final LogFileValue value = new LogFileValue();
+    final long memoryInBytes = context.getConfiguration()
+        .getAsBytes(Property.TSERV_REPLICATION_BW_REPLAYER_MEMORY);
+
+    BatchWriter bw = null;
+    long mutationsApplied = 0L;
+    try {
+      for (ByteBuffer edit : data.getEdits()) {
+        DataInputStream dis = new DataInputStream(ByteBufferUtil.toByteArrayInputStream(edit));
+        try {
+          key.readFields(dis);
+          // TODO this is brittle because AccumuloReplicaSystem isn't actually calling
+          // LogFileValue.write, but we're expecting
+          // what we receive to be readable by the LogFileValue.
+          value.readFields(dis);
+        } catch (IOException e) {
+          log.error(""Could not deserialize edit from stream"", e);
+          throw new RemoteReplicationException(RemoteReplicationErrorCode.COULD_NOT_DESERIALIZE,
+              ""Could not deserialize edit from stream"");
+        }
+
+        // Create the batchScanner if we don't already have one.
+        if (bw == null) {
+          BatchWriterConfig bwConfig = new BatchWriterConfig();
+          bwConfig.setMaxMemory(memoryInBytes);
+          try {
+            bw = context.createBatchWriter(tableName, bwConfig);
+          } catch (TableNotFoundException e) {
+            throw new RemoteReplicationException(RemoteReplicationErrorCode.TABLE_DOES_NOT_EXIST,
+                ""Table "" + tableName + "" does not exist"");
+          }
+        }
+
+        log.info(""Applying {} mutations to table {} as part of batch"", value.mutations.size(),
+            tableName);
+
+        // If we got a ServerMutation, we have to make sure that we preserve the systemTimestamp
+        // otherwise
+        // the local system will assign a new timestamp.
+        List<Mutation> mutationsCopy = new ArrayList<>(value.mutations.size());
+        long mutationsCopied = 0L;
+        for (Mutation orig : value.mutations) {
+          if (orig instanceof ServerMutation) {
+            mutationsCopied++;
+
+            ServerMutation origServer = (ServerMutation) orig;
+            Mutation copy = new Mutation(orig.getRow());
+            for (ColumnUpdate update : orig.getUpdates()) {
+              long timestamp;
+
+              // If the update doesn't have a timestamp, pull it from the ServerMutation
+              if (!update.hasTimestamp()) {
+                timestamp = origServer.getSystemTimestamp();
+              } else {
+                timestamp = update.getTimestamp();
+              }
+
+              // TODO ACCUMULO-2937 cache the CVs
+              if (update.isDeleted()) {
+                copy.putDelete(update.getColumnFamily(), update.getColumnQualifier(),
+                    new ColumnVisibility(update.getColumnVisibility()), timestamp);
+              } else {
+                copy.put(update.getColumnFamily(), update.getColumnQualifier(),
+                    new ColumnVisibility(update.getColumnVisibility()), timestamp,
+                    update.getValue());
+              }
+            }
+
+            // We also need to preserve the replicationSource information to prevent cycles
+            Set<String> replicationSources = orig.getReplicationSources();
+            if (replicationSources != null && !replicationSources.isEmpty()) {
+              for (String replicationSource : replicationSources) {
+                copy.addReplicationSource(replicationSource);
+              }
+            }
+
+            mutationsCopy.add(copy);
+          } else {
+            mutationsCopy.add(orig);
+          }
+        }
+
+        log.debug(""Copied {} mutations to ensure server-assigned timestamps are propagated"",
+            mutationsCopied);
+
+        try {
+          bw.addMutations(mutationsCopy);
+        } catch (MutationsRejectedException e) {
+          log.error(""Could not apply mutations to {}"", tableName);
+          throw new RemoteReplicationException(RemoteReplicationErrorCode.COULD_NOT_APPLY,
+              ""Could not apply mutations to "" + tableName);
+        }
+
+        log.debug(""{} mutations added to the BatchScanner"", mutationsCopy.size());
+
+        mutationsApplied += mutationsCopy.size();
+      }
+    } finally {
+      if (bw != null) {
+        try {
+          bw.close();
+        } catch (MutationsRejectedException e) {
+          log.error(""Could not apply mutations to {}"", tableName);
+          throw new RemoteReplicationException(RemoteReplicationErrorCode.COULD_NOT_APPLY,
+              ""Could not apply mutations to "" + tableName);
+        }
+      }
+    }
+
+    log.info(""Applied {} mutations in total to {}"", mutationsApplied, tableName);
+
+    return mutationsApplied;
+  }
+
+}",122,"NO
+The code does not exhibit the Data Class smell. The class contains significant operational and business logic within its `replicateLog` method. This method is responsible for complex tasks, including: 1) Deserializing binary data edits; 2) Managing external resources (creating and closing a `BatchWriter`); 3) Implementing sophisticated transformation logic to copy mutations while preserving specific metadata like system timestamps and replication sources; and 4) Handling multiple types of exceptions related to the external storage system. Because it contains complex behavior rather than just holding state, it is not considered a Data Class.","NO
+The code does not exhibit the Data Class smell. The class contains significant operational and business logic within its `replicateLog` method. This method is responsible for complex tasks, including: 1) Deserializing binary data edits; 2) Managing external resources (creating and closing a `BatchWriter`); 3) Implementing sophisticated transformation logic to copy mutations while preserving specific metadata like system timestamps and replication sources; and 4) Handling multiple types of exceptions related to the external storage system. Because it contains complex behavior rather than just holding state, it is not considered a Data Class.",YES,NO,YES
+7223,gemma4,2026-07-10,Data Class,Java,git@github.com:eclipse/kapua.git,https://github.com/eclipse/kapua/blob/11e610c657f7e473b52882833e33a2261bd3d67d/service/device/call/kura/src/main/java/org/eclipse/kapua/service/device/call/message/kura/others/KuraUnmatchedMessage.java/#L27-L47,KuraUnmatchedMessage,"public class KuraUnmatchedMessage extends KuraMessage<KuraUnmatchedChannel, KuraUnmatchedPayload> implements DeviceMessage<KuraUnmatchedChannel, KuraUnmatchedPayload> {
+
+    /**
+     * Constructor
+     */
+    public KuraUnmatchedMessage() {
+        super();
+    }
+
+    /**
+     * Constructor
+     *
+     * @param channel
+     * @param timestamp
+     * @param payload
+     */
+    public KuraUnmatchedMessage(KuraUnmatchedChannel channel, Date timestamp, KuraUnmatchedPayload payload) {
+        super(channel, timestamp, payload);
+    }
+
+}",21,"YES
+The class exhibits the Data Class smell because it provides no unique behavior, business logic, or state management beyond what is inherited from its superclass (`KuraMessage`). It only defines constructors to facilitate object initialization and passes arguments up the inheritance chain. A truly robust class should encapsulate related behavior (methods) alongside its data, rather than just serving as a structural wrapper for initializers.","YES
+The class exhibits the Data Class smell because it provides no unique behavior, business logic, or state management beyond what is inherited from its superclass (`KuraMessage`). It only defines constructors to facilitate object initialization and passes arguments up the inheritance chain. A truly robust class should encapsulate related behavior (methods) alongside its data, rather than just serving as a structural wrapper for initializers.",YES,YES,YES
+4655,gemma4,2026-07-10,Data Class,Java,git@github.com:apache/calcite.git,https://github.com/apache/calcite/blob/a648f9c12309cc253628930b0cab98591caa66ab/core/src/main/java/org/apache/calcite/sql/SqlDialect.java/#L1049-L1068,Context,"  public interface Context {
+    @Nonnull DatabaseProduct databaseProduct();
+    Context withDatabaseProduct(@Nonnull DatabaseProduct databaseProduct);
+    String databaseProductName();
+    Context withDatabaseProductName(String databaseProductName);
+    String databaseVersion();
+    Context withDatabaseVersion(String databaseVersion);
+    int databaseMajorVersion();
+    Context withDatabaseMajorVersion(int databaseMajorVersion);
+    int databaseMinorVersion();
+    Context withDatabaseMinorVersion(int databaseMinorVersion);
+    String identifierQuoteString();
+    Context withIdentifierQuoteString(String identifierQuoteString);
+    @Nonnull NullCollation nullCollation();
+    Context withNullCollation(@Nonnull NullCollation nullCollation);
+    @Nonnull RelDataTypeSystem dataTypeSystem();
+    Context withDataTypeSystem(@Nonnull RelDataTypeSystem dataTypeSystem);
+    JethroDataSqlDialect.JethroInfo jethroInfo();
+    Context withJethroInfo(JethroDataSqlDialect.JethroInfo jethroInfo);
+  }",20,"YES
+The code exhibits the Data Class smell because it is an interface designed solely to define getters and setters (via fluent `with` methods) for various state attributes (like `databaseProductName`, `databaseVersion`, etc.). It serves primarily as a container or configuration object structure, defining how data can be accessed and modified sequentially, but it does not contain any complex business logic or behavior beyond managing the state itself.","YES
+The code exhibits the Data Class smell because it is an interface designed solely to define getters and setters (via fluent `with` methods) for various state attributes (like `databaseProductName`, `databaseVersion`, etc.). It serves primarily as a container or configuration object structure, defining how data can be accessed and modified sequentially, but it does not contain any complex business logic or behavior beyond managing the state itself.",YES,YES,YES
+13183,gemma4,2026-07-10,Data Class,Java,git@github.com:spring-projects/spring-ide.git,https://github.com/spring-projects/spring-ide/blob/915fe9bffd50db45ee0b8fb993416e45dee68179/plugins/org.springframework.ide.eclipse.beans.ui/src/org/springframework/ide/eclipse/beans/ui/model/properties/ChildBeanProperties.java/#L154-L166,ConfigFilePropertySource,"	private class ConfigFilePropertySource extends FilePropertySource {
+		private IFile file;
+
+		public ConfigFilePropertySource(IFile file) {
+			super(file);
+			this.file = file;
+		}
+
+		@Override
+		public String toString() {
+			return file.getFullPath().toString();
+		}
+	}",13,"NO
+While this class primarily holds state (the `IFile` object), it does not exhibit the ""Data Class"" smell because it includes a meaningful behavior implementation in its overridden `toString()` method. This method uses the encapsulated data (`file`) to perform specific logic—retrieving and formatting the full path—which is more than just simple data storage or access.","NO
+While this class primarily holds state (the `IFile` object), it does not exhibit the ""Data Class"" smell because it includes a meaningful behavior implementation in its overridden `toString()` method. This method uses the encapsulated data (`file`) to perform specific logic—retrieving and formatting the full path—which is more than just simple data storage or access.",YES,NO,YES
+14813,gemma4,2026-07-10,Data Class,Java,git@github.com:google/j2objc.git,https://github.com/google/j2objc/blob/471504a735b48d5d4ace51afa1542cc4790a921a/jre_emul/android/platform/libcore/ojluni/src/main/java/sun/security/x509/CertificatePolicyMap.java/#L38-L106,CertificatePolicyMap,"public class CertificatePolicyMap {
+    private CertificatePolicyId issuerDomain;
+    private CertificatePolicyId subjectDomain;
+
+    /**
+     * Create a CertificatePolicyMap with the passed CertificatePolicyId's.
+     *
+     * @param issuer the CertificatePolicyId for the issuer CA.
+     * @param subject the CertificatePolicyId for the subject CA.
+     */
+    public CertificatePolicyMap(CertificatePolicyId issuer,
+                                CertificatePolicyId subject) {
+        this.issuerDomain = issuer;
+        this.subjectDomain = subject;
+    }
+
+    /**
+     * Create the CertificatePolicyMap from the DER encoded value.
+     *
+     * @param val the DER encoded value of the same.
+     */
+    public CertificatePolicyMap(DerValue val) throws IOException {
+        if (val.tag != DerValue.tag_Sequence) {
+            throw new IOException(""Invalid encoding for CertificatePolicyMap"");
+        }
+        issuerDomain = new CertificatePolicyId(val.data.getDerValue());
+        subjectDomain = new CertificatePolicyId(val.data.getDerValue());
+    }
+
+    /**
+     * Return the issuer CA part of the policy map.
+     */
+    public CertificatePolicyId getIssuerIdentifier() {
+        return (issuerDomain);
+    }
+
+    /**
+     * Return the subject CA part of the policy map.
+     */
+    public CertificatePolicyId getSubjectIdentifier() {
+        return (subjectDomain);
+    }
+
+    /**
+     * Returns a printable representation of the CertificatePolicyId.
+     */
+    public String toString() {
+        String s = ""CertificatePolicyMap: [\n""
+                 + ""IssuerDomain:"" + issuerDomain.toString()
+                 + ""SubjectDomain:"" + subjectDomain.toString()
+                 + ""]\n"";
+
+        return (s);
+    }
+
+    /**
+     * Write the CertificatePolicyMap to the DerOutputStream.
+     *
+     * @param out the DerOutputStream to write the object to.
+     * @exception IOException on errors.
+     */
+    public void encode(DerOutputStream out) throws IOException {
+        DerOutputStream tmp = new DerOutputStream();
+
+        issuerDomain.encode(tmp);
+        subjectDomain.encode(tmp);
+        out.write(DerValue.tag_Sequence,tmp);
+    }
+}",69,"NO
+The code does not primarily suffer from the Data Class smell because it encapsulates significant behavior, specifically within the `encode(DerOutputStream out)` method. This method handles serialization logic (writing the object's state to a DER stream), which is a complex operation and gives the class responsibilities beyond merely holding data or providing simple accessors. While it has getters, the presence of specialized encoding logic makes it an active domain object rather than a passive data container.","NO
+The code does not primarily suffer from the Data Class smell because it encapsulates significant behavior, specifically within the `encode(DerOutputStream out)` method. This method handles serialization logic (writing the object's state to a DER stream), which is a complex operation and gives the class responsibilities beyond merely holding data or providing simple accessors. While it has getters, the presence of specialized encoding logic makes it an active domain object rather than a passive data container.",YES,NO,YES

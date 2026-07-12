@@ -1,0 +1,231 @@
+
+===== Test 1 =====
+
+Test Code:
+public void override(String key, String value) {
+    if (value == null || value.isEmpty()) { remove(key); return; }
+    int idx = key.indexOf('+');
+    if (idx > 0) {
+        String realKey = key.substring(0, idx);
+        String v = get(realKey);
+        if (v == null) v = value;
+        else {
+            char ch = platform == null ? File.pathSeparatorChar : platform.pathSeparator;
+            v = value + ch + v;
+        }
+        put(realKey, v); return;
+    }
+    put(key, value);
+}
+1. Result: YES  
+The method contains multiple `if` statements, including a nested `if` inside another `if`. This creates complex conditional logic that can be hard to read and maintain, making it a candidate for refactoring by extracting conditions into separate methods.
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+public static boolean isRelativePath(String path) {
+    if (path.startsWith("/")) return false;
+    if (path.startsWith("\\\\") && path.length() > 3 && path.indexOf('\\', 3) != -1) return false;
+    if (path.length() >= 3 && ':' == path.charAt(1)) {
+        char p = path.charAt(0);
+        if (('A' <= p && p <= 'Z') || ('a' <= p && p <= 'z')) {
+            return path.charAt(2) != '\\' && path.charAt(2) != '/';
+        }
+    }
+    return true;
+}
+2. Result: YES  
+The method contains several `if` statements that check different conditions on the input string. This use of multiple conditional branches makes the logic complex and hard to follow, which is exactly what the “Conditional Logic” code smell refers to.
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+public static Result combine(Result r1, Result r2) {
+    if (r1 == null) {
+        return r2;
+    } else if (r2 == null) {
+        return r1;
+    } else {
+        return r1.combine(r2);
+    }
+}
+3. Result: YES  
+The method uses an `if‑else` chain to decide which `Result` to return, which is a form of conditional logic.
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+public String getElement(int elementIndex, Form form) {
+    CharSequence element = this.elements.get(elementIndex);
+    ElementType type = this.elements.getType(elementIndex);
+    if (type.isIndexed()) {
+        return element.toString();
+    }
+    if (form == Form.ORIGINAL) {
+        if (type != ElementType.NON_UNIFORM) {
+            return element.toString();
+        }
+        return convertToOriginalForm(element).toString();
+    }
+    if (form == Form.DASHED) {
+        if (type == ElementType.UNIFORM || type == ElementType.DASHED) {
+            return element.toString();
+        }
+        return convertToDashedElement(element).toString();
+    }
+    CharSequence uniformElement = this.uniformElements[elementIndex];
+    if (uniformElement == null) {
+        uniformElement = (type != ElementType.UNIFORM) ? convertToUniformElement(element) : element;
+        this.uniformElements[elementIndex] = uniformElement.toString();
+    }
+    return uniformElement.toString();
+}
+4. Result: YES  
+The method contains numerous `if` statements that check different conditions (`type.isIndexed()`, `form == Form.ORIGINAL`, `type != ElementType.NON_UNIFORM`, etc.) and perform different logic paths. This proliferation of nested and sequential conditional checks is a classic example of complex conditional logic, making the method hard to read, maintain, and test.
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+private String buildDefaultToString() {
+    if (this.elements.canShortcutWithSource(ElementType.UNIFORM, ElementType.DASHED)) {
+        return this.elements.getSource().toString();
+    }
+    int elements = getNumberOfElements();
+    StringBuilder result = new StringBuilder(elements * 8);
+    for (int i = 0; i < elements; i++) {
+        boolean indexed = isIndexed(i);
+        if (!result.isEmpty() && !indexed) {
+            result.append('.');
+        }
+        if (indexed) {
+            result.append('[');
+            result.append(getElement(i, Form.ORIGINAL));
+            result.append(']');
+        }
+        else {
+            result.append(getElement(i, Form.DASHED));
+        }
+    }
+    return result.toString();
+}
+5. Result: YES  
+The method contains multiple conditional statements (`if` blocks) that govern its flow:  
+1. An early return guarded by `if (this.elements.canShortcutWithSource(...))`.  
+2. Inside the loop, a conditional that appends a separator only when `!result.isEmpty() && !indexed`.  
+3. A conditional that chooses between indexed and non‑indexed element formatting (`if (indexed) { … } else { … }`).  
+
+These nested and sequential `if` statements create complex control flow, making the method harder to read and maintain. Therefore, it exhibits the “Conditional Logic” code smell.
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+private ElementType updateType(ElementType existingType, char ch, int index) {
+    if (existingType.isIndexed()) {
+        if (existingType == ElementType.NUMERICALLY_INDEXED && !isNumeric(ch)) {
+            return ElementType.INDEXED;
+        }
+        return existingType;
+    }
+    if (existingType == ElementType.EMPTY && isValidChar(ch, index)) {
+        return (index == 0) ? ElementType.UNIFORM : ElementType.NON_UNIFORM;
+    }
+    if (existingType == ElementType.UNIFORM && ch == '-') {
+        return ElementType.DASHED;
+    }
+    if (!isValidChar(ch, index)) {
+        if (existingType == ElementType.EMPTY && !isValidChar(Character.toLowerCase(ch), index)) {
+            return ElementType.EMPTY;
+        }
+        return ElementType.NON_UNIFORM;
+    }
+    return existingType;
+}
+6. Result: YES  
+The method contains several nested `if` statements and multiple conditional branches that check combinations of the `existingType`, character validity, and index values. This creates complex control flow that is hard to read and maintain, which is the hallmark of the “Conditional Logic” code smell.
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+private boolean elementDiffers(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    if (type1.allowsFastEqualityCheck() && type2.allowsFastEqualityCheck()) {
+        return !fastElementEquals(e1, e2, i);
+    }
+    if (type1.allowsDashIgnoringEqualityCheck() && type2.allowsDashIgnoringEqualityCheck()) {
+        return !dashIgnoringElementEquals(e1, e2, i);
+    }
+    return !defaultElementEquals(e1, e2, i);
+}
+7. Result: YES  
+The method contains multiple `if` statements that choose different equality checks based on the element types. This branching logic is a classic example of the Conditional Logic code smell, as it makes the method harder to read, maintain, and extend.
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+private String buildToString(ToStringFormat format) {
+    return switch (format) {
+        case DEFAULT -> buildDefaultToString();
+        case SYSTEM_ENVIRONMENT -> buildSimpleToString('_', (i) -> getElement(i, Form.UNIFORM));
+        case LEGACY_SYSTEM_ENVIRONMENT ->
+            buildSimpleToString('_', (i) -> getElement(i, Form.ORIGINAL).replace('-', '_'));
+    };
+}
+8. Result: YES  
+The method uses a `switch` statement to decide which string‑building routine to invoke based on the `format` argument, which is a conditional control flow construct.
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+public static RedisEnterpriseConfig refreshClusterConfig(FaultInjectionClient faultClient, String bdbId) {
+        log.info("Refreshing Redis Enterprise cluster configuration before test...");
+        // Use the discovery service to get real-time cluster state
+        RedisEnterpriseConfig clusterConfig = RedisEnterpriseConfig.discover(faultClient, bdbId);
+        log.info("Cluster configuration refreshed: {}", clusterConfig.getSummary());
+
+        // Record original state for proper cleanup (only once)
+        if (originalStateRecorded) {
+            restoreOriginalClusterState(faultClient, bdbId);
+        } else {
+            recordOriginalClusterState(faultClient, bdbId);
+            originalStateRecorded = true;
+        }
+
+        return clusterConfig;
+    }
+9. Result: YES  
+The method contains an `if-else` statement that checks the flag `originalStateRecorded`. This is a control statement, which qualifies the method as having conditional logic.
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+private String decodeByteBuffer(Object obj) {
+            if (obj instanceof ByteBuffer) {
+                ByteBuffer buffer = (ByteBuffer) obj;
+                return io.lettuce.core.codec.StringCodec.UTF8.decodeKey(buffer);
+            } else {
+                return obj.toString();
+            }
+        }
+10. Result: YES  
+The method contains an `if` statement, which is a control statement. According to the definition of the Complex Conditional Logic code smell, the presence of any control statement (such as `if`, `switch`, loops, or conditional expressions) makes the method a candidate for this smell. The simple `if‑else` here qualifies as conditional logic, so the method exhibits the smell.
+===========
+

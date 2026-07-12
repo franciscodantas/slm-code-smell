@@ -1,0 +1,222 @@
+
+===== Test 1 =====
+
+Test Code:
+@Override
+    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+
+        if (isClosed()) {
+            logger.debug("{} Dropping register for a closed channel", logPrefix());
+        }
+
+        channel = ctx.channel();
+
+        if (debugEnabled) {
+            logPrefix = null;
+            logger.debug("{} channelRegistered()", logPrefix());
+        }
+
+        logPrefix = null;
+        pristine = true;
+        fallbackCommand = null;
+
+        setState(LifecycleState.REGISTERED);
+
+        readBuffer = ctx.alloc().buffer(8192 * 8);
+        rsm = new RedisStateMachine();
+        ctx.fireChannelRegistered();
+    }
+1. Result: YES
+The code uses the numeric literals 8192 and 8 directly within the `readBuffer` allocation without providing any context or descriptive names for their significance.  This makes it unclear what these numbers represent, leading to potential confusion and maintainability issues.  
+
+
+
+
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+private RedisCommand<?, ?, ?> potentiallyWrapLatencyCommand(RedisCommand<?, ?, ?> command) {
+
+        if (!latencyMetricsEnabled) {
+            return command;
+        }
+
+        if (command instanceof WithLatency) {
+
+            WithLatency withLatency = (WithLatency) command;
+
+            withLatency.firstResponse(-1);
+            withLatency.sent(nanoTime());
+
+            return command;
+        }
+
+        LatencyMeteredCommand<?, ?, ?> latencyMeteredCommand = new LatencyMeteredCommand<>(command);
+        latencyMeteredCommand.firstResponse(-1);
+        latencyMeteredCommand.sent(nanoTime());
+
+        return latencyMeteredCommand;
+    }
+2. Result: YES
+The code uses the magic numbers -1 and nanoTime() without any descriptive names.  These could be replaced with constants or variables like `DEFAULT_FIRST_RESPONSE` and `SYSTEM_TIME`, respectively, for better readability and maintainability. 
+
+
+
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+private int getConnectionAttempts() {
+        return Math.max(1, partitions.size());
+    }
+3. Result: YES
+The method `getConnectionAttempts()` uses the magic number `1` directly in the calculation without providing any context or explanation for its significance.  A more descriptive constant or variable name could replace this magic number. 
+
+
+
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+        long pos = 0;
+        AnnotatedLargeText logText;
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+
+        while (!logText.isComplete()) {
+            // Instead of us hitting the log file as many times as possible, instead we get the information once every
+            // second to avoid CPU usage getting very high.
+            Thread.sleep(1000);
+            logText = getLogText();
+            pos = logText.writeLogTo(pos, out);
+        }
+    }
+4. Result: YES
+The code uses the magic number `1000` (milliseconds) directly in the `Thread.sleep()` call without any descriptive variable or constant name.  This makes it unclear what this value represents without further context. 
+
+
+
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+public final long getStartTimeInMillis() {
+        if (startTime == 0)   return timestamp;   // fallback: approximate by the queuing time
+        return startTime;
+    }
+5. Result: YES
+The magic number `0` is used directly in the conditional statement without any descriptive name or context. 
+
+
+
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+public void waitUntilOnline() throws InterruptedException {
+        synchronized (statusChangeLock) {
+            while (!isOnline())
+                statusChangeLock.wait(1000);
+        }
+    }
+6. Result: YES
+The code uses the magic number `1000` directly within the `wait(1000)` call. This number represents a time duration in milliseconds but lacks a descriptive name.  
+
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+public String getServletPrefix() {
+                        String result = this.path;
+                        int index = result.indexOf('*');
+                        if (index != -1) {
+                                result = result.substring(0, index);
+                        }
+                        if (result.endsWith("/")) {
+                                result = result.substring(0, result.length() - 1);
+                        }
+                        return result;
+                }
+7. Result: YES
+The method `getServletPrefix()` uses the magic numbers `-1` and `0` without providing context or meaning. These numbers should be replaced with constants or local variables with descriptive names like `STAR_INDEX` and `END_OF_STRING` for better readability and maintainability. 
+
+
+
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+private void performShutdown() {
+                try {
+                        Thread.sleep(500L);
+                }
+                catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                }
+                Assert.state(this.context != null, "'context' must not be null");
+                this.context.close();
+        }
+8. Result: YES
+The code uses the magic number 500L directly in the Thread.sleep() method call without any descriptive name or constant.  This makes the code harder to understand and maintain as its meaning is not immediately clear. 
+
+
+
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+private String cleanBasePath(String basePath) {
+                if (StringUtils.hasText(basePath) && basePath.endsWith("/")) {
+                        return basePath.substring(0, basePath.length() - 1);
+                }
+                return basePath;
+        }
+9. Result: NO
+There are no magic numbers in this code snippet. All numerical values used (0 and -1) have a clear semantic meaning within the context of the method's functionality (substring manipulation). 
+
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+@Override
+        public Void invoke(File f, VirtualChannel channel) throws IOException {
+            try (OutputStream os = p.getOut();
+                 OutputStream out = new GZIPOutputStream(os, 8192);
+                 RandomAccessFile raf = new RandomAccessFile(f, "r")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = raf.read(buf)) >= 0) {
+                    out.write(buf, 0, len);
+                }
+                return null;
+            }
+        }
+    }
+10. Result: YES
+The code uses magic numbers 8192 (twice) without any descriptive names or constants.  These numbers likely represent buffer sizes, but their meaning is unclear without explicit naming. 
+
+
+
+===========
+

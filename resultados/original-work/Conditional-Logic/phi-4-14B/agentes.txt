@@ -1,0 +1,339 @@
+
+===== Test 1 =====
+
+Test Code:
+public void override(String key, String value) {
+    if (value == null || value.isEmpty()) { remove(key); return; }
+    int idx = key.indexOf('+');
+    if (idx > 0) {
+        String realKey = key.substring(0, idx);
+        String v = get(realKey);
+        if (v == null) v = value;
+        else {
+            char ch = platform == null ? File.pathSeparatorChar : platform.pathSeparator;
+            v = value + ch + v;
+        }
+        put(realKey, v); return;
+    }
+    put(key, value);
+}
+1. Result: YES
+
+The provided method `override` exhibits the "Complex Conditional Logic" code smell. Here's an analysis of the reasons:
+
+1. **Multiple Control Statements**: The method contains several control statements:
+   - An `if` statement to check if `value` is null or empty, which leads to a call to `remove(key)` and returns early.
+   - Another `if` statement checks if `key.indexOf('+') > 0`, indicating nested logic based on the presence of a '+' in the key string.
+
+2. **Nested Conditions**: Within the second `if` block:
+   - There's another conditional that retrieves a value using `get(realKey)`.
+   - A subsequent `if-else` checks if this retrieved value is null or not, leading to different concatenation logic based on the platform path separator.
+
+3. **Complexity and Readability**: The nested control structures make it harder to read and understand what the method does at a glance. Each level of nesting introduces additional complexity, making it challenging for someone else (or even yourself in the future) to quickly grasp the purpose or flow of logic without going through each condition step-by-step.
+
+To refactor this code:
+- Extract conditions into dedicated methods with descriptive names.
+- Simplify nested structures by flattening them where possible, potentially using early returns strategically but avoiding deep nesting.
+
+This approach will improve readability and maintainability by clearly defining what each part of the logic is responsible for.
+===========
+
+
+===== Test 2 =====
+
+Test Code:
+public static boolean isRelativePath(String path) {
+    if (path.startsWith("/")) return false;
+    if (path.startsWith("\\\\") && path.length() > 3 && path.indexOf('\\', 3) != -1) return false;
+    if (path.length() >= 3 && ':' == path.charAt(1)) {
+        char p = path.charAt(0);
+        if (('A' <= p && p <= 'Z') || ('a' <= p && p <= 'z')) {
+            return path.charAt(2) != '\\' && path.charAt(2) != '/';
+        }
+    }
+    return true;
+}
+2. Result: YES
+
+The provided method `isRelativePath` exhibits the code smell of "Complex Conditional Logic." This is because it contains multiple nested if statements that evaluate complex conditions. Specifically:
+
+1. The method has three separate `if` conditions, each with its own logic to determine whether a path is relative.
+2. The second condition checks for network paths using `path.startsWith("\\\\")`, and further evaluates the length of the string and presence of another backslash character using `path.length() > 3` and `path.indexOf('\\', 3) != -1`.
+3. The third condition involves a combination of checks: it first ensures the path has at least three characters, then checks if the second character is a colon (`:`), and finally evaluates whether the first character is an alphabetic letter followed by a non-directory separator (i.e., not '\\' or '/').
+
+These nested conditions make the method harder to read and understand. Refactoring could involve extracting these complex conditions into dedicated methods with descriptive names, which would improve readability and maintainability. For example:
+
+- Extracting the logic for checking if a path is an absolute Windows path.
+- Extracting the logic for validating drive letter paths.
+
+By doing so, each condition becomes more understandable on its own, reducing cognitive load when reading through the method.
+===========
+
+
+===== Test 3 =====
+
+Test Code:
+public static Result combine(Result r1, Result r2) {
+    if (r1 == null) {
+        return r2;
+    } else if (r2 == null) {
+        return r1;
+    } else {
+        return r1.combine(r2);
+    }
+}
+3. Result: YES
+
+The provided code exhibits the "Conditional Logic" code smell because it contains multiple control statements. Specifically, there are three conditional branches using `if`, `else if`, and `else`. These conditions check for null values of `r1` and `r2` to determine which result should be returned or whether to combine them. This can be refactored by extracting these conditions into dedicated methods to improve readability and maintainability. For example, separate methods could handle the cases where either `r1` or `r2` is null, reducing nested control logic in the main method.
+===========
+
+
+===== Test 4 =====
+
+Test Code:
+public String getElement(int elementIndex, Form form) {
+    CharSequence element = this.elements.get(elementIndex);
+    ElementType type = this.elements.getType(elementIndex);
+    if (type.isIndexed()) {
+        return element.toString();
+    }
+    if (form == Form.ORIGINAL) {
+        if (type != ElementType.NON_UNIFORM) {
+            return element.toString();
+        }
+        return convertToOriginalForm(element).toString();
+    }
+    if (form == Form.DASHED) {
+        if (type == ElementType.UNIFORM || type == ElementType.DASHED) {
+            return element.toString();
+        }
+        return convertToDashedElement(element).toString();
+    }
+    CharSequence uniformElement = this.uniformElements[elementIndex];
+    if (uniformElement == null) {
+        uniformElement = (type != ElementType.UNIFORM) ? convertToUniformElement(element) : element;
+        this.uniformElements[elementIndex] = uniformElement.toString();
+    }
+    return uniformElement.toString();
+}
+4. Result: YES
+
+The provided code exhibits the "Complex Conditional Logic" code smell due to several reasons:
+
+1. **Multiple Nested `if` Statements**: The method contains multiple nested `if` statements which can make the logic hard to follow and maintain. For example, there are nested conditions checking for `form == Form.ORIGINAL` and within it, another condition checks if `type != ElementType.NON_UNIFORM`.
+
+2. **Conditional Logic Depth**: The depth of conditional logic increases with each level of nesting, making it difficult to understand at a glance what the method is doing. This can lead to errors or bugs when modifying the code.
+
+3. **Multiple Control Statements**: There are several control statements (`if`) that determine the flow of execution based on different conditions related to `elementIndex`, `type`, and `form`.
+
+To refactor this, you could:
+
+- Extract complex conditions into dedicated methods with descriptive names.
+- Reduce nested control statements by using early returns or guard clauses where applicable.
+
+For example, you can create helper methods like `isOriginalFormAndNonUniformType` or `shouldConvertToDashedElement` to encapsulate the logic of specific conditions. This will make the main method cleaner and more readable.
+===========
+
+
+===== Test 5 =====
+
+Test Code:
+private String buildDefaultToString() {
+    if (this.elements.canShortcutWithSource(ElementType.UNIFORM, ElementType.DASHED)) {
+        return this.elements.getSource().toString();
+    }
+    int elements = getNumberOfElements();
+    StringBuilder result = new StringBuilder(elements * 8);
+    for (int i = 0; i < elements; i++) {
+        boolean indexed = isIndexed(i);
+        if (!result.isEmpty() && !indexed) {
+            result.append('.');
+        }
+        if (indexed) {
+            result.append('[');
+            result.append(getElement(i, Form.ORIGINAL));
+            result.append(']');
+        }
+        else {
+            result.append(getElement(i, Form.DASHED));
+        }
+    }
+    return result.toString();
+}
+5. Result: YES
+
+The provided method `buildDefaultToString` exhibits the "Complex Conditional Logic" code smell for several reasons:
+
+1. **Conditional Statements**: The method contains an `if` statement at the beginning that checks a condition using the `canShortcutWithSource` method with specific parameters (`ElementType.UNIFORM`, `ElementType.DASHED`). This introduces complexity as it determines whether to return early based on this logic.
+
+2. **Nested Control Structures**: Within the main body of the method, there is a `for` loop iterating over elements and an `if` statement nested inside that checks if the result string builder is not empty and the current element is not indexed. Additionally, another `if-else` structure determines how to append data based on whether the element is indexed.
+
+These control structures contribute to the complexity of understanding the method's logic at a glance, making it more challenging to maintain or modify in the future. To refactor this code and reduce its complexity:
+
+- **Extract Conditions**: The condition inside the initial `if` statement could be extracted into a separate method with a descriptive name, such as `shouldShortcutWithSource`.
+
+- **Simplify Nested Logic**: The nested `if-else` statements within the loop can be refactored by extracting them into helper methods, like `appendIndexedElement(result, i)` and `appendNonIndexedElement(result, i)`, to improve readability.
+
+By breaking down these complex conditions and control structures into dedicated methods, the logic becomes clearer and easier to manage.
+===========
+
+
+===== Test 6 =====
+
+Test Code:
+private ElementType updateType(ElementType existingType, char ch, int index) {
+    if (existingType.isIndexed()) {
+        if (existingType == ElementType.NUMERICALLY_INDEXED && !isNumeric(ch)) {
+            return ElementType.INDEXED;
+        }
+        return existingType;
+    }
+    if (existingType == ElementType.EMPTY && isValidChar(ch, index)) {
+        return (index == 0) ? ElementType.UNIFORM : ElementType.NON_UNIFORM;
+    }
+    if (existingType == ElementType.UNIFORM && ch == '-') {
+        return ElementType.DASHED;
+    }
+    if (!isValidChar(ch, index)) {
+        if (existingType == ElementType.EMPTY && !isValidChar(Character.toLowerCase(ch), index)) {
+            return ElementType.EMPTY;
+        }
+        return ElementType.NON_UNIFORM;
+    }
+    return existingType;
+}
+6. Result: YES
+
+The provided method `updateType` exhibits the "Complex Conditional Logic" code smell due to its use of multiple nested control statements. Specifically:
+
+1. There are several levels of nesting within if-statements, making it difficult to follow the logic at a glance.
+2. The method contains multiple conditional checks (`if`, `else if`) that determine the flow of execution based on various conditions involving `existingType`, `ch`, and `index`.
+3. The use of a ternary operator `(index == 0) ? ElementType.UNIFORM : ElementType.NON_UNIFORM;` adds another layer of complexity within one of the conditional blocks.
+
+To refactor this method, consider extracting complex conditions into dedicated methods with descriptive names. This approach will help reduce nested control statements and improve readability:
+
+- Extract condition checks like `existingType.isIndexed()`, `!isNumeric(ch)`, `isValidChar(ch, index)`, etc., into separate methods.
+- Use early returns to flatten the structure when possible.
+
+By doing so, each extracted method can encapsulate a specific logical check or decision, making the main method easier to understand and maintain.
+===========
+
+
+===== Test 7 =====
+
+Test Code:
+private boolean elementDiffers(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    if (type1.allowsFastEqualityCheck() && type2.allowsFastEqualityCheck()) {
+        return !fastElementEquals(e1, e2, i);
+    }
+    if (type1.allowsDashIgnoringEqualityCheck() && type2.allowsDashIgnoringEqualityCheck()) {
+        return !dashIgnoringElementEquals(e1, e2, i);
+    }
+    return !defaultElementEquals(e1, e2, i);
+}
+7. Result: YES
+
+The provided method `elementDiffers` exhibits the "Complex Conditional Logic" code smell because it contains multiple conditional statements (`if` statements). Specifically, there are two consecutive `if` statements that check conditions related to the types of elements. Each condition involves calling methods on `type1` and `type2`, which can make understanding and maintaining this logic more complex. 
+
+To refactor this method and reduce complexity:
+
+1. **Extract Conditions into Methods**: Create dedicated methods for each condition, such as `canPerformFastEqualityCheck(e1, e2, i)` and `canPerformDashIgnoringEqualityCheck(e1, e2, i)`. This makes the main logic clearer.
+
+2. **Use Early Returns or Guard Clauses**: Simplify the control flow by using early returns to handle each condition separately, reducing nested statements.
+
+Here's a refactored version:
+
+```java
+private boolean elementDiffers(Elements e1, Elements e2, int i) {
+    if (canPerformFastEqualityCheck(e1, e2, i)) {
+        return !fastElementEquals(e1, e2, i);
+    }
+    if (canPerformDashIgnoringEqualityCheck(e1, e2, i)) {
+        return !dashIgnoringElementEquals(e1, e2, i);
+    }
+    return !defaultElementEquals(e1, e2, i);
+}
+
+private boolean canPerformFastEqualityCheck(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    return type1.allowsFastEqualityCheck() && type2.allowsFastEqualityCheck();
+}
+
+private boolean canPerformDashIgnoringEqualityCheck(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    return type1.allowsDashIgnoringEqualityCheck() && type2.allowsDashIgnoringEqualityCheck();
+}
+```
+
+This refactoring makes the logic more readable and maintainable by isolating complex conditions into their own methods.
+===========
+
+
+===== Test 8 =====
+
+Test Code:
+private String buildToString(ToStringFormat format) {
+    return switch (format) {
+        case DEFAULT -> buildDefaultToString();
+        case SYSTEM_ENVIRONMENT -> buildSimpleToString('_', (i) -> getElement(i, Form.UNIFORM));
+        case LEGACY_SYSTEM_ENVIRONMENT ->
+            buildSimpleToString('_', (i) -> getElement(i, Form.ORIGINAL).replace('-', '_'));
+    };
+}
+8. Result: YES
+
+The provided method `buildToString` exhibits the code smell of Complex Conditional Logic. This is because it uses a switch statement to handle different cases based on the value of the `format` parameter. Although the use of a switch statement can be cleaner than multiple if-else statements, each case within the switch involves calling other methods with specific logic (`buildDefaultToString`, `buildSimpleToString`) and lambda expressions for conditional behavior.
+
+To refactor this code to reduce complexity:
+1. Extract the logic in each case into dedicated methods that encapsulate the conditions.
+2. Consider using polymorphism or strategy patterns if applicable, where different format types can be represented by separate classes implementing a common interface.
+
+By extracting these responsibilities, you make the `buildToString` method simpler and more readable, adhering to the Single Responsibility Principle.
+===========
+
+
+===== Test 9 =====
+
+Test Code:
+public static RedisEnterpriseConfig refreshClusterConfig(FaultInjectionClient faultClient, String bdbId) {
+        log.info("Refreshing Redis Enterprise cluster configuration before test...");
+        // Use the discovery service to get real-time cluster state
+        RedisEnterpriseConfig clusterConfig = RedisEnterpriseConfig.discover(faultClient, bdbId);
+        log.info("Cluster configuration refreshed: {}", clusterConfig.getSummary());
+
+        // Record original state for proper cleanup (only once)
+        if (originalStateRecorded) {
+            restoreOriginalClusterState(faultClient, bdbId);
+        } else {
+            recordOriginalClusterState(faultClient, bdbId);
+            originalStateRecorded = true;
+        }
+
+        return clusterConfig;
+    }
+9. Result: YES
+
+The provided code exhibits the "Conditional Logic" code smell because it contains an `if` statement that checks whether `originalStateRecorded` is true or false. This conditional logic controls which block of code will execute, either restoring the original cluster state if recorded or recording it otherwise. The presence of this control structure makes the method more complex and potentially harder to understand at a glance. To refactor, you could extract the condition into a dedicated method that returns a boolean indicating whether the original state should be restored or recorded. This would simplify the main method by reducing the nested control statements.
+===========
+
+
+===== Test 10 =====
+
+Test Code:
+private String decodeByteBuffer(Object obj) {
+            if (obj instanceof ByteBuffer) {
+                ByteBuffer buffer = (ByteBuffer) obj;
+                return io.lettuce.core.codec.StringCodec.UTF8.decodeKey(buffer);
+            } else {
+                return obj.toString();
+            }
+        }
+10. Result: YES
+
+The provided method `decodeByteBuffer` exhibits the code smell known as "Complex Conditional Logic." This is because it contains an `if` statement that checks if the input object `obj` is an instance of `ByteBuffer`. The presence of this control flow introduces conditional logic into the method. To refactor, one could extract the condition check and the associated actions into dedicated methods to simplify the main method and reduce nested control statements. For example, a separate method could be created to handle the decoding process for `ByteBuffer` objects, while another handles other types by converting them to strings. This would make the code more modular and easier to maintain.
+===========
+

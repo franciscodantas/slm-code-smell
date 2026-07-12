@@ -1,0 +1,197 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Test Code,Line Count,Test Smell,Output
+1,gemma2,2026-05-28,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/EnvVars.java,override,"public void override(String key, String value) {
+    if (value == null || value.isEmpty()) { remove(key); return; }
+    int idx = key.indexOf('+');
+    if (idx > 0) {
+        String realKey = key.substring(0, idx);
+        String v = get(realKey);
+        if (v == null) v = value;
+        else {
+            char ch = platform == null ? File.pathSeparatorChar : platform.pathSeparator;
+            v = value + ch + v;
+        }
+        put(realKey, v); return;
+    }
+    put(key, value);
+}
+",16,Conditional Logic,"YES
+The `override` method contains multiple nested if statements and conditional expressions (`value == null || value.isEmpty()`, `idx > 0`, `v == null`). This indicates a complex decision-making process within a single method, making it susceptible to the ""Complex Conditional Logic"" code smell.  
+
+
+"
+2,gemma2,2026-05-28,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/Util.java,isRelativePath,"public static boolean isRelativePath(String path) {
+    if (path.startsWith(""/"")) return false;
+    if (path.startsWith(""\\\\"") && path.length() > 3 && path.indexOf('\\', 3) != -1) return false;
+    if (path.length() >= 3 && ':' == path.charAt(1)) {
+        char p = path.charAt(0);
+        if (('A' <= p && p <= 'Z') || ('a' <= p && p <= 'z')) {
+            return path.charAt(2) != '\\' && path.charAt(2) != '/';
+        }
+    }
+    return true;
+}
+",12,Conditional Logic,"YES
+The `isRelativePath` method contains multiple nested if statements checking various conditions related to the input path string. This complex nesting of conditional logic indicates the presence of the ""Complex Conditional Logic"" code smell.  
+"
+3,gemma2,2026-05-28,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Result.java,combine,"public static Result combine(Result r1, Result r2) {
+    if (r1 == null) {
+        return r2;
+    } else if (r2 == null) {
+        return r1;
+    } else {
+        return r1.combine(r2);
+    }
+}
+",10,Conditional Logic,"YES
+The `combine` method uses a series of `if`, `else if`, and `else` statements to handle different combinations of null and non-null `Result` objects. This nested conditional logic indicates the presence of the ""Complex Conditional Logic"" code smell. 
+
+
+"
+4,gemma2,2026-05-28,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,getElement,"public String getElement(int elementIndex, Form form) {
+    CharSequence element = this.elements.get(elementIndex);
+    ElementType type = this.elements.getType(elementIndex);
+    if (type.isIndexed()) {
+        return element.toString();
+    }
+    if (form == Form.ORIGINAL) {
+        if (type != ElementType.NON_UNIFORM) {
+            return element.toString();
+        }
+        return convertToOriginalForm(element).toString();
+    }
+    if (form == Form.DASHED) {
+        if (type == ElementType.UNIFORM || type == ElementType.DASHED) {
+            return element.toString();
+        }
+        return convertToDashedElement(element).toString();
+    }
+    CharSequence uniformElement = this.uniformElements[elementIndex];
+    if (uniformElement == null) {
+        uniformElement = (type != ElementType.UNIFORM) ? convertToUniformElement(element) : element;
+        this.uniformElements[elementIndex] = uniformElement.toString();
+    }
+    return uniformElement.toString();
+}
+",26,Conditional Logic,"YES
+The `getElement` method exhibits Complex Conditional Logic due to its nested if-else statements. It contains multiple conditional checks based on `type`, `form`, and other variables. This leads to a complex decision tree within the method, making it difficult to read and understand.  
+
+For example, there are multiple `if` statements checking different combinations of `type` and `form`. Additionally, there's a ternary operator used within another `if` statement. 
+
+
+This nesting and combination of conditional statements point towards the Complex Conditional Logic code smell.   
+"
+5,gemma2,2026-05-28,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,buildDefaultToString,"private String buildDefaultToString() {
+    if (this.elements.canShortcutWithSource(ElementType.UNIFORM, ElementType.DASHED)) {
+        return this.elements.getSource().toString();
+    }
+    int elements = getNumberOfElements();
+    StringBuilder result = new StringBuilder(elements * 8);
+    for (int i = 0; i < elements; i++) {
+        boolean indexed = isIndexed(i);
+        if (!result.isEmpty() && !indexed) {
+            result.append('.');
+        }
+        if (indexed) {
+            result.append('[');
+            result.append(getElement(i, Form.ORIGINAL));
+            result.append(']');
+        }
+        else {
+            result.append(getElement(i, Form.DASHED));
+        }
+    }
+    return result.toString();
+}
+",23,Conditional Logic,"YES
+The `buildDefaultToString()` method contains multiple nested if statements and a for loop with conditional logic within its body. The conditions determine how elements are appended to the StringBuilder based on indexing and element types. 
+
+
+This nesting of conditional statements and loops indicates complex conditional logic. 
+"
+6,gemma2,2026-05-28,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,updateType,"private ElementType updateType(ElementType existingType, char ch, int index) {
+    if (existingType.isIndexed()) {
+        if (existingType == ElementType.NUMERICALLY_INDEXED && !isNumeric(ch)) {
+            return ElementType.INDEXED;
+        }
+        return existingType;
+    }
+    if (existingType == ElementType.EMPTY && isValidChar(ch, index)) {
+        return (index == 0) ? ElementType.UNIFORM : ElementType.NON_UNIFORM;
+    }
+    if (existingType == ElementType.UNIFORM && ch == '-') {
+        return ElementType.DASHED;
+    }
+    if (!isValidChar(ch, index)) {
+        if (existingType == ElementType.EMPTY && !isValidChar(Character.toLowerCase(ch), index)) {
+            return ElementType.EMPTY;
+        }
+        return ElementType.NON_UNIFORM;
+    }
+    return existingType;
+}
+",22,Conditional Logic,"YES
+The `updateType` method contains multiple nested if statements, creating complex conditional logic. The conditions are intertwined and span several lines, making it difficult to follow the decision-making process. This violates the principle of keeping methods focused and easy to understand. 
+
+
+"
+7,gemma2,2026-05-28,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,elementDiffers,"private boolean elementDiffers(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    if (type1.allowsFastEqualityCheck() && type2.allowsFastEqualityCheck()) {
+        return !fastElementEquals(e1, e2, i);
+    }
+    if (type1.allowsDashIgnoringEqualityCheck() && type2.allowsDashIgnoringEqualityCheck()) {
+        return !dashIgnoringElementEquals(e1, e2, i);
+    }
+    return !defaultElementEquals(e1, e2, i);
+}
+",12,Conditional Logic,"YES
+The method `elementDiffers` contains multiple nested if statements that check for different conditions based on the types of elements (`type1` and `type2`) before performing a comparison. This nesting of conditional logic indicates the presence of the ""Complex Conditional Logic"" code smell. 
+
+
+"
+8,gemma2,2026-05-28,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,buildToString,"private String buildToString(ToStringFormat format) {
+    return switch (format) {
+        case DEFAULT -> buildDefaultToString();
+        case SYSTEM_ENVIRONMENT -> buildSimpleToString('_', (i) -> getElement(i, Form.UNIFORM));
+        case LEGACY_SYSTEM_ENVIRONMENT ->
+            buildSimpleToString('_', (i) -> getElement(i, Form.ORIGINAL).replace('-', '_'));
+    };
+}
+",9,Conditional Logic,"YES
+The `buildToString` method utilizes a switch statement to determine which string building logic to execute based on the provided `ToStringFormat` enum value. This demonstrates conditional logic as different code paths are taken depending on the input format. 
+
+
+"
+9,gemma2,2026-05-28,Conditional Logic,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/test/java/io/lettuce/scenario/RedisEnterpriseConfig.java,refreshClusterConfig,"public static RedisEnterpriseConfig refreshClusterConfig(FaultInjectionClient faultClient, String bdbId) {
+        log.info(""Refreshing Redis Enterprise cluster configuration before test..."");
+        // Use the discovery service to get real-time cluster state
+        RedisEnterpriseConfig clusterConfig = RedisEnterpriseConfig.discover(faultClient, bdbId);
+        log.info(""Cluster configuration refreshed: {}"", clusterConfig.getSummary());
+
+        // Record original state for proper cleanup (only once)
+        if (originalStateRecorded) {
+            restoreOriginalClusterState(faultClient, bdbId);
+        } else {
+            recordOriginalClusterState(faultClient, bdbId);
+            originalStateRecorded = true;
+        }
+
+        return clusterConfig;
+    }",16,Conditional Logic,"YES
+The `refreshClusterConfig` method exhibits the Complex Conditional Logic smell because it contains nested conditional statements (`if-else`) that determine whether to restore or record the original cluster state based on the value of the `originalStateRecorded` flag. This nesting makes the logic harder to follow and maintain. 
+
+
+"
+10,gemma2,2026-05-28,Conditional Logic,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/test/java/io/lettuce/scenario/MaintenancePushNotificationMonitor.java,decodeByteBuffer,"private String decodeByteBuffer(Object obj) {
+            if (obj instanceof ByteBuffer) {
+                ByteBuffer buffer = (ByteBuffer) obj;
+                return io.lettuce.core.codec.StringCodec.UTF8.decodeKey(buffer);
+            } else {
+                return obj.toString();
+            }
+        }",8,Conditional Logic,"YES
+The method `decodeByteBuffer` uses an `if` statement to check if the input object is an instance of `ByteBuffer`. Based on this condition, it performs different actions: decoding the `ByteBuffer` or converting the object to a string. This conditional branching indicates the presence of complex conditional logic. 
+
+
+"
