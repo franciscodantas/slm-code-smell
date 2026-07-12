@@ -1,0 +1,22 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+10285,Phi-4,2026-07-10 18:38:50,blob,Java,git@github.com:apache/openejb.git,https://github.com/apache/openejb/blob/f10c077ade927d73bdbd9ed4cc28b79f58a1cd66/openejb/server/openejb-cxf/src/main/java/org/apache/openejb/server/cxf/config/WSS4JInInterceptorFactory.java/#L28-L48,WSS4JInInterceptorFactory,"public class WSS4JInInterceptorFactory {
+
+    private Properties properties;
+
+    public Properties getProperties() {
+        return properties;
+    }
+
+    public void setProperties(Properties properties) {
+        this.properties = properties;
+    }
+
+    public WSS4JInInterceptor create() {
+        final Map<String, Object> map = new HashMap<String, Object>();
+        for (Map.Entry<Object, Object> entry : properties.entrySet()) {
+            map.put(entry.getKey().toString(), entry.getValue());
+        }
+        properties.clear();
+        return new WSS4JInInterceptor(map);
+    }
+}",21

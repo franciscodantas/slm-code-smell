@@ -1,0 +1,432 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Test Code,Line Count
+1,phi4,2025-10-01,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/EnvVars.java,override,"public void override(String key, String value) {
+    if (value == null || value.isEmpty()) { remove(key); return; }
+    int idx = key.indexOf('+');
+    if (idx > 0) {
+        String realKey = key.substring(0, idx);
+        String v = get(realKey);
+        if (v == null) v = value;
+        else {
+            char ch = platform == null ? File.pathSeparatorChar : platform.pathSeparator;
+            v = value + ch + v;
+        }
+        put(realKey, v); return;
+    }
+    put(key, value);
+}
+",16
+2,phi4,2025-10-01,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/Util.java,isRelativePath,"public static boolean isRelativePath(String path) {
+    if (path.startsWith(""/"")) return false;
+    if (path.startsWith(""\\\\"") && path.length() > 3 && path.indexOf('\\', 3) != -1) return false;
+    if (path.length() >= 3 && ':' == path.charAt(1)) {
+        char p = path.charAt(0);
+        if (('A' <= p && p <= 'Z') || ('a' <= p && p <= 'z')) {
+            return path.charAt(2) != '\\' && path.charAt(2) != '/';
+        }
+    }
+    return true;
+}
+",12
+3,phi4,2025-10-01,Conditional Logic,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Result.java,combine,"public static Result combine(Result r1, Result r2) {
+    if (r1 == null) {
+        return r2;
+    } else if (r2 == null) {
+        return r1;
+    } else {
+        return r1.combine(r2);
+    }
+}
+",10
+4,phi4,2025-10-01,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,getElement,"public String getElement(int elementIndex, Form form) {
+    CharSequence element = this.elements.get(elementIndex);
+    ElementType type = this.elements.getType(elementIndex);
+    if (type.isIndexed()) {
+        return element.toString();
+    }
+    if (form == Form.ORIGINAL) {
+        if (type != ElementType.NON_UNIFORM) {
+            return element.toString();
+        }
+        return convertToOriginalForm(element).toString();
+    }
+    if (form == Form.DASHED) {
+        if (type == ElementType.UNIFORM || type == ElementType.DASHED) {
+            return element.toString();
+        }
+        return convertToDashedElement(element).toString();
+    }
+    CharSequence uniformElement = this.uniformElements[elementIndex];
+    if (uniformElement == null) {
+        uniformElement = (type != ElementType.UNIFORM) ? convertToUniformElement(element) : element;
+        this.uniformElements[elementIndex] = uniformElement.toString();
+    }
+    return uniformElement.toString();
+}
+",26
+5,phi4,2025-10-01,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,buildDefaultToString,"private String buildDefaultToString() {
+    if (this.elements.canShortcutWithSource(ElementType.UNIFORM, ElementType.DASHED)) {
+        return this.elements.getSource().toString();
+    }
+    int elements = getNumberOfElements();
+    StringBuilder result = new StringBuilder(elements * 8);
+    for (int i = 0; i < elements; i++) {
+        boolean indexed = isIndexed(i);
+        if (!result.isEmpty() && !indexed) {
+            result.append('.');
+        }
+        if (indexed) {
+            result.append('[');
+            result.append(getElement(i, Form.ORIGINAL));
+            result.append(']');
+        }
+        else {
+            result.append(getElement(i, Form.DASHED));
+        }
+    }
+    return result.toString();
+}
+",23
+6,phi4,2025-10-01,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,updateType,"private ElementType updateType(ElementType existingType, char ch, int index) {
+    if (existingType.isIndexed()) {
+        if (existingType == ElementType.NUMERICALLY_INDEXED && !isNumeric(ch)) {
+            return ElementType.INDEXED;
+        }
+        return existingType;
+    }
+    if (existingType == ElementType.EMPTY && isValidChar(ch, index)) {
+        return (index == 0) ? ElementType.UNIFORM : ElementType.NON_UNIFORM;
+    }
+    if (existingType == ElementType.UNIFORM && ch == '-') {
+        return ElementType.DASHED;
+    }
+    if (!isValidChar(ch, index)) {
+        if (existingType == ElementType.EMPTY && !isValidChar(Character.toLowerCase(ch), index)) {
+            return ElementType.EMPTY;
+        }
+        return ElementType.NON_UNIFORM;
+    }
+    return existingType;
+}
+",22
+7,phi4,2025-10-01,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,elementDiffers,"private boolean elementDiffers(Elements e1, Elements e2, int i) {
+    ElementType type1 = e1.getType(i);
+    ElementType type2 = e2.getType(i);
+    if (type1.allowsFastEqualityCheck() && type2.allowsFastEqualityCheck()) {
+        return !fastElementEquals(e1, e2, i);
+    }
+    if (type1.allowsDashIgnoringEqualityCheck() && type2.allowsDashIgnoringEqualityCheck()) {
+        return !dashIgnoringElementEquals(e1, e2, i);
+    }
+    return !defaultElementEquals(e1, e2, i);
+}
+",12
+8,phi4,2025-10-01,Conditional Logic,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/context/properties/source/ConfigurationPropertyName.java,buildToString,"private String buildToString(ToStringFormat format) {
+    return switch (format) {
+        case DEFAULT -> buildDefaultToString();
+        case SYSTEM_ENVIRONMENT -> buildSimpleToString('_', (i) -> getElement(i, Form.UNIFORM));
+        case LEGACY_SYSTEM_ENVIRONMENT ->
+            buildSimpleToString('_', (i) -> getElement(i, Form.ORIGINAL).replace('-', '_'));
+    };
+}
+",9
+9,phi4,2025-10-01,Conditional Logic,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/test/java/io/lettuce/scenario/RedisEnterpriseConfig.java,refreshClusterConfig,"public static RedisEnterpriseConfig refreshClusterConfig(FaultInjectionClient faultClient, String bdbId) {
+        log.info(""Refreshing Redis Enterprise cluster configuration before test..."");
+        // Use the discovery service to get real-time cluster state
+        RedisEnterpriseConfig clusterConfig = RedisEnterpriseConfig.discover(faultClient, bdbId);
+        log.info(""Cluster configuration refreshed: {}"", clusterConfig.getSummary());
+
+        // Record original state for proper cleanup (only once)
+        if (originalStateRecorded) {
+            restoreOriginalClusterState(faultClient, bdbId);
+        } else {
+            recordOriginalClusterState(faultClient, bdbId);
+            originalStateRecorded = true;
+        }
+
+        return clusterConfig;
+    }",16
+10,phi4,2025-10-01,Conditional Logic,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/test/java/io/lettuce/scenario/MaintenancePushNotificationMonitor.java,decodeByteBuffer,"private String decodeByteBuffer(Object obj) {
+            if (obj instanceof ByteBuffer) {
+                ByteBuffer buffer = (ByteBuffer) obj;
+                return io.lettuce.core.codec.StringCodec.UTF8.decodeKey(buffer);
+            } else {
+                return obj.toString();
+            }
+        }",8
+11,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/MultiNodeExecution.java,synchronize,"    private static void synchronize(Map<?, ? extends CompletionStage<String>> executions) {
+
+        // make sure, that all futures are executed before returning the result.
+        for (CompletionStage<String> future : executions.values()) {
+            try {
+                future.toCompletableFuture().get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RedisCommandInterruptedException(e);
+            } catch (ExecutionException e) {
+                // swallow exceptions
+            }
+        }",
+12,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/PooledClusterConnectionProvider.java,getConnections,"    private StatefulRedisConnection<K, V>[] getConnections(
+            CompletableFuture<StatefulRedisConnection<K, V>>[] selectedReaderCandidates) {
+
+        List<StatefulRedisConnection<K, V>> connections = new ArrayList<>(selectedReaderCandidates.length);
+
+        for (CompletableFuture<StatefulRedisConnection<K, V>> candidate : selectedReaderCandidates) {
+
+            try {
+                connections.add(candidate.join());
+            } catch (Exception o_O) {
+            }
+        }
+
+        StatefulRedisConnection<K, V>[] result = new StatefulRedisConnection[connections.size()];
+        connections.toArray(result);
+        return result;
+    }",
+13,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/dynamic/DefaultRedisCommandsMetadata.java,getMostSpecificMethod,"    public static Method getMostSpecificMethod(Method method, Class<?> targetClass) {
+
+        if (method != null && isOverridable(method, targetClass) && targetClass != null
+                && targetClass != method.getDeclaringClass()) {
+            try {
+                try {
+                    return targetClass.getMethod(method.getName(), method.getParameterTypes());
+                } catch (NoSuchMethodException ex) {
+                    return method;
+                }
+            } catch (SecurityException ex) {
+            }
+        }
+        return method;
+    }",
+14,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/internal/AbstractInvocationHandler.java,createMethodMap,"        private Map<Method, Method> createMethodMap(Class<?> delegate, Class<?>[] methodSources) {
+
+            Map<Method, Method> map;
+            List<Method> methods = new ArrayList<>();
+            for (Class<?> sourceClass : methodSources) {
+                methods.addAll(getMethods(sourceClass));
+            }
+
+            map = new HashMap<>(methods.size(), 1.0f);
+
+            for (Method method : methods) {
+
+                try {
+                    map.put(method, delegate.getMethod(method.getName(), method.getParameterTypes()));
+                } catch (NoSuchMethodException ignore) {
+                }
+            }
+            return map;
+        }",
+15,,,Exception Handling,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/SpringApplication.java,handleRunFailure,"	private RuntimeException handleRunFailure(@Nullable ConfigurableApplicationContext context, Throwable exception,
+			@Nullable SpringApplicationRunListeners listeners) {
+		if (exception instanceof AbandonedRunException abandonedRunException) {
+			return abandonedRunException;
+		}
+		try {
+			try {
+				handleExitCode(context, exception);
+				if (listeners != null) {
+					listeners.failed(context, exception);
+				}
+			}
+			finally {
+				reportFailure(getExceptionReporters(context), exception);
+				if (context != null) {
+					context.close();
+					shutdownHook.deregisterFailedApplicationContext(context);
+				}
+			}
+		}
+		catch (Exception ex) {
+			logger.warn(""Unable to close ApplicationContext"", ex);
+		}
+		return (exception instanceof RuntimeException runtimeException) ? runtimeException
+				: new IllegalStateException(exception);
+	}",
+16,,,Exception Handling,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/logging/LoggingSystem.java,ClassLoader,"	private static LoggingSystem get(ClassLoader classLoader, String loggingSystemClassName) {
+		try {
+			Class<?> systemClass = ClassUtils.forName(loggingSystemClassName, classLoader);
+			Constructor<?> constructor = systemClass.getDeclaredConstructor(ClassLoader.class);
+			constructor.setAccessible(true);
+			return (LoggingSystem) constructor.newInstance(classLoader);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException(ex);
+		}
+	}",
+17,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/ExtensionList.java,fireOnChangeListeners,"    @Restricted(NoExternalUse.class)
+    public void fireOnChangeListeners() {
+        for (ExtensionListListener listener : listeners) {
+            try {
+                listener.onChange();
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE, ""Error firing ExtensionListListener.onChange()."", e);
+            }
+        }
+    }",
+18,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,deleteArtifacts,"    public synchronized void deleteArtifacts() throws IOException {
+        try {
+            getArtifactManager().delete();
+        } catch (InterruptedException x) {
+            throw new IOException(x);
+        }
+    }",
+19,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/jenkins/model/identity/InstanceIdentityProvider.java,getCertificate,"        @CheckForNull
+        public X509Certificate getCertificate() {
+            InstanceIdentityProvider<PUB, PRIV> provider = get(this);
+            try {
+                return provider == null ? null : provider.getCertificate();
+            } catch (RuntimeException e) {
+                LOGGER.log(Level.WARNING,
+                        ""Instance identity provider "" + provider + "" propagated a runtime exception"", e);
+                return null;
+            } catch (Error e) {
+                LOGGER.log(Level.INFO,
+                        ""Encountered an error while consulting instance identity provider "" + provider, e);
+                throw e;
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE,
+                        ""Instance identity provider "" + provider + "" propagated an uncaught exception"", e);
+                return null;
+            }
+        }
+    }",
+20,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/TopLevelItemDescriptor.java,getDescription,"    @NonNull
+    public String getDescription() {
+        Stapler stapler = Stapler.getCurrent();
+        if (stapler != null) {
+            try {
+                WebApp webapp = WebApp.getCurrent();
+                MetaClass meta = webapp.getMetaClass(this);
+                Script s = meta.loadTearOff(JellyClassTearOff.class).findScript(""newInstanceDetail"");
+                if (s == null) {
+                    return """";
+                }
+                DefaultScriptInvoker dsi = new DefaultScriptInvoker();
+                StringWriter sw = new StringWriter();
+                XMLOutput xml = dsi.createXMLOutput(sw, true);
+                dsi.invokeScript(Stapler.getCurrentRequest2(), Stapler.getCurrentResponse2(), s, this, xml);
+                return sw.toString();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, null, e);
+                return """";
+            }
+        } else {
+            return """";
+        }
+    }",
+21,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,channelRegistered,"    @Override
+    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+
+        if (isClosed()) {
+            logger.debug(""{} Dropping register for a closed channel"", logPrefix());
+        }
+
+        channel = ctx.channel();
+
+        if (debugEnabled) {
+            logPrefix = null;
+            logger.debug(""{} channelRegistered()"", logPrefix());
+        }
+
+        logPrefix = null;
+        pristine = true;
+        fallbackCommand = null;
+
+        setState(LifecycleState.REGISTERED);
+
+        readBuffer = ctx.alloc().buffer(8192 * 8);
+        rsm = new RedisStateMachine();
+        ctx.fireChannelRegistered();
+    }",
+22,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,potentiallyWrapLatencyCommand,"    private RedisCommand<?, ?, ?> potentiallyWrapLatencyCommand(RedisCommand<?, ?, ?> command) {
+
+        if (!latencyMetricsEnabled) {
+            return command;
+        }
+
+        if (command instanceof WithLatency) {
+
+            WithLatency withLatency = (WithLatency) command;
+
+            withLatency.firstResponse(-1);
+            withLatency.sent(nanoTime());
+
+            return command;
+        }
+
+        LatencyMeteredCommand<?, ?, ?> latencyMeteredCommand = new LatencyMeteredCommand<>(command);
+        latencyMeteredCommand.firstResponse(-1);
+        latencyMeteredCommand.sent(nanoTime());
+
+        return latencyMeteredCommand;
+    }",
+23,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/RedisClusterClient.java,getConnectionAttempts,"    private int getConnectionAttempts() {
+        return Math.max(1, partitions.size());
+    }",
+24,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,writeWholeLogTo,"    public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+        long pos = 0;
+        AnnotatedLargeText logText;
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+
+        while (!logText.isComplete()) {
+            // Instead of us hitting the log file as many times as possible, instead we get the information once every
+            // second to avoid CPU usage getting very high.
+            Thread.sleep(1000);
+            logText = getLogText();
+            pos = logText.writeLogTo(pos, out);
+        }
+    }",
+25,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,getStartTimeInMillis,"    public final long getStartTimeInMillis() {
+        if (startTime == 0)   return timestamp;   // fallback: approximate by the queuing time
+        return startTime;
+    }",
+26,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Computer.java,waitUntilOnline,"    public void waitUntilOnline() throws InterruptedException {
+        synchronized (statusChangeLock) {
+            while (!isOnline())
+                statusChangeLock.wait(1000);
+        }
+    }",
+27,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-webmvc/src/main/java/org/springframework/boot/webmvc/autoconfigure/WebMvcProperties.java,getServletPrefix,"                public String getServletPrefix() {
+                        String result = this.path;
+                        int index = result.indexOf('*');
+                        if (index != -1) {
+                                result = result.substring(0, index);
+                        }
+                        if (result.endsWith(""/"")) {
+                                result = result.substring(0, result.length() - 1);
+                        }
+                        return result;
+                }",
+28,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator/src/main/java/org/springframework/boot/actuate/context/ShutdownEndpoint.java,performShutdown,"        private void performShutdown() {
+                try {
+                        Thread.sleep(500L);
+                }
+                catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                }
+                Assert.state(this.context != null, ""'context' must not be null"");
+                this.context.close();
+        }",
+29,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator-autoconfigure/src/main/java/org/springframework/boot/actuate/autoconfigure/endpoint/web/WebEndpointProperties.java,cleanBasePath,"        private String cleanBasePath(String basePath) {
+                if (StringUtils.hasText(basePath) && basePath.endsWith(""/"")) {
+                        return basePath.substring(0, basePath.length() - 1);
+                }
+                return basePath;
+        }",
+30,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,invoke,"        @Override
+        public Void invoke(File f, VirtualChannel channel) throws IOException {
+            try (OutputStream os = p.getOut();
+                 OutputStream out = new GZIPOutputStream(os, 8192);
+                 RandomAccessFile raf = new RandomAccessFile(f, ""r"")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = raf.read(buf)) >= 0) {
+                    out.write(buf, 0, len);
+                }
+                return null;
+            }
+        }
+    }",

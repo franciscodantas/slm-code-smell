@@ -1,0 +1,832 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+12235,Phi-4,2026-07-10 19:02:11,blob,Java,git@github.com:apache/rocketmq-externals.git,https://github.com/apache/rocketmq-externals/blob/dba6eb0c997d5c325f26b3d1da9d739d927228dc/rocketmq-mysql/src/main/java/org/apache/rocketmq/mysql/Config.java/#L26-L130,Config,"public class Config {
+
+    public String mysqlAddr;
+    public Integer mysqlPort;
+    public String mysqlUsername;
+    public String mysqlPassword;
+
+    public String mqNamesrvAddr;
+    public String mqTopic;
+
+    public String startType = ""DEFAULT"";
+    public String binlogFilename;
+    public Long nextPosition;
+    public Integer maxTransactionRows = 100;
+
+    public void load() throws IOException {
+
+        InputStream in = Config.class.getClassLoader().getResourceAsStream(""rocketmq_mysql.conf"");
+        Properties properties = new Properties();
+        properties.load(in);
+
+        properties2Object(properties, this);
+
+    }
+
+    private void properties2Object(final Properties p, final Object object) {
+        Method[] methods = object.getClass().getMethods();
+        for (Method method : methods) {
+            String mn = method.getName();
+            if (mn.startsWith(""set"")) {
+                try {
+                    String tmp = mn.substring(4);
+                    String first = mn.substring(3, 4);
+
+                    String key = first.toLowerCase() + tmp;
+                    String property = p.getProperty(key);
+                    if (property != null) {
+                        Class<?>[] pt = method.getParameterTypes();
+                        if (pt != null && pt.length > 0) {
+                            String cn = pt[0].getSimpleName();
+                            Object arg;
+                            if (cn.equals(""int"") || cn.equals(""Integer"")) {
+                                arg = Integer.parseInt(property);
+                            } else if (cn.equals(""long"") || cn.equals(""Long"")) {
+                                arg = Long.parseLong(property);
+                            } else if (cn.equals(""double"") || cn.equals(""Double"")) {
+                                arg = Double.parseDouble(property);
+                            } else if (cn.equals(""boolean"") || cn.equals(""Boolean"")) {
+                                arg = Boolean.parseBoolean(property);
+                            } else if (cn.equals(""float"") || cn.equals(""Float"")) {
+                                arg = Float.parseFloat(property);
+                            } else if (cn.equals(""String"")) {
+                                arg = property;
+                            } else {
+                                continue;
+                            }
+                            method.invoke(object, arg);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    public void setMysqlAddr(String mysqlAddr) {
+        this.mysqlAddr = mysqlAddr;
+    }
+
+    public void setMysqlPort(Integer mysqlPort) {
+        this.mysqlPort = mysqlPort;
+    }
+
+    public void setMysqlUsername(String mysqlUsername) {
+        this.mysqlUsername = mysqlUsername;
+    }
+
+    public void setMysqlPassword(String mysqlPassword) {
+        this.mysqlPassword = mysqlPassword;
+    }
+
+    public void setBinlogFilename(String binlogFilename) {
+        this.binlogFilename = binlogFilename;
+    }
+
+    public void setNextPosition(Long nextPosition) {
+        this.nextPosition = nextPosition;
+    }
+
+    public void setMaxTransactionRows(Integer maxTransactionRows) {
+        this.maxTransactionRows = maxTransactionRows;
+    }
+
+    public void setMqNamesrvAddr(String mqNamesrvAddr) {
+        this.mqNamesrvAddr = mqNamesrvAddr;
+    }
+
+    public void setMqTopic(String mqTopic) {
+        this.mqTopic = mqTopic;
+    }
+
+    public void setStartType(String startType) {
+        this.startType = startType;
+    }
+}",105
+7539,Phi-4,2026-07-10 19:02:11,blob,Java,git@github.com:apache/mina.git,https://github.com/apache/mina/blob/daf2a33fed5fccb096ce75ab9263ec9a48561942/coap/src/main/java/org/apache/mina/coap/codec/CoapEncoder.java/#L38-L155,CoapEncoder,"public class CoapEncoder implements StatelessProtocolEncoder<CoapMessage, ByteBuffer> {
+
+    private static final Logger LOG = LoggerFactory.getLogger(CoapEncoder.class);
+
+    private static final int HEADER_SIZE = 4;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Void createEncoderState() {
+        return null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ByteBuffer encode(CoapMessage message, Void context) {
+
+        LOG.debug(""encoding {}"", message);
+
+        // compute size of the needed buffer
+        int size = HEADER_SIZE + message.getToken().length;
+
+        int delta = 0;
+        for (CoapOption opt : message.getOptions()) {
+            // compute delta encoding size
+            int code = opt.getType().getCode();
+            delta = code - delta;
+            if (delta < 13) {
+                size += 1;
+            } else if (delta < 256 + 13) {
+                size += 2;
+            } else if (delta < 65536 + 269) {
+                size += 3;
+            }
+
+            // compute option length encoding size
+            int optLength = opt.getData().length;
+            if (optLength < 13) {
+                size += 0;
+            } else if (optLength < 256 + 13) {
+                size += 1;
+            } else if (optLength < 65536 + 269) {
+                size += 2;
+            }
+
+            // compute option data encoding size
+            size += optLength;
+        }
+
+        // if we have a payload, we place the marker and the payload
+        if (message.getPayload() != null && message.getPayload().length > 0) {
+            // payload marker
+            size += 1;
+            size += message.getPayload().length;
+        }
+
+        ByteBuffer buffer = ByteBuffer.allocate(size);
+
+        buffer.order(ByteOrder.BIG_ENDIAN);
+
+        // encode header
+        buffer.put((byte) (((message.getVersion() & 0x03) << 6) | (message.getType().getCode() & 0x03) << 4 | (message
+                .getToken().length & 0x0F)));
+        buffer.put((byte) message.getCode());
+        buffer.putShort((short) message.getId());
+        buffer.put(message.getToken());
+
+        // encode options
+        int lastOptCode = 0;
+
+        for (CoapOption opt : message.getOptions()) {
+            int optionDelta = opt.getType().getCode() - lastOptCode;
+            int deltaQuartet = getQuartet(optionDelta);
+            int optionLength = opt.getData().length;
+
+            int optionQuartet = getQuartet(optionLength);
+
+            buffer.put((byte) ((deltaQuartet << 4) | optionQuartet));
+
+            // write extended option delta field (0 - 2 bytes)
+            if (deltaQuartet == 13) {
+                buffer.put((byte) (optionDelta - 13));
+            } else if (deltaQuartet == 14) {
+                buffer.putShort((short) (optionDelta - 269));
+            }
+
+            if (optionQuartet == 13) {
+                buffer.put((byte) (optionLength - 13));
+            } else if (optionQuartet == 14) {
+                buffer.putShort((short) (optionLength - 269));
+            }
+            buffer.put(opt.getData());
+
+            lastOptCode = opt.getType().getCode();
+        }
+
+        if (message.getPayload() != null && message.getPayload().length > 0) {
+            buffer.put((byte) 0xFF);
+            buffer.put(message.getPayload());
+        }
+
+        buffer.flip();
+        return buffer;
+    }
+
+    private int getQuartet(int value) {
+        if (value <= 12) {
+            return value;
+        } else if (value <= 255 + 13) {
+            return 13;
+        } else {
+            return 14;
+        }
+    }
+}",118
+11132,Phi-4,2026-07-10 19:02:11,blob,Java,git@github.com:apache/nifi.git,https://github.com/apache/nifi/blob/c8eff590efa3babcda0b755009224dcac168708b/nifi-nar-bundles/nifi-provenance-repository-bundle/nifi-persistent-provenance-repository/src/main/java/org/apache/nifi/provenance/lucene/DeleteIndexAction.java/#L34-L122,DeleteIndexAction,"public class DeleteIndexAction implements ExpirationAction {
+
+    private static final Logger logger = LoggerFactory.getLogger(DeleteIndexAction.class);
+    private final PersistentProvenanceRepository repository;
+    private final IndexConfiguration indexConfiguration;
+    private final IndexManager indexManager;
+
+    public DeleteIndexAction(final PersistentProvenanceRepository repo, final IndexConfiguration indexConfiguration, final IndexManager indexManager) {
+        this.repository = repo;
+        this.indexConfiguration = indexConfiguration;
+        this.indexManager = indexManager;
+    }
+
+    @Override
+    public File execute(final File expiredFile) throws IOException {
+        // count the number of records and determine the max event id that we are deleting.
+        final long numDeleted = 0;
+        long maxEventId = -1L;
+        try (final RecordReader reader = RecordReaders.newRecordReader(expiredFile, repository.getAllLogFiles(), Integer.MAX_VALUE)) {
+            maxEventId = reader.getMaxEventId();
+        } catch (final IOException ioe) {
+            logger.warn(""Failed to obtain max ID present in journal file {}"", expiredFile.getAbsolutePath());
+        }
+
+        // remove the records from the index
+        final List<File> indexDirs = indexConfiguration.getIndexDirectories(expiredFile);
+        for (final File indexingDirectory : indexDirs) {
+            final Term term = new Term(FieldNames.STORAGE_FILENAME, LuceneUtil.substringBefore(expiredFile.getName(), "".""));
+
+            boolean deleteDir = false;
+            final EventIndexWriter writer = indexManager.borrowIndexWriter(indexingDirectory);
+            try {
+                final IndexWriter indexWriter = writer.getIndexWriter();
+                indexWriter.deleteDocuments(term);
+                indexWriter.commit();
+                final int docsLeft = indexWriter.numDocs();
+                deleteDir = docsLeft <= 0;
+                logger.debug(""After expiring {}, there are {} docs left for index {}"", expiredFile, docsLeft, indexingDirectory);
+            } finally {
+                indexManager.returnIndexWriter(writer);
+            }
+
+            // we've confirmed that all documents have been removed. Delete the index directory.
+            if (deleteDir) {
+                indexManager.removeIndex(indexingDirectory);
+                indexConfiguration.removeIndexDirectory(indexingDirectory);
+
+                deleteDirectory(indexingDirectory);
+                logger.info(""Removed empty index directory {}"", indexingDirectory);
+            }
+        }
+
+        // Update the minimum index to 1 more than the max Event ID in this file.
+        if (maxEventId > -1L) {
+            indexConfiguration.setMinIdIndexed(maxEventId + 1L);
+        }
+
+        logger.info(""Deleted Indices for Expired Provenance File {} from {} index files; {} documents removed"", expiredFile, indexDirs.size(), numDeleted);
+        return expiredFile;
+    }
+
+    private void deleteDirectory(final File dir) {
+        if (dir == null || !dir.exists()) {
+            return;
+        }
+
+        final File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+
+        for (final File child : children) {
+            if (child.isDirectory()) {
+                deleteDirectory(child);
+            } else if (!child.delete()) {
+                logger.warn(""Unable to remove index directory {}; this directory should be cleaned up manually"", child.getAbsolutePath());
+            }
+        }
+
+        if (!dir.delete()) {
+            logger.warn(""Unable to remove index directory {}; this directory should be cleaned up manually"", dir);
+        }
+    }
+
+    @Override
+    public boolean hasBeenPerformed(final File expiredFile) throws IOException {
+        return false;
+    }
+}",89
+3954,Phi-4,2026-07-10 19:02:11,blob,Java,git@github.com:apache/james-project.git,https://github.com/apache/james-project/blob/fa24a096a5853459c3769a34ccc68feb91626bfa/server/data/data-cassandra/src/main/java/org/apache/james/sieve/cassandra/CassandraSieveRepositoryModule.java/#L35-L74,CassandraSieveRepositoryModule,"public interface CassandraSieveRepositoryModule {
+
+    CassandraModule MODULE = CassandraModule.builder()
+        .table(CassandraSieveTable.TABLE_NAME)
+        .comment(""Holds SIEVE scripts."")
+        .options(options -> options)
+        .statement(statement -> statement
+            .addPartitionKey(CassandraSieveTable.USER_NAME, text())
+            .addClusteringColumn(CassandraSieveTable.SCRIPT_NAME, text())
+            .addColumn(CassandraSieveTable.SCRIPT_CONTENT, text())
+            .addColumn(CassandraSieveTable.IS_ACTIVE, cboolean())
+            .addColumn(CassandraSieveTable.SIZE, bigint()))
+        .table(CassandraSieveSpaceTable.TABLE_NAME)
+        .comment(""Holds per user current space occupied by SIEVE scripts."")
+        .options(options -> options)
+        .statement(statement -> statement
+            .addPartitionKey(CassandraSieveSpaceTable.USER_NAME, text())
+            .addColumn(CassandraSieveSpaceTable.SPACE_USED, counter()))
+        .table(CassandraSieveQuotaTable.TABLE_NAME)
+        .comment(""Holds per user size limitations for SIEVE script storage."")
+        .options(options -> options)
+        .statement(statement -> statement
+            .addPartitionKey(CassandraSieveQuotaTable.USER_NAME, text())
+            .addColumn(CassandraSieveQuotaTable.QUOTA, bigint()))
+        .table(CassandraSieveClusterQuotaTable.TABLE_NAME)
+        .comment(""Holds default size limitations for SIEVE script storage."")
+        .options(options -> options)
+        .statement(statement -> statement
+            .addPartitionKey(CassandraSieveClusterQuotaTable.NAME, text())
+            .addColumn(CassandraSieveClusterQuotaTable.VALUE, bigint()))
+        .table(CassandraSieveActiveTable.TABLE_NAME)
+        .comment(""Denormalisation table. Allows per user direct active SIEVE script retrieval."")
+        .options(options -> options)
+        .statement(statement -> statement
+            .addPartitionKey(CassandraSieveActiveTable.USER_NAME, text())
+            .addColumn(CassandraSieveActiveTable.SCRIPT_NAME, text())
+            .addColumn(CassandraSieveActiveTable.DATE, timestamp()))
+        .build();
+
+}",40
+2086,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:apache/hbase.git,https://github.com/apache/hbase/blob/44f8abd5c65c59e9d09f6ad14b3c825f145d8e4f/hbase-thrift/src/main/java/org/apache/hadoop/hbase/thrift2/generated/THBaseService.java/#L12256-L12314,put_argsStandardScheme,"    private static class put_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<put_args> {
+
+      public void read(org.apache.thrift.protocol.TProtocol iprot, put_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // TABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.table = iprot.readBinary();
+                struct.setTableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // TPUT
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.tput = new TPut();
+                struct.tput.read(iprot);
+                struct.setTputIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      public void write(org.apache.thrift.protocol.TProtocol oprot, put_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.table != null) {
+          oprot.writeFieldBegin(TABLE_FIELD_DESC);
+          oprot.writeBinary(struct.table);
+          oprot.writeFieldEnd();
+        }
+        if (struct.tput != null) {
+          oprot.writeFieldBegin(TPUT_FIELD_DESC);
+          struct.tput.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }",59
+10738,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:eclipse/xtext-eclipse.git,https://github.com/eclipse/xtext-eclipse/blob/0c7546b6aaf3644a77fc68eef9f3da368cbbeabd/org.eclipse.xtext.ui.tests/src-gen/org/eclipse/xtext/ui/tests/editor/contentassist/ide/contentassist/antlr/internal/InternalBug304681TestLanguageParser.java/#L20062-L20120,DFA28,"    class DFA28 extends DFA {
+
+        public DFA28(BaseRecognizer recognizer) {
+            this.recognizer = recognizer;
+            this.decisionNumber = 28;
+            this.eot = dfa_9;
+            this.eof = dfa_21;
+            this.min = dfa_10;
+            this.max = dfa_11;
+            this.accept = dfa_12;
+            this.special = dfa_13;
+            this.transition = dfa_14;
+        }
+        public String getDescription() {
+            return ""4005:2: ( rule__Object__UnorderedGroup_5__5 )?"";
+        }
+        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA28_0 = input.LA(1);
+
+                         
+                        int index28_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( LA28_0 == 19 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 0) ) {s = 1;}
+
+                        else if ( LA28_0 == 20 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 1) ) {s = 2;}
+
+                        else if ( LA28_0 == 21 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 2) ) {s = 3;}
+
+                        else if ( LA28_0 == 33 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 3) ) {s = 4;}
+
+                        else if ( LA28_0 == 26 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 5;}
+
+                        else if ( LA28_0 == 27 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 6;}
+
+                        else if ( LA28_0 == 22 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 5) ) {s = 7;}
+
+                        else if ( LA28_0 == 24 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 6) ) {s = 8;}
+
+                        else if ( LA28_0 == 25 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 7) ) {s = 9;}
+
+                        else if ( (LA28_0==EOF||LA28_0==17) ) {s = 10;}
+
+                         
+                        input.seek(index28_0);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 28, _s, input);
+            error(nvae);
+            throw nvae;
+        }
+    }",59
+12467,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:apache/storm.git,https://github.com/apache/storm/blob/dc56e32f3dcdd9396a827a85029d60ed97474786/storm-client/src/jvm/org/apache/storm/generated/Nimbus.java/#L6217-L6283,setBlobMeta,"    public static class setBlobMeta<I extends AsyncIface> extends org.apache.storm.thrift.AsyncProcessFunction<I, setBlobMeta_args, Void> {
+      public setBlobMeta() {
+        super(""setBlobMeta"");
+      }
+
+      public setBlobMeta_args getEmptyArgsInstance() {
+        return new setBlobMeta_args();
+      }
+
+      public org.apache.storm.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.storm.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.storm.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.storm.thrift.async.AsyncMethodCallback<Void>() { 
+          public void onComplete(Void o) {
+            setBlobMeta_result result = new setBlobMeta_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.storm.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.storm.thrift.transport.TTransportException e) {
+              _LOGGER.error(""TTransportException writing to internal frame buffer"", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", e);
+              onError(e);
+            }
+          }
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.storm.thrift.protocol.TMessageType.REPLY;
+            org.apache.storm.thrift.TSerializable msg;
+            setBlobMeta_result result = new setBlobMeta_result();
+            if (e instanceof AuthorizationException) {
+              result.aze = (AuthorizationException) e;
+              result.set_aze_isSet(true);
+              msg = result;
+            } else if (e instanceof KeyNotFoundException) {
+              result.knf = (KeyNotFoundException) e;
+              result.set_knf_isSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.storm.thrift.transport.TTransportException) {
+              _LOGGER.error(""TTransportException inside handler"", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.storm.thrift.TApplicationException) {
+              _LOGGER.error(""TApplicationException inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.storm.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error(""Exception inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.storm.thrift.TApplicationException(org.apache.storm.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      protected boolean isOneway() {
+        return false;
+      }
+
+      public void start(I iface, setBlobMeta_args args, org.apache.storm.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.storm.thrift.TException {
+        iface.setBlobMeta(args.key, args.meta,resultHandler);
+      }
+    }",67
+10721,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:apache/tika.git,https://github.com/apache/tika/blob/4131c6e30f2e0eb1feb85e0f7576531d4e830468/tika-core/src/main/java/org/apache/tika/language/LanguageProfile.java/#L224-L311,Interleaved,"    private class Interleaved {
+
+        private char[] entries = null; // <ngram(length chars)><count(2 chars)>*
+        private int size = 0; // Number of entries (one entry = length+2 chars)
+        private long entriesGeneratedAtCount = -1; // Keeps track of when the sequential structure was current
+
+        /**
+         * Ensure that the entries array is in sync with the ngrams.
+         */
+        public void update() {
+            if (count == entriesGeneratedAtCount) { // Already up to date
+                return;
+            }
+            size = ngrams.size();
+            final int numChars = (length+2)*size;
+            if (entries == null || entries.length < numChars) {
+                entries = new char[numChars];
+            }
+            int pos = 0;
+            for (Map.Entry<String, Counter> entry: getSortedNgrams()) {
+                for (int l = 0 ; l < length ; l++) {
+                    entries[pos + l] = entry.getKey().charAt(l);
+                }
+                entries[pos + length] = (char)(entry.getValue().count / 65536); // Upper 16 bit
+                entries[pos + length + 1] = (char)(entry.getValue().count % 65536); // lower 16 bit
+                pos += length + 2;
+            }
+            entriesGeneratedAtCount = count;
+        }
+
+        public Entry firstEntry() {
+            Entry entry = new Entry();
+            if (size > 0) {
+                entry.update(0);
+            }
+            return entry;
+        }
+        
+        private List<Map.Entry<String, Counter>> getSortedNgrams() {
+            List<Map.Entry<String, Counter>> entries = new ArrayList<Map.Entry<String, Counter>>(ngrams.size());
+            entries.addAll(ngrams.entrySet());
+            Collections.sort(entries, new Comparator<Map.Entry<String, Counter>>() {
+                @Override
+                public int compare(Map.Entry<String, Counter> o1, Map.Entry<String, Counter> o2) {
+                    return o1.getKey().compareTo(o2.getKey());
+                }
+            });
+            return entries;
+        }
+        
+        private class Entry implements Comparable<Entry> {
+            char[] ngram = new char[length];
+            int count = 0;
+            int pos = 0;
+
+            private void update(int pos) {
+                this.pos = pos;
+                if (pos >= size) { // Reached the end
+                    return;
+                }
+                final int origo = pos*(length+2);
+                System.arraycopy(entries, origo, ngram, 0, length);
+                count = entries[origo+length] * 65536 + entries[origo+length+1];
+            }
+
+            @Override
+            public int compareTo(Entry other) {
+                for (int i = 0 ; i < ngram.length ; i++) {
+                    if (ngram[i] != other.ngram[i]) {
+                        return ngram[i] - other.ngram[i];
+                    }
+                }
+                return 0;
+            }
+            public boolean hasNext() {
+                return pos < size-1;
+            }
+            public boolean hasNgram() {
+                return pos < size;
+            }
+            public void next() {
+                update(pos+1);
+            }
+            public String toString() {
+                return new String(ngram) + ""("" + count + "")"";
+            }
+        }
+    }",88
+2307,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:oracle/fastr.git,https://github.com/oracle/fastr/blob/a1ee49060317621c0c9eceea8ec60040aca59b2d/com.oracle.truffle.r.nodes/src/com/oracle/truffle/r/nodes/control/WhileNode.java/#L42-L114,WhileNode,"public final class WhileNode extends AbstractLoopNode implements RSyntaxNode, RSyntaxCall {
+
+    @Child private LoopNode loop;
+    @Child private SetVisibilityNode visibility = SetVisibilityNode.create();
+
+    public WhileNode(SourceSection src, RSyntaxLookup operator, RSyntaxNode condition, RSyntaxNode body) {
+        super(src, operator);
+        this.loop = Truffle.getRuntime().createLoopNode(new WhileRepeatingNode(this, ConvertBooleanNode.create(condition), body.asRNode()));
+    }
+
+    @Override
+    public Object execute(VirtualFrame frame) {
+        loop.executeLoop(frame);
+        visibility.execute(frame, false);
+        return RNull.instance;
+    }
+
+    private static final class WhileRepeatingNode extends AbstractRepeatingNode {
+
+        @Child private ConvertBooleanNode condition;
+
+        private final ConditionProfile conditionProfile = ConditionProfile.createCountingProfile();
+        private final BranchProfile normalBlock = BranchProfile.create();
+        private final BranchProfile breakBlock = BranchProfile.create();
+        private final BranchProfile nextBlock = BranchProfile.create();
+
+        // only used for toString
+        private final WhileNode whileNode;
+
+        WhileRepeatingNode(WhileNode whileNode, ConvertBooleanNode condition, RNode body) {
+            super(body);
+            this.whileNode = whileNode;
+            this.condition = condition;
+            // pre-initialize the profile so that loop exits to not deoptimize
+            conditionProfile.profile(false);
+        }
+
+        @Override
+        public boolean executeRepeating(VirtualFrame frame) {
+            try {
+                if (conditionProfile.profile(condition.executeByte(frame) == RRuntime.LOGICAL_TRUE)) {
+                    body.voidExecute(frame);
+                    normalBlock.enter();
+                    return true;
+                } else {
+                    return false;
+                }
+            } catch (BreakException e) {
+                breakBlock.enter();
+                return false;
+            } catch (NextException e) {
+                nextBlock.enter();
+                return true;
+            }
+        }
+
+        @Override
+        public String toString() {
+            return whileNode.toString();
+        }
+    }
+
+    @Override
+    public RSyntaxElement[] getSyntaxArguments() {
+        WhileRepeatingNode repeatingNode = (WhileRepeatingNode) loop.getRepeatingNode();
+        return new RSyntaxElement[]{repeatingNode.condition.asRSyntaxNode(), repeatingNode.body.asRSyntaxNode()};
+    }
+
+    @Override
+    public ArgumentsSignature getSyntaxSignature() {
+        return ArgumentsSignature.empty(2);
+    }
+}",73
+12536,Phi-4,2026-07-10 19:02:12,blob,Java,git@github.com:eclipse/elk.git,https://github.com/eclipse/elk/blob/9a87764f00d863463b1be6de1920d8aa3c3ade70/plugins/org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p2order/NodeOrderer.java/#L37-L169,NodeOrderer,"public class NodeOrderer implements ILayoutPhase<TreeLayoutPhases, TGraph> {
+
+    /** intermediate processing configuration. */
+    private static final LayoutProcessorConfiguration<TreeLayoutPhases, TGraph> INTERMEDIATE_PROCESSING_CONFIG =
+            LayoutProcessorConfiguration.<TreeLayoutPhases, TGraph>create()
+                    .before(TreeLayoutPhases.P2_NODE_ORDERING)
+                        .add(IntermediateProcessorStrategy.ROOT_PROC)
+                        .add(IntermediateProcessorStrategy.FAN_PROC);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public LayoutProcessorConfiguration<TreeLayoutPhases, TGraph> getLayoutProcessorConfiguration(final TGraph graph) {
+        return INTERMEDIATE_PROCESSING_CONFIG;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void process(final TGraph tGraph, final IElkProgressMonitor progressMonitor) {
+
+        progressMonitor.begin(""Processor arrange node"", 1);
+
+        // find the root of the component
+        // expected only one root exists
+        TNode root = null;
+        LinkedList<TNode> roots = new LinkedList<TNode>();
+        Iterator<TNode> it = tGraph.getNodes().iterator();
+        while (root == null && it.hasNext()) {
+            TNode tNode = it.next();
+            if (tNode.getProperty(InternalProperties.ROOT)) {
+                root = tNode;
+            }
+        }
+        // order each level
+        roots.add(root);
+        orderLevel(roots, progressMonitor.subTask(1.0f));
+
+        progressMonitor.done();
+
+    }
+
+    /**
+     * Order each level by separating the nodes into leaves and inner nodes. And then fill gaps with
+     * corresponding leaves.
+     * 
+     * @param currentLevel
+     * @param progressMonitor
+     */
+    private void orderLevel(final LinkedList<TNode> currentLevel,
+            final IElkProgressMonitor progressMonitor) {
+
+        progressMonitor.begin(""Processor arrange level"", 1);
+
+        int pos = 0;
+
+        // sort all nodes in this level by their fan out
+        // so the leaves are at the end of the list
+        Collections.sort(currentLevel, PropertyHolderComparator.with(InternalProperties.FAN));
+
+        // find the first occurence of a leave in the list
+        int firstOcc = currentLevel.size();
+        ListIterator<TNode> it = currentLevel.listIterator(currentLevel.size());
+        boolean notNull = true;
+        while (notNull && it.hasPrevious()) {
+            TNode tNode = (TNode) it.previous();
+            if ((tNode.getProperty(InternalProperties.FAN) == 0)) {
+                firstOcc--;
+            } else {
+                notNull = false;
+            }
+        }
+
+        // seperate the level into leaves and inner nodes
+        List<TNode> tmp = currentLevel.subList(0, firstOcc);
+        LinkedList<TNode> inners = new LinkedList<TNode>(tmp);
+        tmp = currentLevel.subList(firstOcc, currentLevel.size());
+        LinkedList<TNode> leaves = new LinkedList<TNode>(tmp);
+
+        // check if their are inner nodes left
+        if (inners.isEmpty()) {
+            // leave the leaves in their order
+            for (TNode tENode : leaves) {
+                tENode.setProperty(InternalProperties.POSITION, pos++);
+            }
+        } else {
+
+            // order each level of descendants of the inner nodes
+            int size = inners.size();
+            for (TNode tPNode : inners) {
+                tPNode.setProperty(InternalProperties.POSITION, pos++);
+
+                // set the position of the children and set them in order
+                LinkedList<TNode> children = tPNode.getChildrenCopy();
+                orderLevel(children, progressMonitor.subTask(1 / size));
+
+                // order the children by their reverse position
+                Collections.sort(children,
+                        Collections.reverseOrder(PropertyHolderComparator.with(InternalProperties.POSITION)));
+
+                // reset the list of children with the new order
+                List<TEdge> sortedOutEdges = new LinkedList<TEdge>();
+
+                for (TNode tNode : children) {
+                    for (TEdge tEdge : tPNode.getOutgoingEdges()) {
+                        if (tEdge.getTarget() == tNode) {
+                            sortedOutEdges.add(tEdge);
+                        }
+                    }
+                }
+                tPNode.getOutgoingEdges().clear();
+                tPNode.getOutgoingEdges().addAll(sortedOutEdges);
+
+                // fill gaps with leafs
+                it = leaves.listIterator(leaves.size());
+                int fillGap = tPNode.getOutgoingEdges().size();
+                notNull = true;
+                while ((0 < fillGap) && notNull && it.hasPrevious()) {
+                    TNode tNode = (TNode) it.previous();
+                    if ((tNode.getProperty(InternalProperties.FAN) == 0)) {
+                        tNode.setProperty(InternalProperties.POSITION, pos++);
+                        fillGap--;
+                        it.remove();
+                    } else {
+                        notNull = false;
+                    }
+                }
+            }
+        }
+        progressMonitor.done();
+    }
+}",133

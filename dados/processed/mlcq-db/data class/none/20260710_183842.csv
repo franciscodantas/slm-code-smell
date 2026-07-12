@@ -1,0 +1,172 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+7223,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:eclipse/kapua.git,https://github.com/eclipse/kapua/blob/11e610c657f7e473b52882833e33a2261bd3d67d/service/device/call/kura/src/main/java/org/eclipse/kapua/service/device/call/message/kura/others/KuraUnmatchedMessage.java/#L27-L47,KuraUnmatchedMessage,"public class KuraUnmatchedMessage extends KuraMessage<KuraUnmatchedChannel, KuraUnmatchedPayload> implements DeviceMessage<KuraUnmatchedChannel, KuraUnmatchedPayload> {
+
+    /**
+     * Constructor
+     */
+    public KuraUnmatchedMessage() {
+        super();
+    }
+
+    /**
+     * Constructor
+     *
+     * @param channel
+     * @param timestamp
+     * @param payload
+     */
+    public KuraUnmatchedMessage(KuraUnmatchedChannel channel, Date timestamp, KuraUnmatchedPayload payload) {
+        super(channel, timestamp, payload);
+    }
+
+}",21
+4655,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:apache/calcite.git,https://github.com/apache/calcite/blob/a648f9c12309cc253628930b0cab98591caa66ab/core/src/main/java/org/apache/calcite/sql/SqlDialect.java/#L1049-L1068,Context,"  public interface Context {
+    @Nonnull DatabaseProduct databaseProduct();
+    Context withDatabaseProduct(@Nonnull DatabaseProduct databaseProduct);
+    String databaseProductName();
+    Context withDatabaseProductName(String databaseProductName);
+    String databaseVersion();
+    Context withDatabaseVersion(String databaseVersion);
+    int databaseMajorVersion();
+    Context withDatabaseMajorVersion(int databaseMajorVersion);
+    int databaseMinorVersion();
+    Context withDatabaseMinorVersion(int databaseMinorVersion);
+    String identifierQuoteString();
+    Context withIdentifierQuoteString(String identifierQuoteString);
+    @Nonnull NullCollation nullCollation();
+    Context withNullCollation(@Nonnull NullCollation nullCollation);
+    @Nonnull RelDataTypeSystem dataTypeSystem();
+    Context withDataTypeSystem(@Nonnull RelDataTypeSystem dataTypeSystem);
+    JethroDataSqlDialect.JethroInfo jethroInfo();
+    Context withJethroInfo(JethroDataSqlDialect.JethroInfo jethroInfo);
+  }",20
+13183,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:spring-projects/spring-ide.git,https://github.com/spring-projects/spring-ide/blob/915fe9bffd50db45ee0b8fb993416e45dee68179/plugins/org.springframework.ide.eclipse.beans.ui/src/org/springframework/ide/eclipse/beans/ui/model/properties/ChildBeanProperties.java/#L154-L166,ConfigFilePropertySource,"	private class ConfigFilePropertySource extends FilePropertySource {
+		private IFile file;
+
+		public ConfigFilePropertySource(IFile file) {
+			super(file);
+			this.file = file;
+		}
+
+		@Override
+		public String toString() {
+			return file.getFullPath().toString();
+		}
+	}",13
+8920,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:eclipse/xtext-core.git,https://github.com/eclipse/xtext-core/blob/e04964e4c2a3e0338c0079bd8333688835e77c31/org.eclipse.xtext/src/org/eclipse/xtext/formatting2/internal/HiddenRegionFormattingMerger.java/#L19-L41,HiddenRegionFormattingMerger,"public class HiddenRegionFormattingMerger implements IMerger<IHiddenRegionFormatting> {
+
+	private final AbstractFormatter2 formatter;
+
+	public HiddenRegionFormattingMerger(AbstractFormatter2 formatter) {
+		super();
+		this.formatter = formatter;
+	}
+
+	@Override
+	public IHiddenRegionFormatting merge(List<? extends IHiddenRegionFormatting> conflicting) {
+		if (conflicting.size() == 2) {
+			// TODO: don't do this
+			conflicting.get(1).mergeValuesFrom(conflicting.get(0));
+			return conflicting.get(1);
+		}
+		IHiddenRegionFormatting result = formatter.createHiddenRegionFormatting();
+		for (IHiddenRegionFormatting conflict : conflicting)
+			result.mergeValuesFrom(conflict);
+		return result;
+	}
+
+}",23
+7813,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.xml/share/classes/com/sun/org/apache/bcel/internal/generic/IXOR.java/#L30-L53,IXOR,"public class IXOR extends ArithmeticInstruction {
+
+    public IXOR() {
+        super(com.sun.org.apache.bcel.internal.Const.IXOR);
+    }
+
+
+    /**
+     * Call corresponding visitor method(s). The order is:
+     * Call visitor methods of implemented interfaces first, then
+     * call methods according to the class hierarchy in descending order,
+     * i.e., the most specific visitXXX() call comes last.
+     *
+     * @param v Visitor object
+     */
+    @Override
+    public void accept( final Visitor v ) {
+        v.visitTypedInstruction(this);
+        v.visitStackProducer(this);
+        v.visitStackConsumer(this);
+        v.visitArithmeticInstruction(this);
+        v.visitIXOR(this);
+    }
+}",24
+1547,Phi-4,2026-07-10 18:38:50,data class,Java,git@github.com:spring-projects/spring-ide.git,https://github.com/spring-projects/spring-ide/blob/915fe9bffd50db45ee0b8fb993416e45dee68179/plugins/org.springframework.ide.eclipse.config.ui/src/org/springframework/ide/eclipse/config/ui/editors/integration/jmx/graph/model/NotificationListeningChannelAdapterModelElement.java/#L22-L38,SuppressWarnings,"@SuppressWarnings(""restriction"")
+public class NotificationListeningChannelAdapterModelElement extends AbstractInboundChannelAdapterModelElement {
+
+	public NotificationListeningChannelAdapterModelElement() {
+		super();
+	}
+
+	public NotificationListeningChannelAdapterModelElement(IDOMElement input, AbstractConfigGraphDiagram diagram) {
+		super(input, diagram);
+	}
+
+	@Override
+	public String getInputName() {
+		return IntJmxSchemaConstants.ELEM_NOTIFICATION_LISTENING_CHANNEL_ADAPTER;
+	}
+
+}",17
+12593,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/testing/nexmark/src/main/java/org/apache/beam/sdk/nexmark/queries/NexmarkQueryTransform.java/#L34-L62,NexmarkQueryTransform,"public abstract class NexmarkQueryTransform<T extends KnownSize>
+    extends PTransform<PCollection<Event>, PCollection<T>> {
+
+  private transient PCollection<KV<Long, String>> sideInput = null;
+
+  protected NexmarkQueryTransform(String name) {
+    super(name);
+  }
+
+  /** Whether this query expects a side input to be populated. Defaults to {@code false}. */
+  public boolean needsSideInput() {
+    return false;
+  }
+
+  /**
+   * Set the side input for the query.
+   *
+   * <p>Note that due to the nature of side inputs, this instance of the query is now fixed and can
+   * only be safely applied in the pipeline where the side input was created.
+   */
+  public void setSideInput(PCollection<KV<Long, String>> sideInput) {
+    this.sideInput = sideInput;
+  }
+
+  /** Get the side input, if any. */
+  public @Nullable PCollection<KV<Long, String>> getSideInput() {
+    return sideInput;
+  }
+}",29
+3058,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:google/volley.git,https://github.com/google/volley/blob/95a6796c40f570a723a73d9360dddbd0994ed1d4/src/main/java/com/android/volley/TimeoutError.java/#L20-L21,SuppressWarnings,"@SuppressWarnings(""serial"")
+public class TimeoutError extends VolleyError {}",2
+6175,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:eclipse/xtext-idea.git,https://github.com/eclipse/xtext-idea/blob/3aa1424ae35f1942dd7c3a457057006f9131de5e/org.eclipse.xtext.core.idea.tests/src-gen/org/eclipse/xtext/parser/antlr/idea/lang/parser/antlr/Bug378967TestLanguageAntlrTokenFileProvider.java/#L6-L13,Bug378967TestLanguageAntlrTokenFileProvider,"public class Bug378967TestLanguageAntlrTokenFileProvider implements IAntlrTokenFileProvider {
+	
+	@Override
+	public InputStream getAntlrTokenFile() {
+		ClassLoader classLoader = getClass().getClassLoader();
+    	return classLoader.getResourceAsStream(""org/eclipse/xtext/parser/antlr/idea/parser/antlr/internal/PsiInternalBug378967TestLanguage.tokens"");
+	}
+}",8
+7859,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:apache/geode.git,https://github.com/apache/geode/blob/8fd839e8b73e40bd2dfd14f331b587431bd35a66/geode-core/src/main/java/org/apache/geode/cache/client/internal/ClientUpdater.java/#L17-L30,ClientUpdater,"public interface ClientUpdater {
+
+  void close();
+
+  boolean isAlive();
+
+  void join(long wait) throws InterruptedException;
+
+  void setFailedUpdater(ClientUpdater failedUpdater);
+
+  boolean isProcessing();
+
+  boolean isPrimary();
+}",14

@@ -1,0 +1,197 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+15108,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:apache/attic-polygene-java.git,https://github.com/apache/attic-polygene-java/blob/031beef870302a0bd01bd5895ce849e00f2d5d5b/core/runtime/src/main/java/org/apache/polygene/runtime/value/ReferenceProperty.java/#L28-L54,ReferenceProperty,"public class ReferenceProperty
+    implements Property<EntityReference>
+{
+    EntityReference reference;
+
+    public ReferenceProperty()
+    {
+    }
+
+    public ReferenceProperty( EntityReference reference )
+    {
+        this.reference = reference;
+    }
+
+    @Override
+    public EntityReference get()
+    {
+        return reference;
+    }
+
+    @Override
+    public void set( EntityReference newValue )
+        throws IllegalArgumentException, IllegalStateException
+    {
+        reference = newValue;
+    }
+}",27
+3859,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:alibaba/jstorm.git,https://github.com/alibaba/jstorm/blob/5d6cde22dbca7df3d6e6830bf94f98a6639ab559/example/sequence-split-merge/src/main/java/com/alipay/dw/jstorm/transcation/TransactionalGlobalCount.java/#L93-L96,Value,"    public static class Value {
+        int        count = 0;
+        BigInteger txid;
+    }",4
+10874,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:spring-projects/spring-data-dev-tools.git,https://github.com/spring-projects/spring-data-dev-tools/blob/a25ff3ae28026f132871f7172c6ba5c3b64e1671/release-tools/src/main/java/org/springframework/data/release/model/Release.java/#L25-L33,Release,"@Value
+public class Release {
+
+	private final String id;
+	private final ProjectKey projectKey;
+	private final String name;
+	private final String description;
+	private final LocalDate date;
+}",9
+1158,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-core/src/main/java/com/oracle/bmc/core/responses/ListBootVolumeAttachmentsResponse.java/#L33-L45,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(ListBootVolumeAttachmentsResponse o) {
+            opcNextPage(o.getOpcNextPage());
+            opcRequestId(o.getOpcRequestId());
+            items(o.getItems());
+
+            return this;
+        }
+    }",13
+10668,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:spring-projects/spring-data-examples.git,https://github.com/spring-projects/spring-data-examples/blob/ccae97890f85a3eaf8f4e05a1a07696e2b1e78a4/jpa/deferred/src/main/java/example/model/Customer388.java/#L8-L27,Customer388,"@Entity
+public class Customer388 {
+
+	@Id @GeneratedValue(strategy = GenerationType.AUTO) private long id;
+	private String firstName;
+	private String lastName;
+
+	protected Customer388() {}
+
+	public Customer388(String firstName, String lastName) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+	}
+
+	@Override
+	public String toString() {
+		return String.format(""Customer388[id=%d, firstName='%s', lastName='%s']"", id, firstName, lastName);
+	}
+
+}",20
+12952,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:apache/tomee.git,https://github.com/apache/tomee/blob/d21933b313aff812fe5188b57bf572a9ad649148/examples/mp-rest-client/src/main/java/org/superbiz/rest/Book.java/#L22-L50,Book,"@XmlRootElement
+public class Book {
+
+    private int id;
+    private String name;
+
+    public Book() {}
+
+    public Book(int bookId, String name) {
+        this.id = bookId;
+        this.name = name;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+}",29
+3227,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/testing/nexmark/src/main/java/org/apache/beam/sdk/nexmark/queries/NexmarkQueryTransform.java/#L34-L62,NexmarkQueryTransform,"public abstract class NexmarkQueryTransform<T extends KnownSize>
+    extends PTransform<PCollection<Event>, PCollection<T>> {
+
+  private transient PCollection<KV<Long, String>> sideInput = null;
+
+  protected NexmarkQueryTransform(String name) {
+    super(name);
+  }
+
+  /** Whether this query expects a side input to be populated. Defaults to {@code false}. */
+  public boolean needsSideInput() {
+    return false;
+  }
+
+  /**
+   * Set the side input for the query.
+   *
+   * <p>Note that due to the nature of side inputs, this instance of the query is now fixed and can
+   * only be safely applied in the pipeline where the side input was created.
+   */
+  public void setSideInput(PCollection<KV<Long, String>> sideInput) {
+    this.sideInput = sideInput;
+  }
+
+  /** Get the side input, if any. */
+  public @Nullable PCollection<KV<Long, String>> getSideInput() {
+    return sideInput;
+  }
+}",29
+3195,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:apache/tinkerpop.git,https://github.com/apache/tinkerpop/blob/7d9df0f0acf08f9e675ca7b337fc5e0243c09b53/gremlin-core/src/main/java/org/apache/tinkerpop/gremlin/process/traversal/strategy/decoration/SackStrategy.java/#L58-L85,Builder,"    public final static class Builder<A> {
+
+        private Supplier<A> initialValue;
+        private UnaryOperator<A> splitOperator = null;
+        private BinaryOperator<A> mergeOperator = null;
+
+        private Builder() {
+        }
+
+        public Builder initialValue(final Supplier<A> initialValue) {
+            this.initialValue = initialValue;
+            return this;
+        }
+
+        public Builder splitOperator(final UnaryOperator<A> splitOperator) {
+            this.splitOperator = splitOperator;
+            return this;
+        }
+
+        public Builder mergeOperator(final BinaryOperator<A> mergeOperator) {
+            this.mergeOperator = mergeOperator;
+            return this;
+        }
+
+        public SackStrategy create() {
+            return new SackStrategy(this.initialValue, this.splitOperator, this.mergeOperator);
+        }
+    }",28
+4035,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:apache/jena.git,https://github.com/apache/jena/blob/1cca775bbf0bb0fd3ee8ac55e31f0f30cdde3b77/jena-arq/src/main/java/org/apache/jena/sparql/util/IsoMatcher.java/#L113-L122,Cause,"    static class Cause {
+        final Tuple<Node> tuple ;
+        final Mapping     mapping ;
+
+        public Cause(Tuple<Node> tuple, Mapping mapping) {
+            super() ;
+            this.tuple = tuple ;
+            this.mapping = mapping ;
+        }
+    }",10
+15019,Phi-4,2026-07-10 18:38:54,data class,Java,git@github.com:Microsoft/team-explorer-everywhere.git,https://github.com/Microsoft/team-explorer-everywhere/blob/89ab2a4847aec8ec2afdf36c3f6287dd03bd558d/source/com.microsoft.tfs.client.common/src/com/microsoft/tfs/client/common/git/json/TfsGitTreeEntriesJson.java/#L12-L38,TfsGitTreeEntriesJson,"public class TfsGitTreeEntriesJson {
+    private final String objectId;
+    private final List<TfsGitTreeEntryJson> treeEntries;
+    private final int size;
+
+    @JsonCreator
+    public TfsGitTreeEntriesJson(
+        @JsonProperty(""objectId"") final String objectId,
+        @JsonProperty(""treeEntries"") final List<TfsGitTreeEntryJson> treeEntries,
+        @JsonProperty(""size"") final int size) throws JsonProcessingException {
+        this.objectId = objectId;
+        this.treeEntries = treeEntries;
+        this.size = size;
+    }
+
+    public String getObjectId() {
+        return objectId;
+    }
+
+    public List<TfsGitTreeEntryJson> getTreeEntries() {
+        return treeEntries;
+    }
+
+    public int getSize() {
+        return size;
+    }
+}",27

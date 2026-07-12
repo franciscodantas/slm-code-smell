@@ -1,0 +1,116 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Test Code,Line Count,
+1,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,channelRegistered,"    @Override
+    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+
+        if (isClosed()) {
+            logger.debug(""{} Dropping register for a closed channel"", logPrefix());
+        }
+
+        channel = ctx.channel();
+
+        if (debugEnabled) {
+            logPrefix = null;
+            logger.debug(""{} channelRegistered()"", logPrefix());
+        }
+
+        logPrefix = null;
+        pristine = true;
+        fallbackCommand = null;
+
+        setState(LifecycleState.REGISTERED);
+
+        readBuffer = ctx.alloc().buffer(8192 * 8);
+        rsm = new RedisStateMachine();
+        ctx.fireChannelRegistered();
+    }",24.0,
+2,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/protocol/CommandHandler.java,potentiallyWrapLatencyCommand,"    private RedisCommand<?, ?, ?> potentiallyWrapLatencyCommand(RedisCommand<?, ?, ?> command) {
+
+        if (!latencyMetricsEnabled) {
+            return command;
+        }
+
+        if (command instanceof WithLatency) {
+
+            WithLatency withLatency = (WithLatency) command;
+
+            withLatency.firstResponse(-1);
+            withLatency.sent(nanoTime());
+
+            return command;
+        }
+
+        LatencyMeteredCommand<?, ?, ?> latencyMeteredCommand = new LatencyMeteredCommand<>(command);
+        latencyMeteredCommand.firstResponse(-1);
+        latencyMeteredCommand.sent(nanoTime());
+
+        return latencyMeteredCommand;
+    }",22.0,
+3,phi4,2025-10-01,Magic Number,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/RedisClusterClient.java,getConnectionAttempts,"    private int getConnectionAttempts() {
+        return Math.max(1, partitions.size());
+    }",3.0,
+4,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,writeWholeLogTo,"    public void writeWholeLogTo(@NonNull OutputStream out) throws IOException, InterruptedException {
+        long pos = 0;
+        AnnotatedLargeText logText;
+        logText = getLogText();
+        pos = logText.writeLogTo(pos, out);
+
+        while (!logText.isComplete()) {
+            // Instead of us hitting the log file as many times as possible, instead we get the information once every
+            // second to avoid CPU usage getting very high.
+            Thread.sleep(1000);
+            logText = getLogText();
+            pos = logText.writeLogTo(pos, out);
+        }
+    }",14.0,
+5,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,getStartTimeInMillis,"    public final long getStartTimeInMillis() {
+        if (startTime == 0)   return timestamp;   // fallback: approximate by the queuing time
+        return startTime;
+    }",4.0,
+6,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Computer.java,waitUntilOnline,"    public void waitUntilOnline() throws InterruptedException {
+        synchronized (statusChangeLock) {
+            while (!isOnline())
+                statusChangeLock.wait(1000);
+        }
+    }",6.0,
+7,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-webmvc/src/main/java/org/springframework/boot/webmvc/autoconfigure/WebMvcProperties.java,getServletPrefix,"                public String getServletPrefix() {
+                        String result = this.path;
+                        int index = result.indexOf('*');
+                        if (index != -1) {
+                                result = result.substring(0, index);
+                        }
+                        if (result.endsWith(""/"")) {
+                                result = result.substring(0, result.length() - 1);
+                        }
+                        return result;
+                }",11.0,No
+9,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator/src/main/java/org/springframework/boot/actuate/context/ShutdownEndpoint.java,performShutdown,"        private void performShutdown() {
+                try {
+                        Thread.sleep(500L);
+                }
+                catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                }
+                Assert.state(this.context != null, ""'context' must not be null"");
+                this.context.close();
+        }",10.0,
+10,phi4,2025-10-01,Magic Number,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/module/spring-boot-actuator-autoconfigure/src/main/java/org/springframework/boot/actuate/autoconfigure/endpoint/web/WebEndpointProperties.java,cleanBasePath,"        private String cleanBasePath(String basePath) {
+                if (StringUtils.hasText(basePath) && basePath.endsWith(""/"")) {
+                        return basePath.substring(0, basePath.length() - 1);
+                }
+                return basePath;
+        }",6.0,
+11,phi4,2025-10-01,Magic Number,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,invoke,"        @Override
+        public Void invoke(File f, VirtualChannel channel) throws IOException {
+            try (OutputStream os = p.getOut();
+                 OutputStream out = new GZIPOutputStream(os, 8192);
+                 RandomAccessFile raf = new RandomAccessFile(f, ""r"")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = raf.read(buf)) >= 0) {
+                    out.write(buf, 0, len);
+                }
+                return null;
+            }
+        }
+    }",,No

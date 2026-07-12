@@ -1,0 +1,610 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+11985,phi4,2026-07-10,Long Method,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-server/src/main/java/org/apache/hadoop/hive/metastore/HiveMetaStore.java/#L2854-L2895,alterTableStatsForTruncate,"    private void alterTableStatsForTruncate(RawStore ms, String catName, String dbName,
+        String tableName, Table table, List<String> partNames,
+        String validWriteIds, long writeId) throws Exception {
+      if (partNames == null) {
+        if (0 != table.getPartitionKeysSize()) {
+          for (Partition partition : ms.getPartitions(catName, dbName, tableName, Integer.MAX_VALUE)) {
+            alterPartitionForTruncate(ms, catName, dbName, tableName, table, partition,
+                validWriteIds, writeId);
+          }
+        } else {
+          EnvironmentContext environmentContext = new EnvironmentContext();
+          updateStatsForTruncate(table.getParameters(), environmentContext);
+
+          if (!transactionalListeners.isEmpty()) {
+            MetaStoreListenerNotifier.notifyEvent(transactionalListeners,
+                    EventType.ALTER_TABLE,
+                    new AlterTableEvent(table, table, true, true,
+                            writeId, this));
+          }
+
+          if (!listeners.isEmpty()) {
+            MetaStoreListenerNotifier.notifyEvent(listeners,
+                    EventType.ALTER_TABLE,
+                    new AlterTableEvent(table, table, true, true,
+                            writeId, this));
+          }
+
+          // TODO: this should actually pass thru and set writeId for txn stats.
+          if (writeId > 0) {
+            table.setWriteId(writeId);
+          }
+          alterHandler.alterTable(ms, wh, catName, dbName, tableName, table,
+              environmentContext, this, validWriteIds);
+        }
+      } else {
+        for (Partition partition : ms.getPartitionsByNames(catName, dbName, tableName, partNames)) {
+          alterPartitionForTruncate(ms, catName, dbName, tableName, table, partition,
+              validWriteIds, writeId);
+        }
+      }
+      return;
+    }",42,"YES
+
+The method `alterTableStatsForTruncate` is a good candidate for exhibiting the Long Method code smell because:
+
+1. **Length**: The method has multiple responsibilities, including checking conditions, iterating over partitions, updating statistics, notifying listeners, handling write IDs, and altering table handlers.
+
+2. **Complexity**: It contains nested conditional logic (`if-else`) and loops, making it difficult to follow the flow of execution at a glance.
+
+3. **Responsibilities**: The method handles various tasks such as partition alteration, listener notification, and environment context setup, which could be extracted into smaller methods for clarity.
+
+4. **Readability**: Due to its length and complexity, understanding what this method does requires careful reading, reducing readability and maintainability.
+
+Refactoring by extracting these responsibilities into well-named helper methods would simplify the logic and improve code organization.","YES
+
+The method `alterTableStatsForTruncate` is a good candidate for exhibiting the Long Method code smell because:
+
+1. **Length**: The method has multiple responsibilities, including checking conditions, iterating over partitions, updating statistics, notifying listeners, handling write IDs, and altering table handlers.
+
+2. **Complexity**: It contains nested conditional logic (`if-else`) and loops, making it difficult to follow the flow of execution at a glance.
+
+3. **Responsibilities**: The method handles various tasks such as partition alteration, listener notification, and environment context setup, which could be extracted into smaller methods for clarity.
+
+4. **Readability**: Due to its length and complexity, understanding what this method does requires careful reading, reducing readability and maintainability.
+
+Refactoring by extracting these responsibilities into well-named helper methods would simplify the logic and improve code organization.","YES
+
+The previous analysis correctly identifies that the `alterTableStatsForTruncate` method exhibits characteristics of the Long Method code smell. Here are the reasons why:
+
+1. **Length**: The method is indeed lengthy as it encompasses multiple responsibilities such as checking conditions for partitions, updating statistics, notifying listeners, handling write IDs, and altering table handlers.
+
+2. **Complexity**: The presence of nested conditional logic (`if-else`) and loops contributes to its complexity. This makes the flow of execution harder to follow at a glance, which is a hallmark of the Long Method code smell.
+
+3. **Multiple Responsibilities**: The method performs various tasks that can be logically grouped into distinct operations. These include handling partition alterations, notifying listeners, setting up environment context, and altering table handlers. Each of these could be extracted into separate methods to clarify their individual purposes.
+
+4. **Readability**: Due to its length and complexity, the method's readability is compromised. This affects maintainability as understanding what the method does requires careful reading and comprehension.
+
+Refactoring this method by extracting these distinct responsibilities into well-named helper methods would indeed simplify the logic, enhance code organization, and improve both readability and maintainability. Thus, the previous detection of the Long Method code smell in this context is justified.",YES,YES
+3920,phi4,2026-07-10,Long Method,Java,git@github.com:eclipse/orion.server.git,https://github.com/eclipse/orion.server/blob/24624b85e0d543e8f3cea2bc30f3f589b37de4f0/bundles/org.eclipse.orion.server.logs/src/org/eclipse/orion/server/logs/servlets/FileAppenderHandler.java/#L43-L70,downloadLog,"	protected boolean downloadLog(HttpServletRequest request,
+			HttpServletResponse response, ILogService logService,
+			String appenderName) throws ServletException {
+
+		FileAppender<ILoggingEvent> appender = logService
+				.getFileAppender(appenderName);
+		if (appender == null) {
+			String msg = NLS.bind(""Appender not found: {0}"", appenderName);
+			final ServerStatus error = new ServerStatus(IStatus.ERROR,
+					HttpServletResponse.SC_NOT_FOUND, msg, null);
+			return statusHandler.handleRequest(request, response, error);
+		}
+
+		File logFile = new File(appender.getFile());
+		try {
+			LogUtils.provideLogFile(logFile, response);
+		} catch (Exception ex) {
+			String msg = NLS.bind(""An error occured when looking for log {0}."",
+					logFile.getName());
+			final ServerStatus error = new ServerStatus(IStatus.ERROR,
+					HttpServletResponse.SC_INTERNAL_SERVER_ERROR, msg, ex);
+
+			LogHelper.log(error);
+			return statusHandler.handleRequest(request, response, error);
+		}
+
+		return true;
+	}",28,"YES
+
+The provided method `downloadLog` is an example of a Long Method because it performs multiple distinct tasks within a single method. The responsibilities include:
+
+1. Fetching the appender using the log service.
+2. Handling the case where the appender is null by creating and returning an error status.
+3. Attempting to provide the log file via `LogUtils.provideLogFile`, with exception handling that logs errors and returns an appropriate response.
+4. Returning a success status if no exceptions occur.
+
+These responsibilities can be extracted into smaller, well-named methods to improve readability, maintainability, and testability. For instance:
+
+- A method for fetching the appender and handling the case where it is null.
+- Another method for providing the log file and managing any potential exceptions.
+- A separate method or logic block for constructing and returning error statuses.
+
+By refactoring in this way, each method will have a single responsibility, making the code easier to understand and modify.","YES
+
+The provided method `downloadLog` is an example of a Long Method because it performs multiple distinct tasks within a single method. The responsibilities include:
+
+1. Fetching the appender using the log service.
+2. Handling the case where the appender is null by creating and returning an error status.
+3. Attempting to provide the log file via `LogUtils.provideLogFile`, with exception handling that logs errors and returns an appropriate response.
+4. Returning a success status if no exceptions occur.
+
+These responsibilities can be extracted into smaller, well-named methods to improve readability, maintainability, and testability. For instance:
+
+- A method for fetching the appender and handling the case where it is null.
+- Another method for providing the log file and managing any potential exceptions.
+- A separate method or logic block for constructing and returning error statuses.
+
+By refactoring in this way, each method will have a single responsibility, making the code easier to understand and modify.","YES
+
+The evaluation of the `downloadLog` method as an example of a Long Method code smell is correct. The method indeed performs multiple distinct tasks that can be extracted into smaller methods for better readability and maintainability. Here's a breakdown of how it could be refactored:
+
+1. **Fetching the Appender:**
+   - Extract logic to fetch the appender and handle the case where it is null into its own method, e.g., `fetchAppenderOrReturnError`.
+
+2. **Providing the Log File:**
+   - Extract the logic for providing the log file and handling exceptions into another method, e.g., `provideLogFileOrHandleException`.
+
+3. **Handling Errors:**
+   - Consider creating a utility or helper method to construct error responses consistently, e.g., `createErrorResponse`.
+
+By refactoring in this way, each method will have a single responsibility, making the code easier to understand and maintain. This aligns with best practices for reducing complexity and improving testability.",YES,YES
+12558,phi4,2026-07-10,Long Method,Java,git@github.com:apache/fluo.git,https://github.com/apache/fluo/blob/8e06204d4167651e2d3b5219b8c1397644e6ba6e/modules/core/src/main/java/org/apache/fluo/core/oracle/OracleServer.java/#L448-L467,childEvent,"  @Override
+  public void childEvent(CuratorFramework curatorFramework, PathChildrenCacheEvent event)
+      throws Exception {
+
+    try {
+      if (isConnected() && (event.getType().equals(PathChildrenCacheEvent.Type.CHILD_ADDED)
+          || event.getType().equals(PathChildrenCacheEvent.Type.CHILD_REMOVED)
+          || event.getType().equals(PathChildrenCacheEvent.Type.CHILD_UPDATED))) {
+        synchronized (this) {
+          Participant participant = leaderLatch.getLeader();
+          if (isLeader(participant) && !leaderLatch.hasLeadership()) {
+            // in case current instance becomes leader, we want to know who came before it.
+            currentLeader = participant;
+          }
+        }
+      }
+    } catch (InterruptedException e) {
+      log.warn(""Oracle leadership watcher has been interrupted unexpectedly"");
+    }
+  }",20,"YES
+
+The provided method `childEvent` exhibits the ""Long Method"" code smell. Here's why:
+
+1. **Complex Conditional Logic**: The method contains a nested conditional statement that checks multiple conditions: if the system is connected and if the event type matches any of three specific types (`CHILD_ADDED`, `CHILD_REMOVED`, or `CHILD_UPDATED`). This complexity can be broken down into smaller, more manageable parts.
+
+2. **Synchronized Block**: Within the conditional logic, there's a synchronized block that involves checking leadership status and updating the current leader. This block could be extracted into its own method to improve readability and maintainability.
+
+3. **Exception Handling**: The method includes exception handling for `InterruptedException`, which is straightforward but still part of the overall complexity.
+
+4. **Multiple Responsibilities**: The method handles event detection, synchronization, and leadership logic all in one place. These responsibilities can be separated into distinct methods.
+
+Refactoring this method would involve extracting parts of its functionality into smaller methods with descriptive names, such as `isRelevantEvent`, `handleLeadershipChange`, and handling exceptions separately if needed. This approach simplifies the logic and improves readability.","YES
+
+The provided method `childEvent` exhibits the ""Long Method"" code smell. Here's why:
+
+1. **Complex Conditional Logic**: The method contains a nested conditional statement that checks multiple conditions: if the system is connected and if the event type matches any of three specific types (`CHILD_ADDED`, `CHILD_REMOVED`, or `CHILD_UPDATED`). This complexity can be broken down into smaller, more manageable parts.
+
+2. **Synchronized Block**: Within the conditional logic, there's a synchronized block that involves checking leadership status and updating the current leader. This block could be extracted into its own method to improve readability and maintainability.
+
+3. **Exception Handling**: The method includes exception handling for `InterruptedException`, which is straightforward but still part of the overall complexity.
+
+4. **Multiple Responsibilities**: The method handles event detection, synchronization, and leadership logic all in one place. These responsibilities can be separated into distinct methods.
+
+Refactoring this method would involve extracting parts of its functionality into smaller methods with descriptive names, such as `isRelevantEvent`, `handleLeadershipChange`, and handling exceptions separately if needed. This approach simplifies the logic and improves readability.","YES
+
+The previous analysis correctly identifies that the `childEvent` method exhibits characteristics of the ""Long Method"" code smell. Here’s a detailed breakdown supporting this conclusion:
+
+1. **Complex Conditional Logic**: The method begins by checking if the system is connected and then evaluates whether the event type matches one of three specific conditions (`CHILD_ADDED`, `CHILD_REMOVED`, or `CHILD_UPDATED`). This logic can be refactored into a separate method, such as `isRelevantEvent(event)`, to enhance clarity.
+
+2. **Synchronized Block**: The use of a synchronized block within the conditional statement adds complexity and potential for concurrency issues. Extracting this block into its own method, like `handleLeadershipChange()`, would improve readability and maintainability by isolating synchronization logic.
+
+3. **Multiple Responsibilities**: The method currently handles multiple responsibilities: checking event relevance, managing leadership status, and handling exceptions. These can be separated into distinct methods to adhere to the Single Responsibility Principle, making each part of the code easier to understand and modify independently.
+
+4. **Exception Handling**: While the exception handling for `InterruptedException` is straightforward, it still contributes to the overall complexity of the method. If necessary, this could be further refined or documented separately.
+
+By refactoring the method into smaller, well-named methods such as `isRelevantEvent`, `handleLeadershipChange`, and possibly a dedicated method for logging exceptions, the code becomes more modular, easier to read, and simpler to maintain. This aligns with best practices for addressing the ""Long Method"" code smell.",YES,YES
+9286,phi4,2026-07-10,Long Method,Java,git@github.com:vmware/hillview.git,https://github.com/vmware/hillview/blob/b5086fe08f9b5e5e3e6a280b5bbd6955f7e897e2/platform/src/main/java/org/hillview/storage/GenericLogs.java/#L88-L112,LogFileLoader,"        LogFileLoader(final String path, @Nullable Instant start, @Nullable Instant end) {
+            super(path);
+            this.grokCompiler = GrokCompiler.newInstance();
+            this.grokCompiler.registerDefaultPatterns();
+            this.grokCompiler.registerPatternFromClasspath(""/patterns/log-patterns"");
+            this.grok = grokCompiler.compile(logFormat, true);
+            this.start = start;
+            this.end = end;
+            this.parsingErrors = new StringListColumn(
+                new ColumnDescription(parseErrorColumn, ContentsKind.String));
+            this.lineNumber = new IntListColumn(
+                    new ColumnDescription(lineNumberColumn, ContentsKind.Integer));
+            String originalPattern = this.grok.getOriginalGrokPattern();
+            String timestampPattern = GrokExtra.extractGroupPattern(
+                    this.grokCompiler.getPatternDefinitions(),
+                    originalPattern, GenericLogs.timestampColumnName);
+            if (timestampPattern == null) {
+                HillviewLogger.instance.warn(""Pattern does not contain column named 'Timestamp'"",
+                        ""{0}"", originalPattern);
+                this.dateTime = null;
+            } else {
+                this.dateTime = this.grokCompiler.compile(
+                        ""%{"" + timestampPattern + "":"" + GenericLogs.timestampColumnName + ""}"", true);
+            }
+        }",25,"YES
+
+The `LogFileLoader` constructor exhibits the Long Method code smell because it performs multiple distinct responsibilities within a single method. Specifically:
+
+1. **Initialization of Dependencies:** It initializes and configures the `grokCompiler` by registering default patterns and additional patterns from the classpath.
+
+2. **Compilation of Grok Patterns:** The method compiles log formats into grok patterns, which involves complex logic related to pattern extraction and compilation.
+
+3. **Handling Timestamp Extraction:** It extracts a timestamp pattern from the compiled grok pattern, checks for its existence, and conditionally compiles it into another pattern if available.
+
+4. **Error Handling and Logging:** The method includes error handling with logging when the expected timestamp column is missing.
+
+5. **Column Initialization:** It initializes columns for parsing errors and line numbers.
+
+Each of these tasks could be extracted into separate methods to improve readability, maintainability, and testability. For example:
+
+- Extracting pattern registration logic.
+- Compiling grok patterns into a dedicated method.
+- Handling timestamp extraction in its own method.
+- Initializing columns separately.
+
+By refactoring these responsibilities into smaller, well-named methods, the constructor would become more concise and easier to understand.","YES
+
+The `LogFileLoader` constructor exhibits the Long Method code smell because it performs multiple distinct responsibilities within a single method. Specifically:
+
+1. **Initialization of Dependencies:** It initializes and configures the `grokCompiler` by registering default patterns and additional patterns from the classpath.
+
+2. **Compilation of Grok Patterns:** The method compiles log formats into grok patterns, which involves complex logic related to pattern extraction and compilation.
+
+3. **Handling Timestamp Extraction:** It extracts a timestamp pattern from the compiled grok pattern, checks for its existence, and conditionally compiles it into another pattern if available.
+
+4. **Error Handling and Logging:** The method includes error handling with logging when the expected timestamp column is missing.
+
+5. **Column Initialization:** It initializes columns for parsing errors and line numbers.
+
+Each of these tasks could be extracted into separate methods to improve readability, maintainability, and testability. For example:
+
+- Extracting pattern registration logic.
+- Compiling grok patterns into a dedicated method.
+- Handling timestamp extraction in its own method.
+- Initializing columns separately.
+
+By refactoring these responsibilities into smaller, well-named methods, the constructor would become more concise and easier to understand.","YES
+
+The previous analysis correctly identifies the Long Method code smell in the `LogFileLoader` constructor. The method indeed performs multiple distinct responsibilities, which can make it difficult to understand, maintain, and modify. Here’s a breakdown of why this detection is justified:
+
+1. **Initialization of Dependencies:** The constructor initializes and configures the `grokCompiler`, including registering default patterns and additional patterns from the classpath. This logic could be extracted into its own method.
+
+2. **Compilation of Grok Patterns:** The method compiles log formats into grok patterns, which involves several steps that can be separated out for clarity.
+
+3. **Handling Timestamp Extraction:** Extracting a timestamp pattern and conditionally compiling it is a distinct task that could be encapsulated in its own method.
+
+4. **Error Handling and Logging:** The logic related to checking the presence of a timestamp column and logging warnings is another discrete responsibility.
+
+5. **Column Initialization:** Initializing columns for parsing errors and line numbers can also be extracted into separate methods.
+
+By refactoring these responsibilities into smaller, well-named methods, the constructor would become more concise and easier to understand, improving both readability and maintainability. The previous agent's suggestion to extract these tasks aligns with standard refactoring practices for addressing the Long Method code smell.",YES,YES
+11373,phi4,2026-07-10,Long Method,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-app/src/main/java/org/apache/asterix/hyracks/bootstrap/ApplicationConfigurator.java/#L45-L65,registerConfigOptions,"    static void registerConfigOptions(IConfigManager configManager) {
+        AsterixProperties.registerConfigOptions(configManager);
+        ControllerConfig.Option.DEFAULT_DIR
+                .setDefaultValue(FileUtil.joinPath(System.getProperty(ConfigurationUtil.JAVA_IO_TMPDIR), ""asterixdb""));
+        NCConfig.Option.APP_CLASS.setDefaultValue(NCApplication.class.getName());
+        CCConfig.Option.APP_CLASS.setDefaultValue(CCApplication.class.getName());
+        try {
+            InputStream propertyStream =
+                    ApplicationConfigurator.class.getClassLoader().getResourceAsStream(""git.properties"");
+            if (propertyStream != null) {
+                Properties gitProperties = new Properties();
+                gitProperties.load(propertyStream);
+                StringWriter sw = new StringWriter();
+                gitProperties.store(sw, null);
+                configManager.setVersionString(sw.toString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+
+    }",21,"YES
+
+The provided method `registerConfigOptions` exhibits the ""Long Method"" code smell because it performs multiple distinct tasks within a single method. It registers configuration options for different components (AsterixProperties, ControllerConfig, NCConfig, CCConfig), sets default values, and attempts to load properties from a resource file to configure version strings. These tasks can be extracted into smaller, well-named methods to improve readability, maintainability, and modifiability. For example:
+
+1. A method for registering Asterix configuration options.
+2. Methods for setting default directory and application class options.
+3. A separate method for loading git properties and setting the version string.
+
+By breaking down these tasks into smaller methods, each with a clear responsibility, the code becomes easier to understand and maintain.","YES
+
+The provided method `registerConfigOptions` exhibits the ""Long Method"" code smell because it performs multiple distinct tasks within a single method. It registers configuration options for different components (AsterixProperties, ControllerConfig, NCConfig, CCConfig), sets default values, and attempts to load properties from a resource file to configure version strings. These tasks can be extracted into smaller, well-named methods to improve readability, maintainability, and modifiability. For example:
+
+1. A method for registering Asterix configuration options.
+2. Methods for setting default directory and application class options.
+3. A separate method for loading git properties and setting the version string.
+
+By breaking down these tasks into smaller methods, each with a clear responsibility, the code becomes easier to understand and maintain.","YES
+
+The assessment of the `registerConfigOptions` method as exhibiting a ""Long Method"" code smell is accurate. The method performs multiple distinct tasks that can be logically separated into smaller methods. Here’s how the refactoring could improve clarity and maintainability:
+
+1. **Register Asterix Configuration Options**: This task involves calling `AsterixProperties.registerConfigOptions(configManager)`. It can be extracted into a separate method, e.g., `registerAsterixConfigOptions`.
+
+2. **Set Default Directory Option**: Setting the default directory for `ControllerConfig.Option.DEFAULT_DIR` is another distinct operation that could be moved to its own method, such as `setDefaultDirectoryOption`.
+
+3. **Set Application Class Options**: Similarly, setting default values for `NCConfig.Option.APP_CLASS` and `CCConfig.Option.APP_CLASS` can be extracted into a method like `setApplicationClassOptions`.
+
+4. **Load Git Properties and Set Version String**: The logic to load properties from a resource file and set the version string involves error handling with an exception. This could be encapsulated in a method such as `loadAndSetGitProperties`.
+
+By refactoring these tasks into separate methods, each with a focused responsibility, the code becomes more modular and easier to read. Each method can be understood independently, making it simpler to maintain and extend in the future.",YES,YES
+11179,phi4,2026-07-10,Long Method,Java,git@github.com:apache/camel.git,https://github.com/apache/camel/blob/8a85a70643c4d6eec2d3abddeea44ecb06c2f486/tooling/maven/camel-maven-plugin/src/main/java/org/apache/camel/maven/RunMojo.java/#L734-L761,addRelevantPluginDependenciesToClasspath,"    private void addRelevantPluginDependenciesToClasspath(Set<URL> path) throws MojoExecutionException {
+        if (hasCommandlineArgs()) {
+            arguments = parseCommandlineArgs();
+        }
+
+        try {
+            Iterator<Artifact> iter = this.determineRelevantPluginDependencies().iterator();
+            while (iter.hasNext()) {
+                Artifact classPathElement = iter.next();
+
+                // we must skip org.osgi.core, otherwise we get a
+                // java.lang.NoClassDefFoundError: org.osgi.vendor.framework property not set
+                if (classPathElement.getArtifactId().equals(""org.osgi.core"")) {
+                    if (getLog().isDebugEnabled()) {
+                        getLog().debug(""Skipping org.osgi.core -> "" + classPathElement.getGroupId() + ""/"" + classPathElement.getArtifactId() + ""/"" + classPathElement.getVersion());
+                    }
+                    continue;
+                }
+
+                getLog().debug(""Adding plugin dependency artifact: "" + classPathElement.getArtifactId()
+                                   + "" to classpath"");
+                path.add(classPathElement.getFile().toURI().toURL());
+            }
+        } catch (MalformedURLException e) {
+            throw new MojoExecutionException(""Error during setting up classpath"", e);
+        }
+
+    }",28,"YES
+
+The provided method `addRelevantPluginDependenciesToClasspath` exhibits the Long Method code smell for several reasons:
+
+1. **Multiple Responsibilities**: The method handles parsing command-line arguments, determining relevant plugin dependencies, iterating over these dependencies, handling specific exceptions, logging debug information, and updating a classpath set. This indicates that it is performing multiple tasks which could be split into smaller methods.
+
+2. **Length and Complexity**: The method contains several lines of code (approximately 25 lines) with nested logic, including an `if` statement within a loop, exception handling, and logging. These elements contribute to its complexity and length, making it harder to read and maintain.
+
+3. **Single Responsibility Principle Violation**: Ideally, each method should have one responsibility. This method can be refactored by extracting parts of the logic into separate methods, such as:
+   - A method for handling command-line arguments.
+   - A method for filtering plugin dependencies.
+   - A method for adding artifacts to the classpath.
+
+By breaking down this method into smaller, well-named methods, each with a single responsibility, it would become easier to understand and maintain.","YES
+
+The provided method `addRelevantPluginDependenciesToClasspath` exhibits the Long Method code smell for several reasons:
+
+1. **Multiple Responsibilities**: The method handles parsing command-line arguments, determining relevant plugin dependencies, iterating over these dependencies, handling specific exceptions, logging debug information, and updating a classpath set. This indicates that it is performing multiple tasks which could be split into smaller methods.
+
+2. **Length and Complexity**: The method contains several lines of code (approximately 25 lines) with nested logic, including an `if` statement within a loop, exception handling, and logging. These elements contribute to its complexity and length, making it harder to read and maintain.
+
+3. **Single Responsibility Principle Violation**: Ideally, each method should have one responsibility. This method can be refactored by extracting parts of the logic into separate methods, such as:
+   - A method for handling command-line arguments.
+   - A method for filtering plugin dependencies.
+   - A method for adding artifacts to the classpath.
+
+By breaking down this method into smaller, well-named methods, each with a single responsibility, it would become easier to understand and maintain.","YES
+
+The previous analysis correctly identified that the method `addRelevantPluginDependenciesToClasspath` exhibits characteristics of the Long Method code smell. Here are key points supporting this assessment:
+
+1. **Multiple Responsibilities**: The method is responsible for several distinct tasks:
+   - Parsing command-line arguments if they exist.
+   - Determining relevant plugin dependencies.
+   - Iterating over these dependencies to perform actions like filtering and logging.
+   - Handling exceptions related to URL conversion.
+   - Updating a classpath set with URLs.
+
+2. **Length and Complexity**: The method spans approximately 25 lines, containing nested logic within loops and conditionals. This makes the code more complex than necessary for each task it performs.
+
+3. **Single Responsibility Principle Violation**: Each of these tasks could be encapsulated in separate methods to adhere better to the Single Responsibility Principle. For example:
+   - A method dedicated to parsing command-line arguments.
+   - A method focused on filtering out specific artifacts, like `org.osgi.core`.
+   - A method responsible for adding valid artifact URLs to the classpath.
+
+By refactoring this method into smaller, more focused methods with descriptive names, the code would become easier to read, understand, and maintain. This approach also enhances testability since each smaller method can be tested independently.
+
+Overall, the previous detection is justified, and the suggested refactoring aligns well with best practices for improving code quality by addressing the Long Method code smell.",YES,YES
+7555,phi4,2026-07-10,Long Method,Java,git@github.com:apache/james-project.git,https://github.com/apache/james-project/blob/fa24a096a5853459c3769a34ccc68feb91626bfa/mailbox/store/src/main/java/org/apache/james/mailbox/store/search/MessageSearches.java/#L624-L641,createFormat,"    private SimpleDateFormat createFormat(DateResolution dateResolution) {
+        switch (dateResolution) {
+        case Year:
+            return new SimpleDateFormat(""yyyy"");
+        case Month:
+            return new SimpleDateFormat(""yyyyMM"");
+        case Day:
+            return new SimpleDateFormat(""yyyyMMdd"");
+        case Hour:
+            return new SimpleDateFormat(""yyyyMMddhh"");
+        case Minute:
+            return new SimpleDateFormat(""yyyyMMddhhmm"");
+        case Second:
+            return new SimpleDateFormat(""yyyyMMddhhmmss"");
+        default:
+            return new SimpleDateFormat(""yyyyMMddhhmmssSSS"");
+        }
+    }",18,"NO
+
+The provided method `createFormat` is concise and focused on a single responsibility: creating a `SimpleDateFormat` object based on the given `DateResolution`. It uses a switch statement to handle different cases, which is appropriate for this kind of logic. The method has clear boundaries and does not contain excessive lines or complex nested structures that would make it difficult to understand or maintain. Each case returns a new `SimpleDateFormat`, making the logic straightforward. Therefore, it doesn't exhibit the ""Long Method"" code smell.","NO
+
+The provided method `createFormat` is concise and focused on a single responsibility: creating a `SimpleDateFormat` object based on the given `DateResolution`. It uses a switch statement to handle different cases, which is appropriate for this kind of logic. The method has clear boundaries and does not contain excessive lines or complex nested structures that would make it difficult to understand or maintain. Each case returns a new `SimpleDateFormat`, making the logic straightforward. Therefore, it doesn't exhibit the ""Long Method"" code smell.","YES
+
+The analysis provided by the previous agent is accurate. The `createFormat` method is concise and performs a single task: creating a `SimpleDateFormat` based on the specified `DateResolution`. The use of a switch statement here is appropriate for handling multiple discrete cases, each returning a new `SimpleDateFormat` object with a specific pattern.
+
+The method's length is minimal, and its logic is straightforward without any unnecessary complexity or nested structures. Each case clearly maps to a distinct date format string, making the code easy to read and maintain. There are no indications of excessive lines of code or convoluted logic that would typically characterize the ""Long Method"" code smell.
+
+Therefore, there's no need for refactoring in this instance as the method is already well-structured and adheres to good coding practices by being focused on a single responsibility.",NO,YES
+14325,phi4,2026-07-10,Long Method,Java,git@github.com:uber/NullAway.git,https://github.com/uber/NullAway/blob/31a184261daaf05f3d353146f44e8e8f12fd7a4d/nullaway/src/main/java/com/uber/nullaway/handlers/RxNullabilityPropagator.java/#L287-L315,handleChainFromFilter,"  private void handleChainFromFilter(
+      StreamTypeRecord streamType,
+      MethodInvocationTree observableDotFilter,
+      Tree filterMethodOrLambda,
+      VisitorState state) {
+    MethodInvocationTree outerCallInChain = observableDotFilter;
+    if (outerCallInChain == null) {
+      return;
+    }
+    // Traverse the observable call chain out through any pass-through methods
+    do {
+      outerCallInChain = observableOuterCallInChain.get(outerCallInChain);
+      // Check for a map method (which might be a pass-through method or the first method after a
+      // pass-through chain)
+      MethodInvocationTree mapCallsite = observableOuterCallInChain.get(observableDotFilter);
+      if (observableCallToInnerMethodOrLambda.containsKey(outerCallInChain)) {
+        // Update mapToFilterMap
+        Symbol.MethodSymbol mapMethod = ASTHelpers.getSymbol(outerCallInChain);
+        if (streamType.isMapMethod(mapMethod)) {
+          MaplikeToFilterInstanceRecord record =
+              new MaplikeToFilterInstanceRecord(
+                  streamType.getMaplikeMethodRecord(mapMethod), filterMethodOrLambda);
+          mapToFilterMap.put(observableCallToInnerMethodOrLambda.get(outerCallInChain), record);
+        }
+      }
+    } while (outerCallInChain != null
+        && streamType.matchesType(ASTHelpers.getReceiverType(outerCallInChain), state)
+        && streamType.isPassthroughMethod(ASTHelpers.getSymbol(outerCallInChain)));
+  }",29,"YES
+
+The provided method `handleChainFromFilter` exhibits the ""Long Method"" code smell for several reasons:
+
+1. **Length**: The method is quite lengthy with multiple logical steps that are tightly packed together.
+
+2. **Complexity**: It contains a loop with nested conditional logic, making it difficult to follow what each part of the method does at a glance.
+
+3. **Multiple Responsibilities**: The method handles traversing an observable call chain, checking for map methods, and updating a map (`mapToFilterMap`). These responsibilities could be separated into distinct methods to improve clarity and maintainability.
+
+4. **Lack of Abstraction**: Complex logic such as determining if a method is a pass-through or map method is embedded directly within the loop, which can obscure the method's high-level purpose.
+
+Refactoring this method would involve extracting portions of its logic into smaller, well-named methods to simplify each step and make the code easier to understand and maintain.","YES
+
+The provided method `handleChainFromFilter` exhibits the ""Long Method"" code smell for several reasons:
+
+1. **Length**: The method is quite lengthy with multiple logical steps that are tightly packed together.
+
+2. **Complexity**: It contains a loop with nested conditional logic, making it difficult to follow what each part of the method does at a glance.
+
+3. **Multiple Responsibilities**: The method handles traversing an observable call chain, checking for map methods, and updating a map (`mapToFilterMap`). These responsibilities could be separated into distinct methods to improve clarity and maintainability.
+
+4. **Lack of Abstraction**: Complex logic such as determining if a method is a pass-through or map method is embedded directly within the loop, which can obscure the method's high-level purpose.
+
+Refactoring this method would involve extracting portions of its logic into smaller, well-named methods to simplify each step and make the code easier to understand and maintain.","YES
+
+The assessment that the `handleChainFromFilter` method exhibits a ""Long Method"" code smell is indeed correct. Here’s why:
+
+1. **Length**: The method consists of several logical steps within a single block of code. It contains multiple operations including traversing a chain, checking conditions, and updating data structures.
+
+2. **Complexity**: There's a loop with nested conditional logic that makes it difficult to understand the flow at a glance. This complexity is compounded by the interplay between different method calls and checks within the loop.
+
+3. **Multiple Responsibilities**: The method performs several distinct tasks:
+   - Traversing an observable call chain.
+   - Checking if methods are map or pass-through methods.
+   - Updating a mapping (`mapToFilterMap`).
+
+   These responsibilities could be extracted into separate methods to clarify their individual roles and make the code more modular.
+
+4. **Lack of Abstraction**: The method directly embeds complex logic, such as checking for specific types of methods (e.g., map or pass-through) within its loop. Extracting this logic into well-named helper methods would enhance readability by abstracting away these details and focusing on the high-level purpose.
+
+To refactor, consider extracting parts of the logic into smaller methods with descriptive names, like `traverseObservableCallChain`, `checkAndRecordMapMethod`, or `updateMapToFilterMapping`. This approach will make each part of the process clearer and easier to maintain.",YES,YES
+3109,phi4,2026-07-10,Long Method,Java,git@github.com:vmware/xenon.git,https://github.com/vmware/xenon/blob/b6fb48b745985af2efc59b7ee0e5e7d69a289fbc/xenon-common/src/main/java/com/vmware/xenon/common/OperationProcessingChain.java/#L345-L354,log,"    private void log(Operation op, OperationProcessingContext context, String msg, Level logLevel) {
+        String hostId = context.host != null ? context.host.getId() : """";
+        String path = op.getUri() != null ? op.getUri().getPath() : """";
+        Filter filter = this.filters.get(context.currentFilterPosition);
+        String filterName = filter != null ? filter.getClass().getSimpleName() : """";
+        String logMsg = String.format(""(host: %s, op %d %s %s) filter %s: %s"",
+                hostId, op.getId(), op.getAction(),  path, filterName, msg);
+        Level level = logLevel != null ? logLevel : Level.INFO;
+        Utils.log(getClass(), op.getUri().getPath(), level, logMsg);
+    }",10,"YES
+
+The provided method `log` exhibits the Long Method code smell because it performs multiple tasks within a single method. The method constructs several strings (`hostId`, `path`, `filterName`, `logMsg`) and determines the logging level, all of which can be extracted into smaller methods with meaningful names. This extraction would improve readability and maintainability by breaking down complex logic into simpler, focused operations.","YES
+
+The provided method `log` exhibits the Long Method code smell because it performs multiple tasks within a single method. The method constructs several strings (`hostId`, `path`, `filterName`, `logMsg`) and determines the logging level, all of which can be extracted into smaller methods with meaningful names. This extraction would improve readability and maintainability by breaking down complex logic into simpler, focused operations.","YES
+
+The previous agent correctly identified that the `log` method exhibits the Long Method code smell. The method performs several distinct tasks:
+
+1. **Extracting `hostId`:** It checks if `context.host` is not null and retrieves its ID.
+2. **Extracting `path`:** It checks if `op.getUri()` is not null and retrieves the path from the URI.
+3. **Retrieving and naming `filter`:** It fetches a filter based on `context.currentFilterPosition` and gets the class name of this filter.
+4. **Constructing `logMsg`:** It builds a formatted log message string using the extracted values.
+5. **Determining logging level:** It decides whether to use the provided `logLevel` or default to `Level.INFO`.
+6. **Logging the message:** Finally, it calls a utility method to perform the actual logging.
+
+Each of these tasks can be refactored into smaller methods with descriptive names, such as `getHostId`, `getPathFromOperation`, `getFilterName`, `constructLogMessage`, and `determineLogLevel`. This refactoring would enhance readability by making each step explicit and focused on a single responsibility. Additionally, it would improve maintainability, as changes to any specific part of the logging process can be made in isolation without affecting other parts of the method.
+
+Therefore, extracting these tasks into separate methods aligns with best practices for addressing the Long Method code smell, confirming that the previous agent's detection and justification are correct.",YES,YES
+6124,phi4,2026-07-10,Long Method,Java,git@github.com:apache/hadoop-mapreduce.git,https://github.com/apache/hadoop-mapreduce/blob/307cb5b316e10defdbbc228d8cdcdb627191ea15/src/contrib/eclipse-plugin/src/java/org/apache/hadoop/eclipse/view/servers/ServerView.java/#L369-L410,getColumnText,"  public String getColumnText(Object element, int columnIndex) {
+    if (element instanceof HadoopServer) {
+      HadoopServer server = (HadoopServer) element;
+
+      switch (columnIndex) {
+        case 0:
+          return server.getLocationName();
+        case 1:
+          return server.getMasterHostName().toString();
+        case 2:
+          return server.getState();
+        case 3:
+          return """";
+      }
+    } else if (element instanceof HadoopJob) {
+      HadoopJob job = (HadoopJob) element;
+
+      switch (columnIndex) {
+        case 0:
+          return job.getJobID().toString();
+        case 1:
+          return """";
+        case 2:
+          return job.getState().toString();
+        case 3:
+          return job.getStatus();
+      }
+    } else if (element instanceof JarModule) {
+      JarModule jar = (JarModule) element;
+
+      switch (columnIndex) {
+        case 0:
+          return jar.toString();
+        case 1:
+          return ""Publishing jar to server.."";
+        case 2:
+          return """";
+      }
+    }
+
+    return null;
+  }",42,"YES
+
+The provided method `getColumnText` is an example of a Long Method. It handles different types of objects (`HadoopServer`, `HadoopJob`, `JarModule`) with separate logic blocks for each type, resulting in a lengthy and complex method. The method uses nested conditionals and switch statements to determine the appropriate return value based on both the object's type and the column index. This structure makes it difficult to understand and maintain because:
+
+1. **Length**: The method is relatively long due to handling multiple cases for different types.
+2. **Complexity**: It contains complex logic with nested conditionals, making it harder to follow.
+3. **Single Responsibility Violation**: The method performs various tasks (handling different object types) that could be separated into distinct methods.
+
+Refactoring suggestions include extracting the logic for each type into separate methods, such as `getColumnTextForHadoopServer`, `getColumnTextForHadoopJob`, and `getColumnTextForJarModule`. This would improve readability and maintainability by adhering to the Single Responsibility Principle.","YES
+
+The provided method `getColumnText` is an example of a Long Method. It handles different types of objects (`HadoopServer`, `HadoopJob`, `JarModule`) with separate logic blocks for each type, resulting in a lengthy and complex method. The method uses nested conditionals and switch statements to determine the appropriate return value based on both the object's type and the column index. This structure makes it difficult to understand and maintain because:
+
+1. **Length**: The method is relatively long due to handling multiple cases for different types.
+2. **Complexity**: It contains complex logic with nested conditionals, making it harder to follow.
+3. **Single Responsibility Violation**: The method performs various tasks (handling different object types) that could be separated into distinct methods.
+
+Refactoring suggestions include extracting the logic for each type into separate methods, such as `getColumnTextForHadoopServer`, `getColumnTextForHadoopJob`, and `getColumnTextForJarModule`. This would improve readability and maintainability by adhering to the Single Responsibility Principle.","YES
+
+The previous analysis correctly identifies that the `getColumnText` method exhibits the Long Method code smell. The method is indeed lengthy and complex due to its handling of multiple object types (`HadoopServer`, `HadoopJob`, `JarModule`) with separate logic blocks for each type. This results in a structure that is difficult to understand, maintain, and modify.
+
+Here are the key points supporting this conclusion:
+
+1. **Length**: The method contains several conditional branches and switch statements, making it relatively long. Each branch handles different object types and column indices, contributing to its length.
+
+2. **Complexity**: The nested conditionals and switch statements increase the complexity of the method. This makes it harder for developers to follow the logic, especially when trying to understand how each type and index combination is handled.
+
+3. **Single Responsibility Violation**: The method violates the Single Responsibility Principle by handling multiple responsibilities—processing different object types and their respective column indices within a single method. Each responsibility could be separated into distinct methods.
+
+Refactoring suggestions provided are appropriate:
+
+- Extracting logic for each object type into separate methods, such as `getColumnTextForHadoopServer`, `getColumnTextForHadoopJob`, and `getColumnTextForJarModule`, would enhance readability and maintainability.
+- This refactoring adheres to the Single Responsibility Principle by ensuring that each method has a clear, focused responsibility.
+
+Overall, the previous detection is correct and justified.",YES,YES

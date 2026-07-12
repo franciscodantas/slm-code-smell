@@ -1,0 +1,503 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+13321,Phi-4,2026-07-10 19:02:17,data class,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/hbase/index/metrics/MetricsIndexerSource.java/#L25-L150,MetricsIndexerSource,"public interface MetricsIndexerSource extends BaseSource {
+  // Metrics2 and JMX constants
+  String METRICS_NAME = ""PhoenixIndexer"";
+  String METRICS_CONTEXT = ""phoenix"";
+  String METRICS_DESCRIPTION = ""Metrics about the Phoenix Indexer"";
+  String METRICS_JMX_CONTEXT = ""RegionServer,sub="" + METRICS_NAME;
+
+  String INDEX_PREPARE_TIME = ""indexPrepareTime"";
+  String INDEX_PREPARE_TIME_DESC = ""Histogram for the time in milliseconds for preparing an index write"";
+  String SLOW_INDEX_PREPARE = ""slowIndexPrepareCalls"";
+  String SLOW_INDEX_PREPARE_DESC = ""The number of index preparations slower than the configured threshold"";
+
+  String INDEX_WRITE_TIME = ""indexWriteTime"";
+  String INDEX_WRITE_TIME_DESC = ""Histogram for the time in milliseconds for writing an index update"";
+  String SLOW_INDEX_WRITE = ""slowIndexWriteCalls"";
+  String SLOW_INDEX_WRITE_DESC = ""The number of index writes slower than the configured threshold"";
+
+  String DUPLICATE_KEY_TIME = ""duplicateKeyCheckTime"";
+  String DUPLICATE_KEY_TIME_DESC = ""Histogram for the time in milliseconds to handle ON DUPLICATE keywords"";
+  String SLOW_DUPLICATE_KEY = ""slowDuplicateKeyCheckCalls"";
+  String SLOW_DUPLICATE_KEY_DESC = ""The number of on duplicate key checks slower than the configured threshold"";
+
+  String PRE_WAL_RESTORE_TIME = ""preWALRestoreTime"";
+  String PRE_WAL_RESTORE_TIME_DESC = ""Histogram for the time in milliseconds for Indexer's preWALRestore"";
+  String SLOW_PRE_WAL_RESTORE = ""slowPreWALRestoreCalls"";
+  String SLOW_PRE_WAL_RESTORE_DESC = ""The number of preWALRestore calls slower than the configured threshold"";
+
+  String POST_PUT_TIME = ""postPutTime"";
+  String POST_PUT_TIME_DESC = ""Histogram for the time in milliseconds for Indexer's postPut"";
+  String SLOW_POST_PUT = ""slowPostPutCalls"";
+  String SLOW_POST_PUT_DESC = ""The number of postPut calls slower than the configured threshold"";
+
+  String POST_DELETE_TIME = ""postDeleteTime"";
+  String POST_DELETE_TIME_DESC = ""Histogram for the time in milliseconds for Indexer's postDelete"";
+  String SLOW_POST_DELETE = ""slowPostDeleteCalls"";
+  String SLOW_POST_DELETE_DESC = ""The number of postDelete calls slower than the configured threshold"";
+
+  String POST_OPEN_TIME = ""postOpenTime"";
+  String POST_OPEN_TIME_DESC = ""Histogram for the time in milliseconds for Indexer's postOpen"";
+  String SLOW_POST_OPEN = ""slowPostOpenCalls"";
+  String SLOW_POST_OPEN_DESC = ""The number of postOpen calls slower than the configured threshold"";
+
+  /**
+   * Updates the index preparation time histogram (preBatchMutate).
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateIndexPrepareTime(long t);
+
+  /**
+   * Increments the number of slow calls prepare an index write.
+   */
+  void incrementNumSlowIndexPrepareCalls();
+
+  /**
+   * Updates the index write time histogram (postBatchMutate).
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateIndexWriteTime(long t);
+
+  /**
+   * Increments the number of slow calls to write to the index.
+   */
+  void incrementNumSlowIndexWriteCalls();
+
+  /**
+   * Updates the preWALRestore time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePreWALRestoreTime(long t);
+
+  /**
+   * Increments the number of slow preWALRestore calls.
+   */
+  void incrementNumSlowPreWALRestoreCalls();
+
+  /**
+   * Updates the postPut time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostPutTime(long t);
+
+  /**
+   * Increments the number of slow postPut calls.
+   */
+  void incrementNumSlowPostPutCalls();
+
+  /**
+   * Updates the postDelete time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostDeleteTime(long t);
+
+  /**
+   * Increments the number of slow postDelete calls.
+   */
+  void incrementNumSlowPostDeleteCalls();
+
+  /**
+   * Updates the postOpen time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updatePostOpenTime(long t);
+
+  /**
+   * Increments the number of slow postOpen calls.
+   */
+  void incrementNumSlowPostOpenCalls();
+
+  /**
+   * Updates the preIncrementAfterRowLock time histogram.
+   *
+   * @param t time taken in milliseconds
+   */
+  void updateDuplicateKeyCheckTime(long t);
+
+  /**
+   * Increments the number of slow preIncrementAfteRowLock calls.
+   */
+  void incrementSlowDuplicateKeyCheckCalls();
+}",126
+2023,Phi-4,2026-07-10 19:02:17,data class,Java,git@github.com:apache/atlas.git,https://github.com/apache/atlas/blob/af1719a3472d1d436d0fc685fe9f88d8a754ef94/common/src/main/java/org/apache/atlas/utils/AtlasPerfTracer.java/#L27-L80,AtlasPerfTracer,"public final class AtlasPerfTracer {
+    protected final Logger logger;
+    protected final String tag;
+    private   final long   startTimeMs;
+
+    private static long reportingThresholdMs = 0L;
+
+    public static Logger getPerfLogger(String name) {
+        return LoggerFactory.getLogger(""org.apache.atlas.perf."" + name);
+    }
+
+    public static Logger getPerfLogger(Class<?> cls) {
+        return AtlasPerfTracer.getPerfLogger(cls.getName());
+    }
+
+    public static boolean isPerfTraceEnabled(Logger logger) {
+        return logger.isDebugEnabled();
+    }
+
+    public static AtlasPerfTracer getPerfTracer(Logger logger, String tag) {
+        return new AtlasPerfTracer(logger, tag);
+    }
+
+    public static void log(AtlasPerfTracer tracer) {
+        if (tracer != null) {
+            tracer.log();
+        }
+    }
+
+    private AtlasPerfTracer(Logger logger, String tag) {
+        this.logger = logger;
+        this.tag    = tag;
+        startTimeMs = System.currentTimeMillis();
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public long getStartTime() {
+        return startTimeMs;
+    }
+
+    public long getElapsedTime() {
+        return System.currentTimeMillis() - startTimeMs;
+    }
+
+    public void log() {
+        long elapsedTime = getElapsedTime();
+        if (elapsedTime > reportingThresholdMs) {
+            logger.debug(""PERF|{}|{}"", tag, elapsedTime);
+        }
+    }
+}",54
+10899,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:eclipse/xtext-core.git,https://github.com/eclipse/xtext-core/blob/e04964e4c2a3e0338c0079bd8333688835e77c31/org.eclipse.xtext.tests/src-gen/org/eclipse/xtext/validation/services/ConcreteSyntaxValidationTestLanguageGrammarAccess.java/#L414-L508,GroupMultiplicitiesElements,"	public class GroupMultiplicitiesElements extends AbstractParserRuleElementFinder {
+		private final ParserRule rule = (ParserRule) GrammarUtil.findRuleForName(getGrammar(), ""org.eclipse.xtext.validation.ConcreteSyntaxValidationTestLanguage.GroupMultiplicities"");
+		private final Group cGroup = (Group)rule.eContents().get(1);
+		private final Keyword cNumberSignDigitFourKeyword_0 = (Keyword)cGroup.eContents().get(0);
+		private final Assignment cVal1Assignment_1 = (Assignment)cGroup.eContents().get(1);
+		private final RuleCall cVal1IDTerminalRuleCall_1_0 = (RuleCall)cVal1Assignment_1.eContents().get(0);
+		private final Keyword cKw1Keyword_2 = (Keyword)cGroup.eContents().get(2);
+		private final Group cGroup_3 = (Group)cGroup.eContents().get(3);
+		private final Assignment cVal2Assignment_3_0 = (Assignment)cGroup_3.eContents().get(0);
+		private final RuleCall cVal2IDTerminalRuleCall_3_0_0 = (RuleCall)cVal2Assignment_3_0.eContents().get(0);
+		private final Assignment cVal3Assignment_3_1 = (Assignment)cGroup_3.eContents().get(1);
+		private final RuleCall cVal3IDTerminalRuleCall_3_1_0 = (RuleCall)cVal3Assignment_3_1.eContents().get(0);
+		private final Keyword cKw2Keyword_4 = (Keyword)cGroup.eContents().get(4);
+		private final Group cGroup_5 = (Group)cGroup.eContents().get(5);
+		private final Assignment cVal4Assignment_5_0 = (Assignment)cGroup_5.eContents().get(0);
+		private final RuleCall cVal4IDTerminalRuleCall_5_0_0 = (RuleCall)cVal4Assignment_5_0.eContents().get(0);
+		private final Assignment cVal5Assignment_5_1 = (Assignment)cGroup_5.eContents().get(1);
+		private final RuleCall cVal5IDTerminalRuleCall_5_1_0 = (RuleCall)cVal5Assignment_5_1.eContents().get(0);
+		private final Keyword cKw3Keyword_6 = (Keyword)cGroup.eContents().get(6);
+		private final Group cGroup_7 = (Group)cGroup.eContents().get(7);
+		private final Assignment cVal6Assignment_7_0 = (Assignment)cGroup_7.eContents().get(0);
+		private final RuleCall cVal6IDTerminalRuleCall_7_0_0 = (RuleCall)cVal6Assignment_7_0.eContents().get(0);
+		private final Assignment cVal7Assignment_7_1 = (Assignment)cGroup_7.eContents().get(1);
+		private final RuleCall cVal7IDTerminalRuleCall_7_1_0 = (RuleCall)cVal7Assignment_7_1.eContents().get(0);
+		
+		//GroupMultiplicities:
+		//	""#4"" val1=ID ""kw1"" (val2=ID val3=ID)? ""kw2"" (val4+=ID val5+=ID)+ ""kw3"" (val6+=ID val7+=ID)*;
+		@Override public ParserRule getRule() { return rule; }
+		
+		//""#4"" val1=ID ""kw1"" (val2=ID val3=ID)? ""kw2"" (val4+=ID val5+=ID)+ ""kw3"" (val6+=ID val7+=ID)*
+		public Group getGroup() { return cGroup; }
+		
+		//""#4""
+		public Keyword getNumberSignDigitFourKeyword_0() { return cNumberSignDigitFourKeyword_0; }
+		
+		//val1=ID
+		public Assignment getVal1Assignment_1() { return cVal1Assignment_1; }
+		
+		//ID
+		public RuleCall getVal1IDTerminalRuleCall_1_0() { return cVal1IDTerminalRuleCall_1_0; }
+		
+		//""kw1""
+		public Keyword getKw1Keyword_2() { return cKw1Keyword_2; }
+		
+		//(val2=ID val3=ID)?
+		public Group getGroup_3() { return cGroup_3; }
+		
+		//val2=ID
+		public Assignment getVal2Assignment_3_0() { return cVal2Assignment_3_0; }
+		
+		//ID
+		public RuleCall getVal2IDTerminalRuleCall_3_0_0() { return cVal2IDTerminalRuleCall_3_0_0; }
+		
+		//val3=ID
+		public Assignment getVal3Assignment_3_1() { return cVal3Assignment_3_1; }
+		
+		//ID
+		public RuleCall getVal3IDTerminalRuleCall_3_1_0() { return cVal3IDTerminalRuleCall_3_1_0; }
+		
+		//""kw2""
+		public Keyword getKw2Keyword_4() { return cKw2Keyword_4; }
+		
+		//(val4+=ID val5+=ID)+
+		public Group getGroup_5() { return cGroup_5; }
+		
+		//val4+=ID
+		public Assignment getVal4Assignment_5_0() { return cVal4Assignment_5_0; }
+		
+		//ID
+		public RuleCall getVal4IDTerminalRuleCall_5_0_0() { return cVal4IDTerminalRuleCall_5_0_0; }
+		
+		//val5+=ID
+		public Assignment getVal5Assignment_5_1() { return cVal5Assignment_5_1; }
+		
+		//ID
+		public RuleCall getVal5IDTerminalRuleCall_5_1_0() { return cVal5IDTerminalRuleCall_5_1_0; }
+		
+		//""kw3""
+		public Keyword getKw3Keyword_6() { return cKw3Keyword_6; }
+		
+		//(val6+=ID val7+=ID)*
+		public Group getGroup_7() { return cGroup_7; }
+		
+		//val6+=ID
+		public Assignment getVal6Assignment_7_0() { return cVal6Assignment_7_0; }
+		
+		//ID
+		public RuleCall getVal6IDTerminalRuleCall_7_0_0() { return cVal6IDTerminalRuleCall_7_0_0; }
+		
+		//val7+=ID
+		public Assignment getVal7Assignment_7_1() { return cVal7Assignment_7_1; }
+		
+		//ID
+		public RuleCall getVal7IDTerminalRuleCall_7_1_0() { return cVal7IDTerminalRuleCall_7_1_0; }
+	}",95
+4574,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:eclipse/kapua.git,https://github.com/eclipse/kapua/blob/11e610c657f7e473b52882833e33a2261bd3d67d/service/security/shiro/src/main/java/org/eclipse/kapua/service/authorization/access/shiro/AccessRoleCreatorImpl.java/#L25-L61,AccessRoleCreatorImpl,"public class AccessRoleCreatorImpl extends AbstractKapuaEntityCreator<AccessRole> implements AccessRoleCreator {
+
+    private static final long serialVersionUID = 972154225756734130L;
+
+    private KapuaId accessInfo;
+    private KapuaId roleId;
+
+    /**
+     * Constructor
+     * 
+     * @param scopeId
+     */
+    public AccessRoleCreatorImpl(KapuaId scopeId) {
+        super(scopeId);
+    }
+
+    @Override
+    public KapuaId getAccessInfoId() {
+        return accessInfo;
+    }
+
+    @Override
+    public void setAccessInfoId(KapuaId accessInfo) {
+        this.accessInfo = accessInfo;
+    }
+
+    @Override
+    public KapuaId getRoleId() {
+        return roleId;
+    }
+
+    @Override
+    public void setRoleId(KapuaId roleId) {
+        this.roleId = roleId;
+    }
+
+}",37
+4270,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:apache/avro.git,https://github.com/apache/avro/blob/1119b6eb5b92730b27e9798793bc67f192591c15/lang/java/mapred/src/main/java/org/apache/avro/mapred/AvroWrapper.java/#L22-L61,AvroWrapper,"public class AvroWrapper<T> {
+  private T datum;
+
+  /** Wrap null. Construct {@link AvroWrapper} wrapping no datum. */
+  public AvroWrapper() { this(null); }
+
+  /** Wrap a datum. */
+  public AvroWrapper(T datum) { this.datum = datum; }
+
+  /** Return the wrapped datum. */
+  public T datum() { return datum; }
+
+  /** Set the wrapped datum. */
+  public void datum(T datum) { this.datum = datum; }
+
+  @Override
+  public int hashCode() {
+    return (datum == null) ? 0 : datum.hashCode();
+  }
+
+  @Override
+  public boolean equals(Object obj) {
+    if (this == obj)
+      return true;
+    if (obj == null)
+      return false;
+    if (getClass() != obj.getClass())
+      return false;
+    AvroWrapper that = (AvroWrapper)obj;
+    if (this.datum == null) {
+      return that.datum == null;
+    } else return datum.equals(that.datum);
+  }
+
+  /** Get the wrapped datum as JSON. */
+  @Override
+  public String toString() {
+    return datum.toString();
+  }
+}",40
+15108,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:apache/attic-polygene-java.git,https://github.com/apache/attic-polygene-java/blob/031beef870302a0bd01bd5895ce849e00f2d5d5b/core/runtime/src/main/java/org/apache/polygene/runtime/value/ReferenceProperty.java/#L28-L54,ReferenceProperty,"public class ReferenceProperty
+    implements Property<EntityReference>
+{
+    EntityReference reference;
+
+    public ReferenceProperty()
+    {
+    }
+
+    public ReferenceProperty( EntityReference reference )
+    {
+        this.reference = reference;
+    }
+
+    @Override
+    public EntityReference get()
+    {
+        return reference;
+    }
+
+    @Override
+    public void set( EntityReference newValue )
+        throws IllegalArgumentException, IllegalStateException
+    {
+        reference = newValue;
+    }
+}",27
+4700,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:apache/hadoop-mapreduce.git,https://github.com/apache/hadoop-mapreduce/blob/307cb5b316e10defdbbc228d8cdcdb627191ea15/src/java/org/apache/hadoop/mapreduce/jobhistory/JobStatusChangedEvent.java/#L33-L64,JobStatusChangedEvent,"@InterfaceAudience.Private
+@InterfaceStability.Unstable
+public class JobStatusChangedEvent implements HistoryEvent {
+  private JobStatusChanged datum = new JobStatusChanged();
+
+  /**
+   * Create an event to record the change in the Job Status
+   * @param id Job ID
+   * @param jobStatus The new job status
+   */
+  public JobStatusChangedEvent(JobID id, String jobStatus) {
+    datum.jobid = new Utf8(id.toString());
+    datum.jobStatus = new Utf8(jobStatus);
+  }
+
+  JobStatusChangedEvent() {}
+
+  public Object getDatum() { return datum; }
+  public void setDatum(Object datum) {
+    this.datum = (JobStatusChanged)datum;
+  }
+
+  /** Get the Job Id */
+  public JobID getJobId() { return JobID.forName(datum.jobid.toString()); }
+  /** Get the event status */
+  public String getStatus() { return datum.jobStatus.toString(); }
+  /** Get the event type */
+  public EventType getEventType() {
+    return EventType.JOB_STATUS_CHANGED;
+  }
+
+}",32
+11162,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:google/j2objc.git,https://github.com/google/j2objc/blob/471504a735b48d5d4ace51afa1542cc4790a921a/jre_emul/android/platform/libcore/ojluni/src/main/java/java/security/KeyStore.java/#L528-L564,SecretKeyEntry,"    public static final class SecretKeyEntry implements Entry {
+
+        private final SecretKey sKey;
+
+        /**
+         * Constructs a <code>SecretKeyEntry</code> with a
+         * <code>SecretKey</code>.
+         *
+         * @param secretKey the <code>SecretKey</code>
+         *
+         * @exception NullPointerException if <code>secretKey</code>
+         *      is <code>null</code>
+         */
+        public SecretKeyEntry(SecretKey secretKey) {
+            if (secretKey == null) {
+                throw new NullPointerException(""invalid null input"");
+            }
+            this.sKey = secretKey;
+        }
+
+        /**
+         * Gets the <code>SecretKey</code> from this entry.
+         *
+         * @return the <code>SecretKey</code> from this entry
+         */
+        public SecretKey getSecretKey() {
+            return sKey;
+        }
+
+        /**
+         * Returns a string representation of this SecretKeyEntry.
+         * @return a string representation of this SecretKeyEntry.
+         */
+        public String toString() {
+            return ""Secret key entry with algorithm "" + sKey.getAlgorithm();
+        }
+    }",37
+14595,Phi-4,2026-07-10 19:02:18,data class,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/core/persistence-jpa/src/main/java/org/apache/syncope/core/persistence/jpa/entity/JPADynRealmMembership.java/#L30-L79,Table,"@Entity
+@Table(name = JPADynRealmMembership.TABLE)
+public class JPADynRealmMembership extends AbstractGeneratedKeyEntity implements DynRealmMembership {
+
+    private static final long serialVersionUID = 8157856850557493134L;
+
+    public static final String TABLE = ""DynRealmMembership"";
+
+    @OneToOne
+    private JPADynRealm dynRealm;
+
+    @ManyToOne
+    private JPAAnyType anyType;
+
+    @NotNull
+    private String fiql;
+
+    @Override
+    public DynRealm getDynRealm() {
+        return dynRealm;
+    }
+
+    @Override
+    public void setDynRealm(final DynRealm dynRealm) {
+        checkType(dynRealm, JPADynRealm.class);
+        this.dynRealm = (JPADynRealm) dynRealm;
+    }
+
+    @Override
+    public AnyType getAnyType() {
+        return anyType;
+    }
+
+    @Override
+    public void setAnyType(final AnyType anyType) {
+        checkType(anyType, JPAAnyType.class);
+        this.anyType = (JPAAnyType) anyType;
+    }
+
+    @Override
+    public String getFIQLCond() {
+        return fiql;
+    }
+
+    @Override
+    public void setFIQLCond(final String fiql) {
+        this.fiql = fiql;
+    }
+
+}",50
+3859,Phi-4,2026-07-10 19:02:19,data class,Java,git@github.com:alibaba/jstorm.git,https://github.com/alibaba/jstorm/blob/5d6cde22dbca7df3d6e6830bf94f98a6639ab559/example/sequence-split-merge/src/main/java/com/alipay/dw/jstorm/transcation/TransactionalGlobalCount.java/#L93-L96,Value,"    public static class Value {
+        int        count = 0;
+        BigInteger txid;
+    }",4

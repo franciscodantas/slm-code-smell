@@ -1,0 +1,844 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+5736,Phi-4,2026-07-10 19:02:09,blob,Java,git@github.com:apache/cloudstack.git,https://github.com/apache/cloudstack/blob/8d3feb100aab4a45b31a789f444038b892161eec/engine/schema/src/main/java/com/cloud/vm/dao/VMInstanceDao.java/#L34-L155,VMInstanceDao,"public interface VMInstanceDao extends GenericDao<VMInstanceVO, Long>, StateDao<State, VirtualMachine.Event, VirtualMachine> {
+    /**
+     * What are the vms running on this host?
+     * @param hostId host.
+     * @return list of VMInstanceVO running on that host.
+     */
+    List<VMInstanceVO> listByHostId(long hostId);
+
+    /**
+     * List VMs by zone ID
+     * @param zoneId
+     * @return list of VMInstanceVO in the specified zone
+     */
+    List<VMInstanceVO> listByZoneId(long zoneId);
+
+    /**
+     * List VMs by pod ID
+     * @param podId
+     * @return list of VMInstanceVO in the specified pod
+     */
+    List<VMInstanceVO> listByPodId(long podId);
+
+    /**
+     * Lists non-expunged VMs by  templateId
+     * @param templateId
+     * @return list of VMInstanceVO deployed from the specified template, that are not expunged
+     */
+    public List<VMInstanceVO> listNonExpungedByTemplate(long templateId);
+
+
+    /**
+     * Lists non-expunged VMs by zone ID and templateId
+     * @param zoneId
+     * @return list of VMInstanceVO in the specified zone, deployed from the specified template, that are not expunged
+     */
+    public List<VMInstanceVO> listNonExpungedByZoneAndTemplate(long zoneId, long templateId);
+
+    /**
+     * Find vm instance with names like.
+     *
+     * @param name name that fits SQL like.
+     * @return list of VMInstanceVO
+     */
+    List<VMInstanceVO> findVMInstancesLike(String name);
+
+    List<VMInstanceVO> findVMInTransition(Date time, State... states);
+
+    List<VMInstanceVO> listByHostAndState(long hostId, State... states);
+
+    List<VMInstanceVO> listByTypes(VirtualMachine.Type... types);
+
+    VMInstanceVO findByIdTypes(long id, VirtualMachine.Type... types);
+
+    VMInstanceVO findVMByInstanceName(String name);
+
+    VMInstanceVO findVMByHostName(String hostName);
+
+    void updateProxyId(long id, Long proxyId, Date time);
+
+    List<VMInstanceVO> listByHostIdTypes(long hostid, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> listUpByHostIdTypes(long hostid, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> listByZoneIdAndType(long zoneId, VirtualMachine.Type type);
+
+    List<VMInstanceVO> listUpByHostId(Long hostId);
+
+    List<VMInstanceVO> listByLastHostId(Long hostId);
+
+    List<VMInstanceVO> listByTypeAndState(VirtualMachine.Type type, State state);
+
+    List<VMInstanceVO> listByAccountId(long accountId);
+
+    public List<Long> findIdsOfAllocatedVirtualRoutersForAccount(long accountId);
+
+    List<VMInstanceVO> listByClusterId(long clusterId);  // this does not pull up VMs which are starting
+
+    List<VMInstanceVO> listLHByClusterId(long clusterId);  // get all the VMs even starting one on this cluster
+
+    List<VMInstanceVO> listVmsMigratingFromHost(Long hostId);
+
+    public Long countActiveByHostId(long hostId);
+
+    Pair<List<Long>, Map<Long, Double>> listClusterIdsInZoneByVmCount(long zoneId, long accountId);
+
+    Pair<List<Long>, Map<Long, Double>> listClusterIdsInPodByVmCount(long podId, long accountId);
+
+    Pair<List<Long>, Map<Long, Double>> listPodIdsInZoneByVmCount(long dataCenterId, long accountId);
+
+    List<Long> listHostIdsByVmCount(long dcId, Long podId, Long clusterId, long accountId);
+
+    Long countRunningByAccount(long accountId);
+
+    Long countByZoneAndState(long zoneId, State state);
+
+    List<VMInstanceVO> listNonRemovedVmsByTypeAndNetwork(long networkId, VirtualMachine.Type... types);
+
+    /**
+     * @param networkId
+     * @param types
+     * @return
+     */
+    List<String> listDistinctHostNames(long networkId, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> findByHostInStates(Long hostId, State... states);
+
+    List<VMInstanceVO> listStartingWithNoHostId();
+
+    boolean updatePowerState(long instanceId, long powerHostId, VirtualMachine.PowerState powerState);
+
+    void resetVmPowerStateTracking(long instanceId);
+
+    void resetHostPowerStateTracking(long hostId);
+
+    HashMap<String, Long> countVgpuVMs(Long dcId, Long podId, Long clusterId);
+
+    VMInstanceVO findVMByHostNameInZone(String hostName, long zoneId);
+
+    boolean isPowerStateUpToDate(long instanceId);
+
+    List<VMInstanceVO> listNonMigratingVmsByHostEqualsLastHost(long hostId);
+}",122
+6552,Phi-4,2026-07-10 19:02:09,blob,Java,git@github.com:apache/storm.git,https://github.com/apache/storm/blob/dc56e32f3dcdd9396a827a85029d60ed97474786/storm-client/src/jvm/org/apache/storm/generated/Nimbus.java/#L6217-L6283,setBlobMeta,"    public static class setBlobMeta<I extends AsyncIface> extends org.apache.storm.thrift.AsyncProcessFunction<I, setBlobMeta_args, Void> {
+      public setBlobMeta() {
+        super(""setBlobMeta"");
+      }
+
+      public setBlobMeta_args getEmptyArgsInstance() {
+        return new setBlobMeta_args();
+      }
+
+      public org.apache.storm.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.storm.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.storm.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.storm.thrift.async.AsyncMethodCallback<Void>() { 
+          public void onComplete(Void o) {
+            setBlobMeta_result result = new setBlobMeta_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.storm.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.storm.thrift.transport.TTransportException e) {
+              _LOGGER.error(""TTransportException writing to internal frame buffer"", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", e);
+              onError(e);
+            }
+          }
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.storm.thrift.protocol.TMessageType.REPLY;
+            org.apache.storm.thrift.TSerializable msg;
+            setBlobMeta_result result = new setBlobMeta_result();
+            if (e instanceof AuthorizationException) {
+              result.aze = (AuthorizationException) e;
+              result.set_aze_isSet(true);
+              msg = result;
+            } else if (e instanceof KeyNotFoundException) {
+              result.knf = (KeyNotFoundException) e;
+              result.set_knf_isSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.storm.thrift.transport.TTransportException) {
+              _LOGGER.error(""TTransportException inside handler"", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.storm.thrift.TApplicationException) {
+              _LOGGER.error(""TApplicationException inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.storm.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error(""Exception inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.storm.thrift.TApplicationException(org.apache.storm.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      protected boolean isOneway() {
+        return false;
+      }
+
+      public void start(I iface, setBlobMeta_args args, org.apache.storm.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.storm.thrift.TException {
+        iface.setBlobMeta(args.key, args.meta,resultHandler);
+      }
+    }",67
+3872,Phi-4,2026-07-10 19:02:09,blob,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-common/src/main/java/org/apache/hadoop/hive/metastore/utils/LogUtils.java/#L37-L149,LogUtils,"public class LogUtils {
+
+  private static final String HIVE_L4J = ""metastore-log4j2.properties"";
+  private static final Logger l4j = LoggerFactory.getLogger(LogUtils.class);
+
+  @SuppressWarnings(""serial"")
+  public static class LogInitializationException extends Exception {
+    LogInitializationException(String msg) {
+      super(msg);
+    }
+  }
+
+  /**
+   * This is an exception that can be passed to logger just for printing the stacktrace.
+   */
+  public static class StackTraceLogger extends Exception {
+    public StackTraceLogger(final String msg) {
+      super(msg);
+    }
+  }
+
+  /**
+   * Initialize log4j.
+   *
+   * @return an message suitable for display to the user
+   * @throws LogInitializationException if log4j fails to initialize correctly
+   */
+  public static String initHiveLog4j(Configuration conf)
+    throws LogInitializationException {
+    return initHiveLog4jCommon(conf, MetastoreConf.ConfVars.LOG4J_FILE);
+  }
+
+  private static String initHiveLog4jCommon(Configuration conf, ConfVars confVarName)
+    throws LogInitializationException {
+    if (MetastoreConf.getVar(conf, confVarName).equals("""")) {
+      // if log4j configuration file not set, or could not found, use default setting
+      return initHiveLog4jDefault(conf, """", confVarName);
+    } else {
+      // if log4j configuration file found successfully, use HiveConf property value
+      String log4jFileName = MetastoreConf.getVar(conf, confVarName);
+      File log4jConfigFile = new File(log4jFileName);
+      boolean fileExists = log4jConfigFile.exists();
+      if (!fileExists) {
+        // if property specified file not found in local file system
+        // use default setting
+        return initHiveLog4jDefault(
+          conf, ""Not able to find conf file: "" + log4jConfigFile, confVarName);
+      } else {
+        // property speficied file found in local file system
+        // use the specified file
+        final boolean async = checkAndSetAsyncLogging(conf);
+        // required for MDC based routing appender so that child threads can inherit the MDC context
+        System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"");
+        Configurator.initialize(null, log4jFileName);
+        logConfigLocation();
+        return ""Logging initialized using configuration in "" + log4jConfigFile + "" Async: "" + async;
+      }
+    }
+  }
+
+  private static boolean checkAndSetAsyncLogging(final Configuration conf) {
+    final boolean asyncLogging = MetastoreConf.getBoolVar(conf, ConfVars.ASYNC_LOG_ENABLED);
+    if (asyncLogging) {
+      System.setProperty(""Log4jContextSelector"",
+          ""org.apache.logging.log4j.core.async.AsyncLoggerContextSelector"");
+      // default is ClassLoaderContextSelector which is created during automatic logging
+      // initialization in a static initialization block.
+      // Changing ContextSelector at runtime requires creating new context factory which will
+      // internally create new context selector based on system property.
+      LogManager.setFactory(new Log4jContextFactory());
+    }
+    return asyncLogging;
+  }
+
+  private static String initHiveLog4jDefault(Configuration conf, String logMessage, ConfVars confVarName)
+    throws LogInitializationException {
+    URL hive_l4j = null;
+    switch (confVarName) {
+      case LOG4J_FILE:
+        hive_l4j = LogUtils.class.getClassLoader().getResource(HIVE_L4J);
+        break;
+      default:
+        break;
+    }
+    if (hive_l4j != null) {
+      final boolean async = checkAndSetAsyncLogging(conf);
+      System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"");
+      Configurator.initialize(null, hive_l4j.toString());
+      logConfigLocation();
+      return (logMessage + ""\n"" + ""Logging initialized using configuration in "" + hive_l4j +
+          "" Async: "" + async);
+    } else {
+      throw new LogInitializationException(
+        logMessage + ""Unable to initialize logging using ""
+        + LogUtils.HIVE_L4J + "", not found on CLASSPATH!"");
+    }
+  }
+
+  private static void logConfigLocation() throws LogInitializationException {
+    // Log a warning if hive-default.xml is found on the classpath
+    if (MetastoreConf.getHiveDefaultLocation() != null) {
+      l4j.warn(""DEPRECATED: Ignoring hive-default.xml found on the CLASSPATH at ""
+        + MetastoreConf.getHiveDefaultLocation().getPath());
+    }
+    // Look for hive-site.xml on the CLASSPATH and log its location if found.
+    if (MetastoreConf.getHiveSiteLocation() == null) {
+      l4j.warn(""hive-site.xml not found on CLASSPATH"");
+    } else {
+      l4j.debug(""Using hive-site.xml found on CLASSPATH at ""
+        + MetastoreConf.getHiveSiteLocation().getPath());
+    }
+  }
+}",113
+7807,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:eclipse/ditto.git,https://github.com/eclipse/ditto/blob/7fec826b94f3711f6c6ef6be1685b60bd1a8ccb5/services/connectivity/messaging/src/main/java/org/eclipse/ditto/services/connectivity/messaging/validation/ConnectionValidator.java/#L39-L125,ConnectionValidator,"@Immutable
+public final class ConnectionValidator {
+
+    private final Map<ConnectionType, AbstractProtocolValidator> specMap;
+    private final QueryFilterCriteriaFactory queryFilterCriteriaFactory;
+
+    private ConnectionValidator(final AbstractProtocolValidator... connectionSpecs) {
+        final Map<ConnectionType, AbstractProtocolValidator> specMap = Arrays.stream(connectionSpecs)
+                .collect(Collectors.toMap(AbstractProtocolValidator::type, Function.identity()));
+        this.specMap = Collections.unmodifiableMap(specMap);
+
+        final CriteriaFactory criteriaFactory = new CriteriaFactoryImpl();
+        final ThingsFieldExpressionFactory fieldExpressionFactory =
+                new ModelBasedThingsFieldExpressionFactory();
+        queryFilterCriteriaFactory = new QueryFilterCriteriaFactory(criteriaFactory, fieldExpressionFactory);
+    }
+
+    /**
+     * Create a connection validator from connection specs.
+     *
+     * @param connectionSpecs specs of supported connection types.
+     * @return a connection validator.
+     */
+    public static ConnectionValidator of(final AbstractProtocolValidator... connectionSpecs) {
+        return new ConnectionValidator(connectionSpecs);
+    }
+
+    /**
+     * Check a connection for errors and throw them.
+     *
+     * @param connection the connection to validate.
+     * @param dittoHeaders headers of the command that triggered the connection validation.
+     * @throws org.eclipse.ditto.model.base.exceptions.DittoRuntimeException if the connection has errors.
+     * @throws java.lang.IllegalStateException if the connection type is not known.
+     */
+    void validate(final Connection connection, final DittoHeaders dittoHeaders) {
+        final AbstractProtocolValidator spec = specMap.get(connection.getConnectionType());
+        validateSourceAndTargetAddressesAreNonempty(connection, dittoHeaders);
+        validateFormatOfCertificates(connection, dittoHeaders);
+        if (spec != null) {
+            // throw error at validation site for clarity of stack trace
+            spec.validate(connection, dittoHeaders);
+        } else {
+            throw new IllegalStateException(""Unknown connection type: "" + connection);
+        }
+    }
+
+    private void validateSourceAndTargetAddressesAreNonempty(final Connection connection,
+            final DittoHeaders dittoHeaders) {
+
+        connection.getSources().forEach(source -> {
+            if (source.getAddresses().isEmpty() || source.getAddresses().contains("""")) {
+                final String location =
+                        String.format(""Source %d of connection <%s>"", source.getIndex(), connection.getId());
+                throw emptyAddressesError(location, dittoHeaders);
+            }
+        });
+
+        connection.getTargets().forEach(target -> {
+            if (target.getAddress().isEmpty()) {
+                final String location = String.format(""Targets of connection <%s>"", connection.getId());
+                throw emptyAddressesError(location, dittoHeaders);
+            }
+            target.getTopics().forEach(topic -> topic.getFilter().ifPresent(filter -> {
+                // will throw an InvalidRqlExpressionException if the RQL expression was not valid:
+                queryFilterCriteriaFactory.filterCriteria(filter, dittoHeaders);
+            }));
+        });
+    }
+
+    private static void validateFormatOfCertificates(final Connection connection, final DittoHeaders dittoHeaders) {
+        final Optional<String> trustedCertificates = connection.getTrustedCertificates();
+        final Optional<Credentials> credentials = connection.getCredentials();
+        // check if there are certificates to check
+        if (trustedCertificates.isPresent() || credentials.isPresent()) {
+            credentials.orElseGet(ClientCertificateCredentials::empty)
+                    .accept(SSLContextCreator.fromConnection(connection, dittoHeaders));
+        }
+    }
+
+    private static DittoRuntimeException emptyAddressesError(final String location, final DittoHeaders dittoHeaders) {
+        final String message = location + "": addresses may not be empty."";
+        return ConnectionConfigurationInvalidException.newBuilder(message)
+                .dittoHeaders(dittoHeaders)
+                .build();
+    }
+}",87
+10322,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/demo/share/jfc/J2Ddemo/java2d/demos/Transforms/TransformAnim.java/#L386-L518,DemoControls,"    static final class DemoControls extends CustomControls implements ActionListener, ChangeListener {
+
+        TransformAnim demo;
+        JSlider shapeSlider, stringSlider, imageSlider;
+        Font font = new Font(Font.SERIF, Font.BOLD, 10);
+        JToolBar toolbar;
+        ButtonBorder buttonBorder = new ButtonBorder();
+
+        @SuppressWarnings(""LeakingThisInConstructor"")
+        public DemoControls(TransformAnim demo) {
+            super(demo.name);
+            this.demo = demo;
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            add(Box.createVerticalStrut(5));
+
+            JToolBar bar = new JToolBar(SwingConstants.VERTICAL);
+            bar.setFloatable(false);
+            shapeSlider = new JSlider(SwingConstants.HORIZONTAL,0,20,demo.numShapes);
+            shapeSlider.addChangeListener(this);
+            TitledBorder tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numShapes) + "" Shapes"");
+            shapeSlider.setBorder(tb);
+            shapeSlider.setOpaque(true);
+            shapeSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(shapeSlider);
+            bar.addSeparator();
+
+            stringSlider = new JSlider(SwingConstants.HORIZONTAL,0,10,demo.numStrings);
+            stringSlider.addChangeListener(this);
+            tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numStrings) + "" Strings"");
+            stringSlider.setBorder(tb);
+            stringSlider.setOpaque(true);
+            stringSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(stringSlider);
+            bar.addSeparator();
+
+            imageSlider = new JSlider(SwingConstants.HORIZONTAL,0,10,demo.numImages);
+            imageSlider.addChangeListener(this);
+            tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numImages) + "" Images"");
+            imageSlider.setBorder(tb);
+            imageSlider.setOpaque(true);
+            imageSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(imageSlider);
+            bar.addSeparator();
+            add(bar);
+
+            toolbar = new JToolBar();
+            toolbar.setFloatable(false);
+            addButton(""T"", ""translate"", demo.doTranslate);
+            addButton(""R"", ""rotate"", demo.doRotate);
+            addButton(""SC"", ""scale"", demo.doScale);
+            addButton(""SH"", ""shear"", demo.doShear);
+            add(toolbar);
+        }
+
+
+        public void addButton(String s, String tt, boolean state) {
+            JToggleButton b = (JToggleButton) toolbar.add(new JToggleButton(s));
+            b.setFont(font);
+            b.setSelected(state);
+            b.setToolTipText(tt);
+            b.setFocusPainted(false);
+            b.setBorder(buttonBorder);
+            b.addActionListener(this);
+        }
+
+
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            JToggleButton b = (JToggleButton) e.getSource();
+            if (b.getText().equals(""T"")) {
+                demo.doTranslate = b.isSelected();
+            } else if (b.getText().equals(""R"")) {
+                demo.doRotate = b.isSelected();
+            } else if (b.getText().equals(""SC"")) {
+                demo.doScale = b.isSelected();
+            } else if (b.getText().equals(""SH"")) {
+                demo.doShear = b.isSelected();
+            }
+            if (!demo.animating.running()) {
+                demo.repaint();
+            }
+        }
+
+
+        @Override
+        public void stateChanged(ChangeEvent e) {
+            JSlider slider = (JSlider) e.getSource();
+            int value = slider.getValue();
+            TitledBorder tb = (TitledBorder) slider.getBorder();
+            if (slider.equals(shapeSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Shapes"");
+                demo.setShapes(value);
+            } else if (slider.equals(stringSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Strings"");
+                demo.setStrings(value);
+            } else if (slider.equals(imageSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Images"");
+                demo.setImages(value);
+            }
+            if (!demo.animating.running()) {
+                demo.repaint();
+            }
+            slider.repaint();
+        }
+
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(80,38);
+        }
+
+
+        @Override
+        @SuppressWarnings(""SleepWhileHoldingLock"")
+        public void run() {
+            Thread me = Thread.currentThread();
+            while (thread == me) {
+                for (int i = 1; i < toolbar.getComponentCount(); i++) {
+                    try {
+                        Thread.sleep(4444);
+                    } catch (InterruptedException e) { return; }
+                    ((AbstractButton) toolbar.getComponentAtIndex(i)).doClick();
+                }
+            }
+            thread = null;
+        }
+    } // End DemoControls",133
+14453,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:apache/ignite.git,https://github.com/apache/ignite/blob/7a7c407ea41477aae8508bfe871b4e9a67e1b277/modules/web/src/main/java/org/apache/ignite/startup/servlet/ServletContextListenerStartup.java/#L95-L189,ServletContextListenerStartup,"public class ServletContextListenerStartup implements ServletContextListener {
+    /** Configuration file path parameter name. */
+    public static final String IGNITE_CFG_FILE_PATH_PARAM = ""IgniteConfigurationFilePath"";
+
+    /** Names of started Ignite instances. */
+    private final Collection<String> igniteInstanceNames = new ArrayList<>();
+
+    /** {@inheritDoc} */
+    @Override public void contextInitialized(ServletContextEvent evt) {
+        ServletContext ctx = evt.getServletContext();
+
+        String cfgFile = ctx.getInitParameter(IGNITE_CFG_FILE_PATH_PARAM);
+
+        Collection<IgniteConfiguration> cfgs;
+        GridSpringResourceContext rsrcCtx = null;
+
+        if (cfgFile != null) {
+            URL cfgUrl = null;
+
+            try {
+                cfgUrl = evt.getServletContext().getResource(""/META-INF/"" + cfgFile);
+            }
+            catch (MalformedURLException ignored) {
+                // Ignore, we still need to try with IGNITE_HOME.
+            }
+
+            if (cfgUrl == null)
+                // Try with IGNITE_HOME and with context class loader.
+                cfgUrl = U.resolveIgniteUrl(cfgFile);
+
+            if (cfgUrl == null)
+                throw new IgniteException(""Failed to find Spring configuration file (path provided should be "" +
+                    ""either absolute, relative to IGNITE_HOME, or relative to META-INF folder): "" + cfgFile);
+
+            IgniteBiTuple<Collection<IgniteConfiguration>, ? extends GridSpringResourceContext> t;
+
+            try {
+                t = IgnitionEx.loadConfigurations(cfgUrl);
+            }
+            catch (IgniteCheckedException e) {
+                throw new IgniteException(""Failed to load Ignite configuration."", e);
+            }
+
+            cfgs = t.get1();
+            rsrcCtx  = t.get2();
+
+            if (cfgs.isEmpty())
+                throw new IgniteException(""Can't find grid factory configuration in: "" + cfgUrl);
+        }
+        else
+            cfgs = Collections.<IgniteConfiguration>singleton(new IgniteConfiguration());
+
+        try {
+            assert !cfgs.isEmpty();
+
+            for (IgniteConfiguration cfg : cfgs) {
+                assert cfg != null;
+
+                Ignite ignite;
+
+                synchronized (ServletContextListenerStartup.class) {
+                    try {
+                        ignite = G.ignite(cfg.getIgniteInstanceName());
+                    }
+                    catch (IgniteIllegalStateException ignored) {
+                        ignite = IgnitionEx.start(new IgniteConfiguration(cfg), rsrcCtx);
+                    }
+                }
+
+                // Check if grid is not null - started properly.
+                if (ignite != null)
+                    igniteInstanceNames.add(ignite.name());
+            }
+        }
+        catch (IgniteCheckedException e) {
+            // Stop started grids only.
+            for (String name : igniteInstanceNames)
+                G.stop(name, true);
+
+            throw new IgniteException(""Failed to start Ignite."", e);
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override public void contextDestroyed(ServletContextEvent evt) {
+        // Stop started grids only.
+        for (String name: igniteInstanceNames)
+            G.stop(name, true);
+    }
+
+    /** {@inheritDoc} */
+    @Override public String toString() {
+        return S.toString(ServletContextListenerStartup.class, this);
+    }
+}",95
+6797,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:eclipse/xtext-eclipse.git,https://github.com/eclipse/xtext-eclipse/blob/0c7546b6aaf3644a77fc68eef9f3da368cbbeabd/org.eclipse.xtext.ui.tests/src-gen/org/eclipse/xtext/ui/tests/editor/contentassist/ide/contentassist/antlr/internal/InternalBug304681TestLanguageParser.java/#L20062-L20120,DFA28,"    class DFA28 extends DFA {
+
+        public DFA28(BaseRecognizer recognizer) {
+            this.recognizer = recognizer;
+            this.decisionNumber = 28;
+            this.eot = dfa_9;
+            this.eof = dfa_21;
+            this.min = dfa_10;
+            this.max = dfa_11;
+            this.accept = dfa_12;
+            this.special = dfa_13;
+            this.transition = dfa_14;
+        }
+        public String getDescription() {
+            return ""4005:2: ( rule__Object__UnorderedGroup_5__5 )?"";
+        }
+        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA28_0 = input.LA(1);
+
+                         
+                        int index28_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( LA28_0 == 19 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 0) ) {s = 1;}
+
+                        else if ( LA28_0 == 20 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 1) ) {s = 2;}
+
+                        else if ( LA28_0 == 21 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 2) ) {s = 3;}
+
+                        else if ( LA28_0 == 33 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 3) ) {s = 4;}
+
+                        else if ( LA28_0 == 26 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 5;}
+
+                        else if ( LA28_0 == 27 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 6;}
+
+                        else if ( LA28_0 == 22 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 5) ) {s = 7;}
+
+                        else if ( LA28_0 == 24 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 6) ) {s = 8;}
+
+                        else if ( LA28_0 == 25 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 7) ) {s = 9;}
+
+                        else if ( (LA28_0==EOF||LA28_0==17) ) {s = 10;}
+
+                         
+                        input.seek(index28_0);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 28, _s, input);
+            error(nvae);
+            throw nvae;
+        }
+    }",59
+15032,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/contrib/dataimporthandler/src/java/org/apache/solr/handler/dataimport/LogTransformer.java/#L35-L67,LogTransformer,"public class LogTransformer extends Transformer {
+  private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+
+  @Override
+  public Object transformRow(Map<String, Object> row, Context ctx) {
+    String expr = ctx.getEntityAttribute(LOG_TEMPLATE);
+    String level = ctx.replaceTokens(ctx.getEntityAttribute(LOG_LEVEL));
+
+    if (expr == null || level == null) return row;
+
+    if (""info"".equals(level)) {
+      if (log.isInfoEnabled())
+        log.info(ctx.replaceTokens(expr));
+    } else if (""trace"".equals(level)) {
+      if (log.isTraceEnabled())
+        log.trace(ctx.replaceTokens(expr));
+    } else if (""warn"".equals(level)) {
+      if (log.isWarnEnabled())
+        log.warn(ctx.replaceTokens(expr));
+    } else if (""error"".equals(level)) {
+      if (log.isErrorEnabled())
+        log.error(ctx.replaceTokens(expr));
+    } else if (""debug"".equals(level)) {
+      if (log.isDebugEnabled())
+        log.debug(ctx.replaceTokens(expr));
+    }
+
+    return row;
+  }
+
+  public static final String LOG_TEMPLATE = ""logTemplate"";
+  public static final String LOG_LEVEL = ""logLevel"";
+}",33
+15171,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-common/src/gen/thrift/gen-javabean/org/apache/hadoop/hive/metastore/api/ThriftHiveMetastore.java/#L233896-L233981,drop_wm_pool_resultStandardScheme,"    private static class drop_wm_pool_resultStandardScheme extends StandardScheme<drop_wm_pool_result> {
+
+      public void read(org.apache.thrift.protocol.TProtocol iprot, drop_wm_pool_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new WMDropPoolResponse();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // O1
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o1 = new NoSuchObjectException();
+                struct.o1.read(iprot);
+                struct.setO1IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // O2
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o2 = new InvalidOperationException();
+                struct.o2.read(iprot);
+                struct.setO2IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // O3
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o3 = new MetaException();
+                struct.o3.read(iprot);
+                struct.setO3IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+        struct.validate();
+      }
+
+      public void write(org.apache.thrift.protocol.TProtocol oprot, drop_wm_pool_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o1 != null) {
+          oprot.writeFieldBegin(O1_FIELD_DESC);
+          struct.o1.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o2 != null) {
+          oprot.writeFieldBegin(O2_FIELD_DESC);
+          struct.o2.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o3 != null) {
+          oprot.writeFieldBegin(O3_FIELD_DESC);
+          struct.o3.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }",86
+14677,Phi-4,2026-07-10 19:02:10,blob,Java,git@github.com:spring-projects/spring-social.git,https://github.com/spring-projects/spring-social/blob/b2715375f0ee98cda5e2e29728e51943822f938c/spring-social-web/src/main/java/org/springframework/social/connect/web/GenericConnectionStatusView.java/#L91-L138,GenericConnectionStatusHtmlCreator,"	public static class GenericConnectionStatusHtmlCreator {
+		public static String generateConnectionViewHtml(String providerDisplayName, String providerId, UserProfile profile) {
+			String escProviderDisplayName = escape(providerDisplayName);
+			StringBuilder builder = new StringBuilder();
+			if (profile == null) {
+				builder.append(""<h3>Connect to "" + escProviderDisplayName + ""</h3>"");
+				builder.append(""<form action=\""/connect/"");
+				
+				try {
+					String escProviderId = UriUtils.encodePath(providerId, ""UTF-8"");
+					builder.append(escProviderId);
+				} catch (UnsupportedEncodingException e) { /* Default to UTF-8...should be fine.*/ }
+
+				builder.append(""\"" method=\""POST\"">"");
+				builder.append(""<div class=\""formInfo\"">"");
+				builder.append(""<p>You aren't connected to "");
+				builder.append(escProviderDisplayName);
+				builder.append("" yet. Click the button to connect with your "");
+				builder.append(escProviderDisplayName);
+				builder.append("" account.</p>"");
+				builder.append(""</div>"");
+				builder.append(""<p><button type=\""submit\"">Connect to "");
+				builder.append(escProviderDisplayName);
+				builder.append(""</button></p>"");
+				builder.append(""</form>"");
+			} else {
+				String escProfileName = escape(profile.getName());
+				builder.append(""<h3>Connected to "");
+				builder.append(escProviderDisplayName);
+				builder.append(""</h3>"");
+				builder.append(""<p>Hello, "");
+				builder.append(escProfileName);
+				builder.append(""!</p><p>You are now connected to "");
+				builder.append(escProviderDisplayName);
+				String username = profile.getUsername();
+				if (username !=null) {
+					builder.append("" as "");
+					builder.append(escape(username));
+				}
+				builder.append("".</p>"");
+			}
+			return builder.toString();
+		}
+		
+		private static String escape(String in) {
+			return htmlEscape(in).replaceAll(""\\{"", ""&#123;"").replaceAll(""\\}"", ""&#125;"");
+		}
+	}",48

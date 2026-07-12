@@ -1,0 +1,261 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+14771,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/cxf.git,https://github.com/apache/cxf/blob/6bf89e9c8804c8845ec4d38583dd33eea8256439/rt/rs/security/jose-parent/jose/src/main/java/org/apache/cxf/rs/security/jose/jwk/JwkUtils.java/#L448-L469,fromRSAPrivateKey,"    public static JsonWebKey fromRSAPrivateKey(RSAPrivateKey pk, String algo, String kid) {
+        JsonWebKey jwk = prepareRSAJwk(pk.getModulus(), algo, kid);
+        String encodedPrivateExponent = Base64UrlUtility.encode(pk.getPrivateExponent().toByteArray());
+        jwk.setProperty(JsonWebKey.RSA_PRIVATE_EXP, encodedPrivateExponent);
+        if (pk instanceof RSAPrivateCrtKey) {
+            RSAPrivateCrtKey pkCrt = (RSAPrivateCrtKey)pk;
+            jwk.setProperty(JsonWebKey.RSA_PUBLIC_EXP,
+                            Base64UrlUtility.encode(pkCrt.getPublicExponent().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_CRT_COEFFICIENT,
+                            Base64UrlUtility.encode(pkCrt.getCrtCoefficient().toByteArray()));
+        }
+        // ""oth"" can be populated too if needed
+        return jwk;
+    }",22,"YES
+The method exhibits Feature Envy because the majority of its logic revolves around reading specific, detailed parameters from the input object `pk`, especially when it is cast to `RSAPrivateCrtKey`. The code repeatedly calls numerous getters (`getPublicExponent()`, `getPrimeP()`, `getCrtCoefficient()`, etc.) on an external class instance (`pk` or `pkCrt`). This suggests that the responsibility for knowing how these specific cryptographic parameters should be extracted and formatted into JSON Web Key properties belongs within the key object itself (or a dedicated utility related to the key structure), rather than being implemented in this separate mapping method.
+
+To refactor, consider moving the logic responsible for generating the Jwk representation of an `RSAPrivateCrtKey` into that class, or having the key class implement a method like `toJsonWebKeyProperties()` which encapsulates this knowledge.","YES
+The method exhibits Feature Envy because the majority of its logic revolves around reading specific, detailed parameters from the input object `pk`, especially when it is cast to `RSAPrivateCrtKey`. The code repeatedly calls numerous getters (`getPublicExponent()`, `getPrimeP()`, `getCrtCoefficient()`, etc.) on an external class instance (`pk` or `pkCrt`). This suggests that the responsibility for knowing how these specific cryptographic parameters should be extracted and formatted into JSON Web Key properties belongs within the key object itself (or a dedicated utility related to the key structure), rather than being implemented in this separate mapping method.
+
+To refactor, consider moving the logic responsible for generating the Jwk representation of an `RSAPrivateCrtKey` into that class, or having the key class implement a method like `toJsonWebKeyProperties()` which encapsulates this knowledge.",YES,YES,YES
+3173,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/incubator-sentry.git,https://github.com/apache/incubator-sentry/blob/4643f988a5e0ce2b9749e6365edea3a16482de86/sentry-hdfs/sentry-hdfs-common/src/gen/thrift/gen-javabean/org/apache/sentry/hdfs/service/thrift/SentryHDFSService.java/#L1004-L1010,write,"      public void write(org.apache.thrift.protocol.TProtocol oprot, handle_hms_notification_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }",7,"NO
+The code snippet does not exhibit Feature Envy because it is impossible to determine if the method should be using any internal state of its own class. The method's logic relies entirely on external dependencies passed as arguments (`oprot` and `struct`). Since we cannot observe or compare against any private fields or methods belonging to the containing class, we cannot conclude that it is overly reliant on an external class instead of its own encapsulated data.","NO
+The code snippet does not exhibit Feature Envy because it is impossible to determine if the method should be using any internal state of its own class. The method's logic relies entirely on external dependencies passed as arguments (`oprot` and `struct`). Since we cannot observe or compare against any private fields or methods belonging to the containing class, we cannot conclude that it is overly reliant on an external class instead of its own encapsulated data.",YES,NO,YES
+10762,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/fop.git,https://github.com/apache/fop/blob/caced35327f6b6d6eeac2a13543f3c458e902101/fop-core/src/main/java/org/apache/fop/fo/flow/Leader.java/#L72-L106,bind,"    public void bind(PropertyList pList) throws FOPException {
+        super.bind(pList);
+        alignmentAdjust = pList.get(PR_ALIGNMENT_ADJUST).getLength();
+        alignmentBaseline = pList.get(PR_ALIGNMENT_BASELINE).getEnum();
+        baselineShift = pList.get(PR_BASELINE_SHIFT).getLength();
+        dominantBaseline = pList.get(PR_DOMINANT_BASELINE).getEnum();
+        leaderAlignment = pList.get(PR_LEADER_ALIGNMENT).getEnum();
+        leaderLength = pList.get(PR_LEADER_LENGTH).getLengthRange();
+        leaderPattern = pList.get(PR_LEADER_PATTERN).getEnum();
+        leaderPatternWidth = pList.get(PR_LEADER_PATTERN_WIDTH).getLength();
+        // use default rule thickness as a default
+        ruleThickness = getPropertyMakerFor(PR_RULE_THICKNESS).make(pList).getLength();
+        switch(leaderPattern) {
+        case EN_SPACE:
+            // use Space
+            break;
+        case EN_RULE:
+            // the following properties only apply
+            // for leader-pattern = ""rule""
+            ruleStyle = pList.get(PR_RULE_STYLE).getEnum();
+            // use specified rule thickness to override default (established above)
+            ruleThickness = pList.get(PR_RULE_THICKNESS).getLength();
+            break;
+        case EN_DOTS:
+            break;
+        case EN_USECONTENT:
+            // use inline layout manager to create inline areas
+            // add the inline parent multiple times until leader full
+            break;
+        default:
+            throw new RuntimeException(""Invalid leader pattern: "" + leaderPattern);
+        }
+        // letterSpacing = pList.get(PR_LETTER_SPACING);
+        // textShadow = pList.get(PR_TEXT_SHADOW);
+    }",35,"YES
+The code exhibits Feature Envy because the method repeatedly accesses data and calls getter/method chains exclusively on the external object `pList` (an instance of `PropertyList`). The vast majority of lines are dedicated to extracting state information from this parameter (`pList.get(...)`, `.getLength()`, `.getEnum()`, etc.). Instead of encapsulating the logic for property extraction or binding within its own class, it is ""envying"" the structure and methods of `pList`.
+
+To refactor, one should consider moving the responsibility of interpreting the properties from `PropertyList` into a dedicated service object (a mapper or converter) that handles the conversion of `PropertyList` data into the required state for the current class. Alternatively, if this binding logic is complex and related to property interpretation, it might belong in a specialized handler class rather than within the method itself.","YES
+The code exhibits Feature Envy because the method repeatedly accesses data and calls getter/method chains exclusively on the external object `pList` (an instance of `PropertyList`). The vast majority of lines are dedicated to extracting state information from this parameter (`pList.get(...)`, `.getLength()`, `.getEnum()`, etc.). Instead of encapsulating the logic for property extraction or binding within its own class, it is ""envying"" the structure and methods of `pList`.
+
+To refactor, one should consider moving the responsibility of interpreting the properties from `PropertyList` into a dedicated service object (a mapper or converter) that handles the conversion of `PropertyList` data into the required state for the current class. Alternatively, if this binding logic is complex and related to property interpretation, it might belong in a specialized handler class rather than within the method itself.",YES,YES,YES
+8254,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/commons-net.git,https://github.com/apache/commons-net/blob/fb7aae4c64f7d2bf6dced00c49c3ffc428b2d572/src/main/java/org/apache/commons/net/discard/DiscardUDPClient.java/#L63-L71,send,"    public void send(byte[] data, int length, InetAddress host, int port)
+    throws IOException
+    {
+        _sendPacket.setData(data);
+        _sendPacket.setLength(length);
+        _sendPacket.setAddress(host);
+        _sendPacket.setPort(port);
+        _socket_.send(_sendPacket);
+    }",9,"YES
+The method is highly coupled and appears to be acting as an orchestrator that knows too much about the internal workings of its dependencies (`_sendPacket` and `_socket_`). While it uses its own class's state variables, the logic dictates a specific sequence of setter calls on `_sendPacket` (e.g., setting data, then length, then address, etc.).
+
+If the responsibility for packaging and configuring the packet belongs entirely to the `_sendPacket` object, that configuration logic should ideally be moved into a method within the `_sendPacket` class itself. The calling class would then simply call `_sendPacket.configure(data, length, host, port)` instead of manually setting each property. This reduces the dependency on the external class's setters and improves encapsulation.","YES
+The method is highly coupled and appears to be acting as an orchestrator that knows too much about the internal workings of its dependencies (`_sendPacket` and `_socket_`). While it uses its own class's state variables, the logic dictates a specific sequence of setter calls on `_sendPacket` (e.g., setting data, then length, then address, etc.).
+
+If the responsibility for packaging and configuring the packet belongs entirely to the `_sendPacket` object, that configuration logic should ideally be moved into a method within the `_sendPacket` class itself. The calling class would then simply call `_sendPacket.configure(data, length, host, port)` instead of manually setting each property. This reduces the dependency on the external class's setters and improves encapsulation.",YES,YES,YES
+1807,gemma4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/xtext-idea.git,https://github.com/eclipse/xtext-idea/blob/3aa1424ae35f1942dd7c3a457057006f9131de5e/org.eclipse.xtext.core.idea.tests/src-gen/org/eclipse/xtext/parser/assignments/idea/highlighting/AssignmentsTestLanguageBaseColorSettingsPage.java/#L13-L16,getDisplayName,"	@Override
+	public String getDisplayName() {
+		return AssignmentsTestLanguageLanguage.INSTANCE.getDisplayName();
+	}",4,"YES
+The code exhibits Feature Envy because the method `getDisplayName()` does not use any data or methods of the containing class (the class where this method resides). Instead, its entire functionality is dedicated solely to calling a method (`getDisplayName()`) belonging to an external class instance (`AssignmentsTestLanguageLanguage.INSTANCE`). This suggests that the responsibility for determining and providing the display name belongs entirely within `AssignmentsTestLanguageLanguage`, and the current class is merely acting as a proxy or wrapper for that feature, thus ""envying"" the functionality of the other class.","YES
+The code exhibits Feature Envy because the method `getDisplayName()` does not use any data or methods of the containing class (the class where this method resides). Instead, its entire functionality is dedicated solely to calling a method (`getDisplayName()`) belonging to an external class instance (`AssignmentsTestLanguageLanguage.INSTANCE`). This suggests that the responsibility for determining and providing the display name belongs entirely within `AssignmentsTestLanguageLanguage`, and the current class is merely acting as a proxy or wrapper for that feature, thus ""envying"" the functionality of the other class.",YES,YES,YES
+10776,gemma4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/xtext-extras.git,https://github.com/eclipse/xtext-extras/blob/5634c291880cd46fe2f8e9a47e48ef88b85e8bda/org.eclipse.xtext.xbase/src-gen/org/eclipse/xtext/xbase/annotations/parser/antlr/internal/InternalXbaseWithAnnotationsParser.java/#L22612-L22671,specialStateTransition,"        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA60_0 = input.LA(1);
+
+                         
+                        int index60_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (LA60_0==RULE_ID) ) {s = 1;}
+
+                        else if ( (LA60_0==14) ) {s = 2;}
+
+                        else if ( (LA60_0==39) && (synpred33_InternalXbaseWithAnnotations())) {s = 3;}
+
+                        else if ( ((LA60_0>=RULE_STRING && LA60_0<=RULE_DECIMAL)||(LA60_0>=18 && LA60_0<=19)||LA60_0==26||(LA60_0>=42 && LA60_0<=43)||LA60_0==48||LA60_0==55||LA60_0==59||LA60_0==61||(LA60_0>=65 && LA60_0<=67)||(LA60_0>=70 && LA60_0<=82)||LA60_0==84) ) {s = 4;}
+
+                         
+                        input.seek(index60_0);
+                        if ( s>=0 ) return s;
+                        break;
+                    case 1 : 
+                        int LA60_1 = input.LA(1);
+
+                         
+                        int index60_1 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (synpred33_InternalXbaseWithAnnotations()) ) {s = 3;}
+
+                        else if ( (true) ) {s = 4;}
+
+                         
+                        input.seek(index60_1);
+                        if ( s>=0 ) return s;
+                        break;
+                    case 2 : 
+                        int LA60_2 = input.LA(1);
+
+                         
+                        int index60_2 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (synpred33_InternalXbaseWithAnnotations()) ) {s = 3;}
+
+                        else if ( (true) ) {s = 4;}
+
+                         
+                        input.seek(index60_2);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 60, _s, input);
+            error(nvae);
+            throw nvae;
+        }",60,"YES
+The code exhibits Feature Envy.
+
+**Explanation:**
+Feature Envy occurs when a method interacts more frequently with the data or methods of another class than with those of its own class. In this method, `specialStateTransition`, nearly all the logic within the `switch` statement is dedicated to interacting with the external object `input` (which is cast to a `TokenStream`).
+
+The method repeatedly calls external methods like `input.LA(1)`, `input.index()`, `input.rewind()`, and `input.seek()` to perform its state transition checks. The logic's entire purpose is dictated by the structural details of how the `TokenStream` object functions (i.e., token lookahead, index management). It does not seem to utilize or rely on any significant internal state or methods of the class it belongs to; instead, it ""envies"" the functionality and data access mechanisms of the external `TokenStream` object.
+
+**Refactoring Suggestion:**
+The responsibility for determining the next state based on token lookahead is inherently tied to the parsing context provided by the `TokenStream`. If this method's logic were complex or related to core business rules, those rules should ideally be moved into a dedicated parser component that encapsulates the transition logic and accepts the necessary stream/context object. Alternatively, if possible, the state transition logic itself could be encapsulated in a State Machine class that takes the `TokenStream` as an argument but owns the transition mapping, keeping the calling method cleaner.","YES
+The code exhibits Feature Envy.
+
+**Explanation:**
+Feature Envy occurs when a method interacts more frequently with the data or methods of another class than with those of its own class. In this method, `specialStateTransition`, nearly all the logic within the `switch` statement is dedicated to interacting with the external object `input` (which is cast to a `TokenStream`).
+
+The method repeatedly calls external methods like `input.LA(1)`, `input.index()`, `input.rewind()`, and `input.seek()` to perform its state transition checks. The logic's entire purpose is dictated by the structural details of how the `TokenStream` object functions (i.e., token lookahead, index management). It does not seem to utilize or rely on any significant internal state or methods of the class it belongs to; instead, it ""envies"" the functionality and data access mechanisms of the external `TokenStream` object.
+
+**Refactoring Suggestion:**
+The responsibility for determining the next state based on token lookahead is inherently tied to the parsing context provided by the `TokenStream`. If this method's logic were complex or related to core business rules, those rules should ideally be moved into a dedicated parser component that encapsulates the transition logic and accepts the necessary stream/context object. Alternatively, if possible, the state transition logic itself could be encapsulated in a State Machine class that takes the `TokenStream` as an argument but owns the transition mapping, keeping the calling method cleaner.",YES,YES,YES
+9334,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/hyracks-fullstack/hyracks/hyracks-storage-am-lsm-rtree/src/main/java/org/apache/hyracks/storage/am/lsm/rtree/dataflow/LSMRTreeWithAntiMatterLocalResource.java/#L96-L109,createInstance,"    @Override
+    public ILSMIndex createInstance(INCServiceContext serviceCtx) throws HyracksDataException {
+        IIOManager ioManager = serviceCtx.getIoManager();
+        FileReference file = ioManager.resolve(path);
+        List<IVirtualBufferCache> virtualBufferCaches = vbcProvider.getVirtualBufferCaches(serviceCtx, file);
+        ioOpCallbackFactory.initialize(serviceCtx, this);
+        return LSMRTreeUtils.createLSMTreeWithAntiMatterTuples(ioManager, virtualBufferCaches, file,
+                storageManager.getBufferCache(serviceCtx), typeTraits, cmpFactories, btreeCmpFactories,
+                valueProviderFactories, rtreePolicyType,
+                mergePolicyFactory.createMergePolicy(mergePolicyProperties, serviceCtx),
+                opTrackerProvider.getOperationTracker(serviceCtx, this), ioSchedulerProvider.getIoScheduler(serviceCtx),
+                ioOpCallbackFactory, linearizeCmpFactory, rtreeFields, filterTypeTraits, filterCmpFactories,
+                filterFields, durable, isPointMBR, metadataPageManagerFactory);
+    }",14,"NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts more frequently with the data or methods of another class than with those of its own class. In this example, the method acts primarily as an assembler or factory. While it relies heavily on multiple external dependencies (like `ioManager`, `vbcProvider`, `storageManager`, etc.) to gather parameters, it is not repeatedly calling helper methods or accessing state from a *single* foreign object while ignoring its own class context. Instead, it coordinates data gathering and passes the complete set of required components into a dedicated utility method (`LSMRTreeUtils.createLSMTreeWithAntiMatterTuples`), which encapsulates the complex creation logic. The complexity here is high coupling and poor cohesion (the ""God Object"" smell), but not Feature Envy.","NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts more frequently with the data or methods of another class than with those of its own class. In this example, the method acts primarily as an assembler or factory. While it relies heavily on multiple external dependencies (like `ioManager`, `vbcProvider`, `storageManager`, etc.) to gather parameters, it is not repeatedly calling helper methods or accessing state from a *single* foreign object while ignoring its own class context. Instead, it coordinates data gathering and passes the complete set of required components into a dedicated utility method (`LSMRTreeUtils.createLSMTreeWithAntiMatterTuples`), which encapsulates the complex creation logic. The complexity here is high coupling and poor cohesion (the ""God Object"" smell), but not Feature Envy.",YES,NO,YES
+9355,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/hbase/index/write/IndexWriter.java/#L87-L100,getFailurePolicy,"  public static IndexFailurePolicy getFailurePolicy(RegionCoprocessorEnvironment env)
+      throws IOException {
+    Configuration conf = env.getConfiguration();
+    try {
+      IndexFailurePolicy committer =
+          conf.getClass(INDEX_FAILURE_POLICY_CONF_KEY, PhoenixIndexFailurePolicy.class,
+            IndexFailurePolicy.class).newInstance();
+      return committer;
+    } catch (InstantiationException e) {
+      throw new IOException(e);
+    } catch (IllegalAccessException e) {
+      throw new IOException(e);
+    }
+  }",14,"YES
+The code exhibits Feature Envy because the method's core logic revolves entirely around interacting with methods of external objects (`env` and subsequently `conf`). The method does not perform much calculation or utilize its own class's internal state (as it is a static method). Instead, it delegates all critical steps—retrieving configuration, identifying classes, and instantiating the policy object—by calling methods on `env.getConfiguration()` (`conf.getClass(...)`). This suggests that the responsibility for determining the correct failure policy based on the environment's configuration details might belong within the `RegionCoprocessorEnvironment` class itself, or perhaps a dedicated factory service that encapsulates this complex dependency logic.","YES
+The code exhibits Feature Envy because the method's core logic revolves entirely around interacting with methods of external objects (`env` and subsequently `conf`). The method does not perform much calculation or utilize its own class's internal state (as it is a static method). Instead, it delegates all critical steps—retrieving configuration, identifying classes, and instantiating the policy object—by calling methods on `env.getConfiguration()` (`conf.getClass(...)`). This suggests that the responsibility for determining the correct failure policy based on the environment's configuration details might belong within the `RegionCoprocessorEnvironment` class itself, or perhaps a dedicated factory service that encapsulates this complex dependency logic.",YES,YES,YES
+3063,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/tinkerpop.git,https://github.com/apache/tinkerpop/blob/7d9df0f0acf08f9e675ca7b337fc5e0243c09b53/gremlin-core/src/main/java/org/apache/tinkerpop/gremlin/process/traversal/util/TraversalUtil.java/#L99-L103,applyAll,"    public static final <S, E> Iterator<E> applyAll(final S start, final Traversal.Admin<S, E> traversal) {
+        traversal.reset();
+        traversal.addStart(traversal.getTraverserGenerator().generate(start, traversal.getStartStep(), 1l));
+        return traversal; // flatMap
+    }",5,"YES
+The method interacts almost exclusively with the methods of the external object `traversal` (of type `Traversal.Admin<S, E>`). All core operations—`reset()`, `getTraverserGenerator()`, `addStart()`—are calls to this argument rather than utilizing internal state or functionality of the class where `applyAll` is defined. This suggests that the logic might be better placed within the `Traversal.Admin` class itself, or perhaps in a dedicated factory/builder pattern associated with traversal setup, thereby reducing its reliance on external object APIs.","YES
+The method interacts almost exclusively with the methods of the external object `traversal` (of type `Traversal.Admin<S, E>`). All core operations—`reset()`, `getTraverserGenerator()`, `addStart()`—are calls to this argument rather than utilizing internal state or functionality of the class where `applyAll` is defined. This suggests that the logic might be better placed within the `Traversal.Admin` class itself, or perhaps in a dedicated factory/builder pattern associated with traversal setup, thereby reducing its reliance on external object APIs.",YES,YES,YES
+6853,gemma4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/che.git,https://github.com/eclipse/che/blob/c5498c2ac562cd8a2fc79a6bb0446d291f05a201/wsagent/che-core-api-languageserver/src/main/java/org/eclipse/che/api/languageserver/InitializeParamsProvider.java/#L73-L114,get,"  InitializeParams get(String id) throws LanguageServerException {
+    InitializeParams initializeParams = new InitializeParams();
+    LOG.debug(""Initialize params constructing: started"");
+
+    Boolean locality = localityRegistry.get(id);
+    LOG.debug(""Locality: {}"", locality);
+
+    Integer processId = locality ? ProcessIdProvider.get() : null;
+    initializeParams.setProcessId(processId);
+    LOG.debug(""Process id: {}"", processId);
+
+    String projectsRoot = projectsRootRegistry.getOrNull(id);
+
+    String rootPath;
+    if (projectsRoot != null) {
+      rootPath = projectsRoot;
+    } else {
+      rootPath = Paths.get(rootUri).toAbsolutePath().toString();
+    }
+    initializeParams.setRootPath(rootPath);
+    LOG.debug(""Root path: {}"", rootPath);
+
+    String rootUri;
+    if (projectsRoot != null) {
+      rootUri = Paths.get(projectsRoot).toUri().toString();
+    } else {
+      rootUri = this.rootUri.toString();
+    }
+    initializeParams.setRootUri(rootUri);
+    LOG.debug(""Root URI: {}"", rootUri);
+
+    ClientCapabilities capabilities = ClientCapabilitiesProvider.get();
+    initializeParams.setCapabilities(capabilities);
+    LOG.debug(""Client capabilities: {}"", capabilities);
+
+    String clientName = ClientCapabilitiesProvider.CLIENT_NAME;
+    initializeParams.setClientName(clientName);
+    LOG.debug(""Client name: {}"", clientName);
+
+    LOG.debug(""Initialize params constructing: finished"");
+    return initializeParams;
+  }",42,"NO
+The code does not strongly exhibit Feature Envy. Feature Envy occurs when a method interacts disproportionately with the data or methods of *one* external class compared to its own internal state, suggesting that the method should belong in that external class. This method, however, acts as an orchestrator, gathering necessary parameters by interacting equally with multiple disparate services and registries (`localityRegistry`, `projectsRootRegistry`, `ProcessIdProvider`, `ClientCapabilitiesProvider`) to construct a final object (`InitializeParams`). The issue here is poor separation of concerns (a God method/Service Locator anti-pattern), but it doesn't specifically demonstrate the imbalance required for Feature Envy.","NO
+The code does not strongly exhibit Feature Envy. Feature Envy occurs when a method interacts disproportionately with the data or methods of *one* external class compared to its own internal state, suggesting that the method should belong in that external class. This method, however, acts as an orchestrator, gathering necessary parameters by interacting equally with multiple disparate services and registries (`localityRegistry`, `projectsRootRegistry`, `ProcessIdProvider`, `ClientCapabilitiesProvider`) to construct a final object (`InitializeParams`). The issue here is poor separation of concerns (a God method/Service Locator anti-pattern), but it doesn't specifically demonstrate the imbalance required for Feature Envy.",YES,NO,YES

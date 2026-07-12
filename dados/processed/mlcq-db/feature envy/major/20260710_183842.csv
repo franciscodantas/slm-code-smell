@@ -1,0 +1,151 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+14771,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/cxf.git,https://github.com/apache/cxf/blob/6bf89e9c8804c8845ec4d38583dd33eea8256439/rt/rs/security/jose-parent/jose/src/main/java/org/apache/cxf/rs/security/jose/jwk/JwkUtils.java/#L448-L469,fromRSAPrivateKey,"    public static JsonWebKey fromRSAPrivateKey(RSAPrivateKey pk, String algo, String kid) {
+        JsonWebKey jwk = prepareRSAJwk(pk.getModulus(), algo, kid);
+        String encodedPrivateExponent = Base64UrlUtility.encode(pk.getPrivateExponent().toByteArray());
+        jwk.setProperty(JsonWebKey.RSA_PRIVATE_EXP, encodedPrivateExponent);
+        if (pk instanceof RSAPrivateCrtKey) {
+            RSAPrivateCrtKey pkCrt = (RSAPrivateCrtKey)pk;
+            jwk.setProperty(JsonWebKey.RSA_PUBLIC_EXP,
+                            Base64UrlUtility.encode(pkCrt.getPublicExponent().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_CRT_COEFFICIENT,
+                            Base64UrlUtility.encode(pkCrt.getCrtCoefficient().toByteArray()));
+        }
+        // ""oth"" can be populated too if needed
+        return jwk;
+    }",22
+3173,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/incubator-sentry.git,https://github.com/apache/incubator-sentry/blob/4643f988a5e0ce2b9749e6365edea3a16482de86/sentry-hdfs/sentry-hdfs-common/src/gen/thrift/gen-javabean/org/apache/sentry/hdfs/service/thrift/SentryHDFSService.java/#L1004-L1010,write,"      public void write(org.apache.thrift.protocol.TProtocol oprot, handle_hms_notification_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }",7
+8254,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/commons-net.git,https://github.com/apache/commons-net/blob/fb7aae4c64f7d2bf6dced00c49c3ffc428b2d572/src/main/java/org/apache/commons/net/discard/DiscardUDPClient.java/#L63-L71,send,"    public void send(byte[] data, int length, InetAddress host, int port)
+    throws IOException
+    {
+        _sendPacket.setData(data);
+        _sendPacket.setLength(length);
+        _sendPacket.setAddress(host);
+        _sendPacket.setPort(port);
+        _socket_.send(_sendPacket);
+    }",9
+1807,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:eclipse/xtext-idea.git,https://github.com/eclipse/xtext-idea/blob/3aa1424ae35f1942dd7c3a457057006f9131de5e/org.eclipse.xtext.core.idea.tests/src-gen/org/eclipse/xtext/parser/assignments/idea/highlighting/AssignmentsTestLanguageBaseColorSettingsPage.java/#L13-L16,getDisplayName,"	@Override
+	public String getDisplayName() {
+		return AssignmentsTestLanguageLanguage.INSTANCE.getDisplayName();
+	}",4
+9334,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/hyracks-fullstack/hyracks/hyracks-storage-am-lsm-rtree/src/main/java/org/apache/hyracks/storage/am/lsm/rtree/dataflow/LSMRTreeWithAntiMatterLocalResource.java/#L96-L109,createInstance,"    @Override
+    public ILSMIndex createInstance(INCServiceContext serviceCtx) throws HyracksDataException {
+        IIOManager ioManager = serviceCtx.getIoManager();
+        FileReference file = ioManager.resolve(path);
+        List<IVirtualBufferCache> virtualBufferCaches = vbcProvider.getVirtualBufferCaches(serviceCtx, file);
+        ioOpCallbackFactory.initialize(serviceCtx, this);
+        return LSMRTreeUtils.createLSMTreeWithAntiMatterTuples(ioManager, virtualBufferCaches, file,
+                storageManager.getBufferCache(serviceCtx), typeTraits, cmpFactories, btreeCmpFactories,
+                valueProviderFactories, rtreePolicyType,
+                mergePolicyFactory.createMergePolicy(mergePolicyProperties, serviceCtx),
+                opTrackerProvider.getOperationTracker(serviceCtx, this), ioSchedulerProvider.getIoScheduler(serviceCtx),
+                ioOpCallbackFactory, linearizeCmpFactory, rtreeFields, filterTypeTraits, filterCmpFactories,
+                filterFields, durable, isPointMBR, metadataPageManagerFactory);
+    }",14
+9355,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/hbase/index/write/IndexWriter.java/#L87-L100,getFailurePolicy,"  public static IndexFailurePolicy getFailurePolicy(RegionCoprocessorEnvironment env)
+      throws IOException {
+    Configuration conf = env.getConfiguration();
+    try {
+      IndexFailurePolicy committer =
+          conf.getClass(INDEX_FAILURE_POLICY_CONF_KEY, PhoenixIndexFailurePolicy.class,
+            IndexFailurePolicy.class).newInstance();
+      return committer;
+    } catch (InstantiationException e) {
+      throw new IOException(e);
+    } catch (IllegalAccessException e) {
+      throw new IOException(e);
+    }
+  }",14
+3063,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/tinkerpop.git,https://github.com/apache/tinkerpop/blob/7d9df0f0acf08f9e675ca7b337fc5e0243c09b53/gremlin-core/src/main/java/org/apache/tinkerpop/gremlin/process/traversal/util/TraversalUtil.java/#L99-L103,applyAll,"    public static final <S, E> Iterator<E> applyAll(final S start, final Traversal.Admin<S, E> traversal) {
+        traversal.reset();
+        traversal.addStart(traversal.getTraverserGenerator().generate(start, traversal.getStartStep(), 1l));
+        return traversal; // flatMap
+    }",5
+10192,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:eclipse/dawnsci.git,https://github.com/eclipse/dawnsci/blob/1131d5c65e9e8ea98141eecee1743cf1053544f4/org.eclipse.dawnsci.analysis.dataset/src/org/eclipse/dawnsci/analysis/dataset/roi/fitting/EllipseFitter.java/#L486-L512,generateCoordinates,"	public static Dataset[] generateCoordinates(Dataset angles, final double[] geometricParameters) {
+		if (geometricParameters.length != PARAMETERS)
+			throw new IllegalArgumentException(""Need "" + PARAMETERS + "" parameters"");
+
+		Dataset[] coords = new Dataset[2];
+
+		DoubleDataset x = DatasetFactory.zeros(DoubleDataset.class, angles.getShape());
+		DoubleDataset y = DatasetFactory.zeros(DoubleDataset.class, angles.getShape());
+		coords[0] = x;
+		coords[1] = y;
+
+		final double ca = Math.cos(geometricParameters[2]);
+		final double sa = Math.sin(geometricParameters[2]);
+		final IndexIterator it = angles.getIterator();
+
+		int i = 0;
+		
+		while (it.hasNext()) {
+			final double t = angles.getElementDoubleAbs(it.index);
+			final double ct = Math.cos(t);
+			final double st = Math.sin(t);
+			x.setAbs(i, geometricParameters[3] + geometricParameters[0]*ca*ct - geometricParameters[1]*sa*st);
+			y.setAbs(i, geometricParameters[4] + geometricParameters[0]*sa*ct + geometricParameters[1]*ca*st);
+			i++;
+		}
+		return coords;
+	}",27
+12606,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/oozie.git,https://github.com/apache/oozie/blob/491e73ee9f941dfb25dfe92121fb033295ef42ee/core/src/main/java/org/apache/oozie/sla/SLACalculatorMemory.java/#L540-L560,reloadExpectedTimeAndConfig,"    public void reloadExpectedTimeAndConfig(SLACalcStatus slaCalc) throws JPAExecutorException {
+        SLARegistrationBean regBean = SLARegistrationQueryExecutor.getInstance().get(
+                SLARegQuery.GET_SLA_EXPECTED_VALUE_CONFIG, slaCalc.getId());
+
+        if (regBean.getExpectedDuration() > 0) {
+            slaCalc.getSLARegistrationBean().setExpectedDuration(regBean.getExpectedDuration());
+        }
+        if (regBean.getExpectedEnd() != null) {
+            slaCalc.getSLARegistrationBean().setExpectedEnd(regBean.getExpectedEnd());
+        }
+        if (regBean.getExpectedStart() != null) {
+            slaCalc.getSLARegistrationBean().setExpectedStart(regBean.getExpectedStart());
+        }
+        if (regBean.getSLAConfigMap().containsKey(OozieClient.SLA_DISABLE_ALERT)) {
+            slaCalc.getSLARegistrationBean().addToSLAConfigMap(OozieClient.SLA_DISABLE_ALERT,
+                    regBean.getSLAConfigMap().get(OozieClient.SLA_DISABLE_ALERT));
+        }
+        if (regBean.getNominalTime() != null) {
+            slaCalc.getSLARegistrationBean().setNominalTime(regBean.getNominalTime());
+        }
+    }",21
+14655,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/tomcat.git,https://github.com/apache/tomcat/blob/a9c1a0661198d9ba37c1facd8385fe05d538c4ad/java/org/apache/tomcat/util/descriptor/web/WebXml.java/#L1961-L1987,mergeResourceMap,"    private <T extends ResourceBase> boolean mergeResourceMap(
+            Map<String, T> fragmentResources, Map<String, T> mainResources,
+            Map<String, T> tempResources, WebXml fragment) {
+        for (T resource : fragmentResources.values()) {
+            String resourceName = resource.getName();
+            if (mainResources.containsKey(resourceName)) {
+                mainResources.get(resourceName).getInjectionTargets().addAll(
+                        resource.getInjectionTargets());
+            } else {
+                // Not defined in main web.xml
+                T existingResource = tempResources.get(resourceName);
+                if (existingResource != null) {
+                    if (!existingResource.equals(resource)) {
+                        log.error(sm.getString(
+                                ""webXml.mergeConflictResource"",
+                                resourceName,
+                                fragment.getName(),
+                                fragment.getURL()));
+                        return false;
+                    }
+                } else {
+                    tempResources.put(resourceName, resource);
+                }
+            }
+        }
+        return true;
+    }",27

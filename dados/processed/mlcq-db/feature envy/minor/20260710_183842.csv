@@ -1,0 +1,150 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+3714,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/uima-uimaj.git,https://github.com/apache/uima-uimaj/blob/e79c33b5a3e4c25afb407e68e98df1829a68e5a7/uimaj-core/src/main/java/org/apache/uima/impl/ChildUimaContext_impl.java/#L101-L103,getInstrumentationFacility,"  public InstrumentationFacility getInstrumentationFacility() {
+    return getRootContext().getInstrumentationFacility();
+  }",3
+10778,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/jclouds.git,https://github.com/apache/jclouds/blob/c2670079fabe74f163f43fbade0866469f7a84ec/compute/src/main/java/org/jclouds/compute/predicates/OperatingSystemPredicates.java/#L38-L59,isUnix,"   public static Predicate<OperatingSystem> isUnix() {
+      return new Predicate<OperatingSystem>() {
+         @Override
+         public boolean apply(OperatingSystem os) {
+            if (os.getFamily() != null) {
+               switch (os.getFamily()) {
+                  case WINDOWS:
+                     return false;
+               }
+            }
+            for (String toMatch : searchStrings(os))
+               if (toMatch != null && toMatch.toLowerCase().indexOf(""windows"") != -1)
+                  return false;
+            return true;
+         }
+
+         @Override
+         public String toString() {
+            return ""isUnix()"";
+         }
+      };
+   }",22
+6250,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/coprocessor/generated/MetaDataProtos.java/#L8189-L8194,parseFrom,"    public static org.apache.phoenix.coprocessor.generated.MetaDataProtos.CreateFunctionRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return PARSER.parseFrom(input, extensionRegistry);
+    }",6
+12800,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/base/src/main/java/org/apache/accumulo/server/util/ListVolumesUsed.java/#L61-L75,listZookeeper,"  private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println(""Listing volumes referenced in zookeeper"");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println(""\tVolume : "" + volume);
+
+  }",15
+3055,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/core/src/java/org/apache/solr/handler/admin/SecurityConfHandlerLocal.java/#L99-L103,securityConfEdited,"  @Override
+  protected void securityConfEdited() {
+    // Need to call explicitly since we will not get notified of changes to local security.json
+    cores.securityNodeChanged();
+  }",5
+15200,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/directory-kerby.git,https://github.com/apache/directory-kerby/blob/19fa650424f60d23d1c1bf0af4bb80ffcb8d8843/kerby-kerb/kerb-gssapi/src/main/java/org/apache/kerby/kerberos/kerb/gss/GssMechFactory.java/#L113-L135,getCredentialElement,"    public GSSCredentialSpi getCredentialElement(GSSNameSpi name,
+                                                 int initLifetime,
+                                                 int acceptLifetime,
+                                                 int usage)
+            throws GSSException {
+        if (name != null && !(name instanceof GssNameElement)) {
+            name = GssNameElement.getInstance(name.toString(), name.getStringNameType());
+        }
+
+        GssCredElement credElement;
+
+        if (usage == GSSCredential.INITIATE_ONLY) {
+            credElement = GssInitCred.getInstance(caller, (GssNameElement) name, initLifetime);
+        } else if (usage == GSSCredential.ACCEPT_ONLY) {
+            credElement = GssAcceptCred.getInstance(caller, (GssNameElement) name, acceptLifetime);
+        } else if (usage == GSSCredential.INITIATE_AND_ACCEPT) {
+            throw new GSSException(GSSException.FAILURE, -1, ""Unsupported usage mode: INITIATE_AND_ACCEPT"");
+        } else {
+            throw new GSSException(GSSException.FAILURE, -1, ""Unknown usage mode: "" + usage);
+        }
+
+        return credElement;
+    }",23
+4632,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-app/src/main/java/org/apache/asterix/hyracks/bootstrap/ApplicationConfigurator.java/#L45-L65,registerConfigOptions,"    static void registerConfigOptions(IConfigManager configManager) {
+        AsterixProperties.registerConfigOptions(configManager);
+        ControllerConfig.Option.DEFAULT_DIR
+                .setDefaultValue(FileUtil.joinPath(System.getProperty(ConfigurationUtil.JAVA_IO_TMPDIR), ""asterixdb""));
+        NCConfig.Option.APP_CLASS.setDefaultValue(NCApplication.class.getName());
+        CCConfig.Option.APP_CLASS.setDefaultValue(CCApplication.class.getName());
+        try {
+            InputStream propertyStream =
+                    ApplicationConfigurator.class.getClassLoader().getResourceAsStream(""git.properties"");
+            if (propertyStream != null) {
+                Properties gitProperties = new Properties();
+                gitProperties.load(propertyStream);
+                StringWriter sw = new StringWriter();
+                gitProperties.store(sw, null);
+                configManager.setVersionString(sw.toString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+
+    }",21
+12403,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.base/share/classes/jdk/internal/reflect/UnsafeIntegerFieldAccessorImpl.java/#L72-L99,set,"    public void set(Object obj, Object value)
+        throws IllegalArgumentException, IllegalAccessException
+    {
+        ensureObj(obj);
+        if (isFinal) {
+            throwFinalFieldIllegalAccessException(value);
+        }
+        if (value == null) {
+            throwSetIllegalArgumentException(value);
+        }
+        if (value instanceof Byte) {
+            unsafe.putInt(obj, fieldOffset, ((Byte) value).byteValue());
+            return;
+        }
+        if (value instanceof Short) {
+            unsafe.putInt(obj, fieldOffset, ((Short) value).shortValue());
+            return;
+        }
+        if (value instanceof Character) {
+            unsafe.putInt(obj, fieldOffset, ((Character) value).charValue());
+            return;
+        }
+        if (value instanceof Integer) {
+            unsafe.putInt(obj, fieldOffset, ((Integer) value).intValue());
+            return;
+        }
+        throwSetIllegalArgumentException(value);
+    }",28
+693,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:eclipse/che.git,https://github.com/eclipse/che/blob/c5498c2ac562cd8a2fc79a6bb0446d291f05a201/core/commons/che-core-commons-inject/src/main/java/org/eclipse/che/inject/lifecycle/LifecycleModule.java/#L40-L50,equals,"    @Override
+    public boolean equals(Object o) {
+      if (this == o) {
+        return true;
+      }
+      if (!(o instanceof Key)) {
+        return false;
+      }
+      Key key = (Key) o;
+      return annotationType.equals(key.annotationType) && type.equals(key.type);
+    }",11
+13108,Phi-4,2026-07-10 18:38:44,feature envy,Java,git@github.com:apache/pulsar.git,https://github.com/apache/pulsar/blob/044daf8d61328265640a5b3e5008fc04fac73efa/pulsar-client/src/main/java/org/apache/pulsar/client/impl/ConsumerImpl.java/#L1442-L1456,getLastMessageIdAsync,"    CompletableFuture<MessageId> getLastMessageIdAsync() {
+        if (getState() == State.Closing || getState() == State.Closed) {
+            return FutureUtil
+                .failedFuture(new PulsarClientException.AlreadyClosedException(""Consumer was already closed""));
+        }
+
+        AtomicLong opTimeoutMs = new AtomicLong(client.getConfiguration().getOperationTimeoutMs());
+        Backoff backoff = new Backoff(100, TimeUnit.MILLISECONDS,
+            opTimeoutMs.get() * 2, TimeUnit.MILLISECONDS,
+            0 , TimeUnit.MILLISECONDS);
+        CompletableFuture<MessageId> getLastMessageIdFuture = new CompletableFuture<>();
+
+        internalGetLastMessageIdAsync(backoff, opTimeoutMs, getLastMessageIdFuture);
+        return getLastMessageIdFuture;
+    }",15

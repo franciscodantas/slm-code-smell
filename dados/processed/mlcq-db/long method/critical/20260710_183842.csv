@@ -1,0 +1,51 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+2738,Phi-4,2026-07-10 18:38:45,long method,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-transactions/src/main/java/org/apache/asterix/transaction/management/service/logging/LogManager.java/#L440-L466,getOrderedLogFileIds,"    public List<Long> getOrderedLogFileIds() {
+        File fileLogDir = new File(logDir);
+        String[] logFileNames = null;
+        List<Long> logFileIds = null;
+        if (!fileLogDir.exists()) {
+            LOGGER.log(Level.INFO, ""log dir "" + logDir + "" doesn't exist.  returning empty list"");
+            return Collections.emptyList();
+        }
+        if (!fileLogDir.isDirectory()) {
+            throw new IllegalStateException(""log dir "" + logDir + "" exists but it is not a directory"");
+        }
+        logFileNames = fileLogDir.list((dir, name) -> name.startsWith(logFilePrefix));
+        if (logFileNames == null) {
+            throw new IllegalStateException(""listing of log dir ("" + logDir + "") files returned null. ""
+                    + ""Either an IO error occurred or the dir was just deleted by another process/thread"");
+        }
+        if (logFileNames.length == 0) {
+            LOGGER.log(Level.INFO, ""the log dir ("" + logDir + "") is empty. returning empty list"");
+            return Collections.emptyList();
+        }
+        logFileIds = new ArrayList<>();
+        for (String fileName : logFileNames) {
+            logFileIds.add(Long.parseLong(fileName.substring(logFilePrefix.length() + 1)));
+        }
+        logFileIds.sort(Long::compareTo);
+        return logFileIds;
+    }",27
+3204,Phi-4,2026-07-10 18:38:45,long method,Java,git@github.com:eclipse/org.aspectj.git,https://github.com/eclipse/org.aspectj/blob/370f291c359cd159c5f3f0abd6e9e53e81234a07/tests/bugs1611/pr336880/Second.java/#L4-L9,m,"  public static void m() {
+    C c = new C();
+    E1 e1 = new E1();
+    E2 e2 = new E2();
+    c.foo(e1,e2.getClass());
+  }",6
+3000,Phi-4,2026-07-10 18:38:45,long method,Java,git@github.com:apache/activemq-artemis.git,https://github.com/apache/activemq-artemis/blob/5bd5c610195d6f4a3dd1ac28170727003f8a5a54/artemis-server/src/main/java/org/apache/activemq/artemis/core/management/impl/AddressControlImpl.java/#L347-L363,sendMessage,"   @Override
+   public String sendMessage(final Map<String, String> headers,
+                             final int type,
+                             final String body,
+                             boolean durable,
+                             final String user,
+                             final String password) throws Exception {
+      if (AuditLogger.isEnabled()) {
+         AuditLogger.sendMessage(this, null, headers, type, body, durable, user, ""****"");
+      }
+      try {
+         return sendMessage(addressInfo.getName(), server, headers, type, body, durable, user, password);
+      } catch (Exception e) {
+         e.printStackTrace();
+         throw new IllegalStateException(e.getMessage());
+      }
+   }",17

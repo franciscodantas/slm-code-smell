@@ -1,0 +1,567 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+6352,Phi-4,2026-07-10 18:38:03,data class,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/common/idrepo/lib/src/main/java/org/apache/syncope/common/lib/to/RealmTO.java/#L36-L132,XmlRootElement,"@XmlRootElement(name = ""realm"")
+@XmlType
+public class RealmTO implements EntityTO, TemplatableTO {
+
+    private static final long serialVersionUID = 516330662956254391L;
+
+    private String key;
+
+    private String name;
+
+    private String parent;
+
+    private String fullPath;
+
+    private String accountPolicy;
+
+    private String passwordPolicy;
+
+    private final List<String> actions = new ArrayList<>();
+
+    @XmlJavaTypeAdapter(XmlGenericMapAdapter.class)
+    private final Map<String, AnyTO> templates = new HashMap<>();
+
+    private final Set<String> resources = new HashSet<>();
+
+    @Override
+    public String getKey() {
+        return key;
+    }
+
+    @Override
+    public void setKey(final String key) {
+        this.key = key;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(final String name) {
+        this.name = name;
+    }
+
+    public String getParent() {
+        return parent;
+    }
+
+    public void setParent(final String parent) {
+        this.parent = parent;
+    }
+
+    public String getFullPath() {
+        return fullPath;
+    }
+
+    @PathParam(""fullPath"")
+    public void setFullPath(final String fullPath) {
+        this.fullPath = fullPath;
+    }
+
+    public String getAccountPolicy() {
+        return accountPolicy;
+    }
+
+    public void setAccountPolicy(final String accountPolicy) {
+        this.accountPolicy = accountPolicy;
+    }
+
+    public String getPasswordPolicy() {
+        return passwordPolicy;
+    }
+
+    public void setPasswordPolicy(final String passwordPolicy) {
+        this.passwordPolicy = passwordPolicy;
+    }
+
+    @XmlElementWrapper(name = ""actions"")
+    @XmlElement(name = ""action"")
+    @JsonProperty(""actions"")
+    public List<String> getActions() {
+        return actions;
+    }
+
+    @JsonProperty
+    @Override
+    public Map<String, AnyTO> getTemplates() {
+        return templates;
+    }
+
+    @XmlElementWrapper(name = ""resources"")
+    @XmlElement(name = ""resource"")
+    @JsonProperty(""resources"")
+    public Set<String> getResources() {
+        return resources;
+    }
+
+}",97
+10705,Phi-4,2026-07-10 18:38:03,data class,Java,git@github.com:alibaba/atlas.git,https://github.com/alibaba/atlas/blob/e8c7b3f1ff14b2a1df64321c6992b796cae7d732/atlas-gradle-plugin/atlas-plugin/src/main/java/com/taobao/android/builder/extension/MultiDexConfig.java/#L220-L302,MultiDexConfig,"public class MultiDexConfig {
+
+    private String name;
+
+    public MultiDexConfig(String name) {
+        this.name = name;
+    }
+
+    @Config(title = ""Whether to enable fast"", message = ""Enable atlas , true/false"", order = 0, group = ""atlas"")
+    private boolean fastMultiDex = false;
+
+    @Config(title = ""The extra first dex class list"", message = ""The custom needs to be placed in the entry class in the first dex"", order = 3, group = ""atlas"")
+    private Set<String> firstDexClasses = Sets.newHashSet();
+    /**
+     * dex The number of subcontracting, 0 No restrictions, no two merges
+     */
+    @Config(title = ""dexThe number of"", message = ""0unlimited"", order = 1, group = ""atlas"")
+    private int dexCount;
+
+    public int getMainDexListCount() {
+        return mainDexListCount;
+    }
+
+    public void setMainDexListCount(int mainDexListCount) {
+        this.mainDexListCount = mainDexListCount;
+    }
+
+    private int mainDexListCount;
+
+    @Config(title = ""dexSeparated rules"", message = ""a,b;c,d"", order = 2, group = ""atlas"")
+    private String dexSplitRules;
+
+    @Config(title = ""Does not enter the list of the first dex's blacklist"", message = ""a"", order = 2, group = ""atlas"")
+    private Set<String> mainDexBlackList = Sets.newHashSet();
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public boolean isFastMultiDex() {
+        return fastMultiDex;
+    }
+
+    public void setFastMultiDex(boolean fastMultiDex) {
+        this.fastMultiDex = fastMultiDex;
+    }
+
+    public Set<String> getMainDexBlackList() {
+        return mainDexBlackList;
+    }
+
+    public void setMainDexBlackList(Set<String> mainDexBlackList) {
+        this.mainDexBlackList = mainDexBlackList;
+    }
+
+    public Set<String> getFirstDexClasses() {
+        return firstDexClasses;
+    }
+
+    public void setFirstDexClasses(Set<String> firstDexClasses) {
+        this.firstDexClasses = firstDexClasses;
+    }
+
+    public int getDexCount() {
+        return dexCount;
+    }
+
+    public void setDexCount(int dexCount) {
+        this.dexCount = dexCount;
+    }
+
+    public String getDexSplitRules() {
+        return dexSplitRules;
+    }
+
+    public void setDexSplitRules(String dexSplitRules) {
+        this.dexSplitRules = dexSplitRules;
+    }
+}",83
+4215,Phi-4,2026-07-10 18:38:03,data class,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/core/persistence-jpa/src/main/java/org/apache/syncope/core/persistence/jpa/entity/JPADynRealmMembership.java/#L30-L79,Table,"@Entity
+@Table(name = JPADynRealmMembership.TABLE)
+public class JPADynRealmMembership extends AbstractGeneratedKeyEntity implements DynRealmMembership {
+
+    private static final long serialVersionUID = 8157856850557493134L;
+
+    public static final String TABLE = ""DynRealmMembership"";
+
+    @OneToOne
+    private JPADynRealm dynRealm;
+
+    @ManyToOne
+    private JPAAnyType anyType;
+
+    @NotNull
+    private String fiql;
+
+    @Override
+    public DynRealm getDynRealm() {
+        return dynRealm;
+    }
+
+    @Override
+    public void setDynRealm(final DynRealm dynRealm) {
+        checkType(dynRealm, JPADynRealm.class);
+        this.dynRealm = (JPADynRealm) dynRealm;
+    }
+
+    @Override
+    public AnyType getAnyType() {
+        return anyType;
+    }
+
+    @Override
+    public void setAnyType(final AnyType anyType) {
+        checkType(anyType, JPAAnyType.class);
+        this.anyType = (JPAAnyType) anyType;
+    }
+
+    @Override
+    public String getFIQLCond() {
+        return fiql;
+    }
+
+    @Override
+    public void setFIQLCond(final String fiql) {
+        this.fiql = fiql;
+    }
+
+}",50
+2812,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/hadoop-common.git,https://github.com/apache/hadoop-common/blob/42a61a4fbc88303913c4681f0d40ffcc737e70b5/hadoop-mapreduce-project/hadoop-mapreduce-client/hadoop-mapreduce-client-core/src/main/java/org/apache/hadoop/mapred/MapOutputCollector.java/#L40-L64,LimitedPrivate,"  @InterfaceAudience.LimitedPrivate({""MapReduce""})
+  @InterfaceStability.Unstable
+  public static class Context {
+    private final MapTask mapTask;
+    private final JobConf jobConf;
+    private final TaskReporter reporter;
+
+    public Context(MapTask mapTask, JobConf jobConf, TaskReporter reporter) {
+      this.mapTask = mapTask;
+      this.jobConf = jobConf;
+      this.reporter = reporter;
+    }
+
+    public MapTask getMapTask() {
+      return mapTask;
+    }
+
+    public JobConf getJobConf() {
+      return jobConf;
+    }
+
+    public TaskReporter getReporter() {
+      return reporter;
+    }
+  }",25
+6279,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/activemq.git,https://github.com/apache/activemq/blob/ccf56875b0660214e0a61bd2f8adc418143551fc/activemq-broker/src/main/java/org/apache/activemq/broker/TransportConnectionState.java/#L27-L74,TransportConnectionState,"public class TransportConnectionState extends org.apache.activemq.state.ConnectionState {
+
+    private ConnectionContext context;
+    private TransportConnection connection;
+    private AtomicInteger referenceCounter = new AtomicInteger();
+    private final Object connectionMutex = new Object();
+
+    public TransportConnectionState(ConnectionInfo info, TransportConnection transportConnection) {
+        super(info);
+        connection = transportConnection;
+    }
+
+    public ConnectionContext getContext() {
+        return context;
+    }
+
+    public TransportConnection getConnection() {
+        return connection;
+    }
+
+    public void setContext(ConnectionContext context) {
+        this.context = context;
+    }
+
+    public void setConnection(TransportConnection connection) {
+        this.connection = connection;
+    }
+
+    public int incrementReference() {
+        return referenceCounter.incrementAndGet();
+    }
+
+    public int decrementReference() {
+        return referenceCounter.decrementAndGet();
+    }
+
+	public AtomicInteger getReferenceCounter() {
+		return referenceCounter;
+	}
+
+	public void setReferenceCounter(AtomicInteger referenceCounter) {
+		this.referenceCounter = referenceCounter;
+	}
+
+	public Object getConnectionMutex() {
+		return connectionMutex;
+	}
+}",48
+10364,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:baidu/Jprotobuf-rpc-socket.git,https://github.com/baidu/Jprotobuf-rpc-socket/blob/4422e24c725eaf1f76646f674718bcc8750a4e1d/jprotobuf-rpc-core/src/main/java/com/baidu/jprotobuf/pbrpc/ErrorDataException.java/#L28-L145,ErrorDataException,"public class ErrorDataException extends Exception {
+
+    /** serialVersionUID. */
+    private static final long serialVersionUID = -9052741930614009382L;
+    
+    /** The rpc data package. */
+    private RpcDataPackage rpcDataPackage;
+    
+    /** The error code. */
+    private int errorCode;
+    
+    /**
+     * Gets the error code.
+     *
+     * @return the error code
+     */
+    public int getErrorCode() {
+        return errorCode;
+    }
+
+    /**
+     * Sets the error code.
+     *
+     * @param errorCode the new error code
+     */
+    public void setErrorCode(int errorCode) {
+        this.errorCode = errorCode;
+    }
+
+    /**
+     * Gets the rpc data package.
+     *
+     * @return the rpc data package
+     */
+    public RpcDataPackage getRpcDataPackage() {
+        return rpcDataPackage;
+    }
+
+    /**
+     * Sets the rpc data package.
+     *
+     * @param rpcDataPackage the new rpc data package
+     */
+    public void setRpcDataPackage(RpcDataPackage rpcDataPackage) {
+        this.rpcDataPackage = rpcDataPackage;
+    }
+
+    /**
+     * Instantiates a new error data exception.
+     */
+    public ErrorDataException() {
+        super();
+    }
+
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param message the message
+     * @param cause the cause
+     */
+    public ErrorDataException(String message, Throwable cause) {
+        super(message, cause);
+    }
+    
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param message the message
+     * @param cause the cause
+     * @param errorCode the error code
+     */
+    public ErrorDataException(String message, Throwable cause, int errorCode) {
+        super(message, cause);
+        this.errorCode = errorCode;
+    }
+
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param message the message
+     */
+    public ErrorDataException(String message) {
+        super(message);
+    }
+
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param message the message
+     * @param errorCode the error code
+     */
+    public ErrorDataException(String message, int errorCode) {
+        super(message);
+        this.errorCode = errorCode;
+    }
+    
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param cause the cause
+     */
+    public ErrorDataException(Throwable cause) {
+        super(cause);
+    }
+    
+    /**
+     * Instantiates a new error data exception.
+     *
+     * @param cause the cause
+     * @param errorCode the error code
+     */
+    public ErrorDataException(Throwable cause, int errorCode) {
+        super(cause);
+        this.errorCode = errorCode;
+    }
+
+    
+}",118
+9748,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:eclipse/texlipse.git,https://github.com/eclipse/texlipse/blob/1bc72f856d4144ad0bc9baaa9575457bd7b68e1a/org.eclipse.texlipse/source/org/eclipse/texlipse/builder/XelatexRunner.java/#L20-L55,XelatexRunner,"public class XelatexRunner extends LatexRunner {
+
+    /**
+     * Create a new ProgramRunner.
+     */
+    public XelatexRunner() {
+        super();
+    }
+    
+    protected String getWindowsProgramName() {
+        return ""xelatex.exe"";
+    }
+    
+    protected String getUnixProgramName() {
+        return ""xelatex"";
+    }
+    
+    public String getDescription() {
+        return ""XeLatex program"";
+    }
+    
+    /**
+     * Enable SyncTeX
+     */
+    public String getDefaultArguments() {
+        return ""-synctex=1 ""+super.getDefaultArguments();
+    }
+
+    /**
+     * @return output file format (pdf)
+     */
+    public String getOutputFormat() {
+        return TexlipseProperties.OUTPUT_FORMAT_PDF;
+    }
+
+}",36
+2765,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/core/src/main/java/org/apache/accumulo/core/summary/Gatherer.java/#L617-L656,RowRange,"  public static class RowRange {
+    private Text startRow;
+    private Text endRow;
+
+    public RowRange(KeyExtent ke) {
+      this.startRow = ke.getPrevEndRow();
+      this.endRow = ke.getEndRow();
+    }
+
+    public RowRange(TRowRange trr) {
+      this.startRow = ByteBufferUtil.toText(trr.startRow);
+      this.endRow = ByteBufferUtil.toText(trr.endRow);
+    }
+
+    public RowRange(Text startRow, Text endRow) {
+      this.startRow = startRow;
+      this.endRow = endRow;
+    }
+
+    public Range toRange() {
+      return new Range(startRow, false, endRow, true);
+    }
+
+    public TRowRange toThrift() {
+      return new TRowRange(TextUtil.getByteBuffer(startRow), TextUtil.getByteBuffer(endRow));
+    }
+
+    public Text getStartRow() {
+      return startRow;
+    }
+
+    public Text getEndRow() {
+      return endRow;
+    }
+
+    @Override
+    public String toString() {
+      return startRow + "" "" + endRow;
+    }
+  }",40
+1489,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:spring-projects/spring-integration.git,https://github.com/spring-projects/spring-integration/blob/872302de6e98c1fd34e3192d8e4de244008ca857/spring-integration-mqtt/src/main/java/org/springframework/integration/mqtt/event/MqttMessageDeliveryEvent.java/#L28-L56,SuppressWarnings,"@SuppressWarnings(""serial"")
+public abstract class MqttMessageDeliveryEvent extends MqttIntegrationEvent {
+
+	private final int messageId;
+
+	private final String clientId;
+
+	private final int clientInstance;
+
+	public MqttMessageDeliveryEvent(Object source, int messageId, String clientId, int clientInstance) {
+		super(source);
+		this.messageId = messageId;
+		this.clientId = clientId;
+		this.clientInstance = clientInstance;
+	}
+
+	public int getMessageId() {
+		return this.messageId;
+	}
+
+	public String getClientId() {
+		return this.clientId;
+	}
+
+	public int getClientInstance() {
+		return this.clientInstance;
+	}
+
+}",29
+14997,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/contrib/analytics/src/java/org/apache/solr/analytics/function/mapping/FilterFunction.java/#L462-L501,FloatFilterFunction,"class FloatFilterFunction extends AbstractFloatValue {
+  private final FloatValue baseExpr;
+  private final BooleanValue filterExpr;
+  public static final String name = FilterFunction.name;
+  private final String exprStr;
+  private final ExpressionType funcType;
+  
+  public FloatFilterFunction(FloatValue baseExpr, BooleanValue filterExpr) throws SolrException {
+    this.baseExpr = baseExpr;
+    this.filterExpr = filterExpr;
+    this.exprStr = AnalyticsValueStream.createExpressionString(name,baseExpr,filterExpr);
+    this.funcType = AnalyticsValueStream.determineMappingPhase(exprStr,baseExpr,filterExpr);
+  }
+  
+  boolean exists = false;
+
+  @Override
+  public float getFloat() {
+    float value = baseExpr.getFloat();
+    exists = baseExpr.exists() && filterExpr.getBoolean() && filterExpr.exists();
+    return value;
+  }
+  @Override
+  public boolean exists() {
+    return exists;
+  }
+  
+  @Override
+  public String getName() {
+    return name;
+  }
+  @Override
+  public String getExpressionStr() {
+    return exprStr;
+  }
+  @Override
+  public ExpressionType getExpressionType() {
+    return funcType;
+  }
+}",40

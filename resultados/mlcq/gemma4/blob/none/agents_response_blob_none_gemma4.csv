@@ -1,0 +1,550 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?,2° - Detection,2° - Evaluation,2° - Detected smell?,2° - Evaluator agrees?
+6909,gemma4,2026-07-10,Blob,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-objectstorage/bmc-objectstorage-generated/src/main/java/com/oracle/bmc/objectstorage/responses/UpdateNamespaceMetadataResponse.java/#L30-L42,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(UpdateNamespaceMetadataResponse o) {
+            opcClientRequestId(o.getOpcClientRequestId());
+            opcRequestId(o.getOpcRequestId());
+            namespaceMetadata(o.getNamespaceMetadata());
+
+            return this;
+        }
+    }",13,"NO
+The code does not exhibit the Blob smell based on the provided snippet. The class `Builder` appears to have a single, clear responsibility: collecting and managing the necessary parameters required for constructing an object (the builder pattern). While builders can become Blobs if they accumulate unrelated responsibilities or handle complex business logic, this implementation is highly cohesive; its sole purpose shown here is state transfer/initialization from a specific data source (`UpdateNamespaceMetadataResponse`).","NO
+The code does not exhibit the Blob smell based on the provided snippet. The class `Builder` appears to have a single, clear responsibility: collecting and managing the necessary parameters required for constructing an object (the builder pattern). While builders can become Blobs if they accumulate unrelated responsibilities or handle complex business logic, this implementation is highly cohesive; its sole purpose shown here is state transfer/initialization from a specific data source (`UpdateNamespaceMetadataResponse`).",YES,NO,YES,,,,
+3834,gemma4,2026-07-10,Blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.management/share/classes/sun/management/counter/perf/PerfStringCounter.java/#L33-L90,PerfStringCounter,"public class PerfStringCounter extends PerfByteArrayCounter
+    implements StringCounter {
+
+    private static Charset defaultCharset = Charset.defaultCharset();
+    PerfStringCounter(String name, Variability v,
+                      int flags, ByteBuffer bb) {
+        this(name, v, flags, bb.limit(), bb);
+    }
+
+    PerfStringCounter(String name, Variability v, int flags,
+                      int maxLength, ByteBuffer bb) {
+
+        super(name, Units.STRING, v, flags, maxLength, bb);
+    }
+
+    // override isVector and getVectorLength in ByteArrayCounter
+    public boolean isVector() {
+        return false;
+    }
+
+    public int getVectorLength() {
+        return 0;
+    }
+
+    public Object getValue() {
+        return stringValue();
+    }
+
+    public String stringValue() {
+
+        String str = """";
+        byte[] b = byteArrayValue();
+
+        if (b == null || b.length <= 1) {
+            return str;
+        }
+
+        int i;
+        for (i = 0; i < b.length && b[i] != (byte)0; i++);
+
+        // convert byte array to string, using all bytes up to, but
+        // not including the first null byte.
+        return new String(b , 0, i, defaultCharset);
+    }
+
+    /**
+     * Serialize as a snapshot object.
+     */
+    protected Object writeReplace() throws java.io.ObjectStreamException {
+        return new StringCounterSnapshot(getName(),
+                                         getUnits(),
+                                         getVariability(),
+                                         getFlags(),
+                                         stringValue());
+    }
+
+    private static final long serialVersionUID = 6802913433363692452L;
+}",58,"YES
+The code exhibits the Blob smell because it mixes several distinct responsibilities: 1) acting as a performance counter/metric container, 2) managing raw byte storage (inherited from `PerfByteArrayCounter`), and 3) containing complex business logic for interpreting those raw bytes specifically as a null-terminated string (`stringValue()`).
+
+The class is responsible for both the *storage* of data (a metric count) and the highly specific *interpretation/formatting* of that stored data type (bytes $\rightarrow$ String). This violation of the Single Responsibility Principle makes the class overly large and difficult to maintain.
+
+To refactor, one should:
+1.  Keep `PerfStringCounter` focused purely on metric tracking and storage management.
+2.  Extract the string conversion logic (`stringValue()`) into a dedicated utility or factory responsible solely for parsing byte arrays that represent strings.","YES
+The code exhibits the Blob smell because it mixes several distinct responsibilities: 1) acting as a performance counter/metric container, 2) managing raw byte storage (inherited from `PerfByteArrayCounter`), and 3) containing complex business logic for interpreting those raw bytes specifically as a null-terminated string (`stringValue()`).
+
+The class is responsible for both the *storage* of data (a metric count) and the highly specific *interpretation/formatting* of that stored data type (bytes $\rightarrow$ String). This violation of the Single Responsibility Principle makes the class overly large and difficult to maintain.
+
+To refactor, one should:
+1.  Keep `PerfStringCounter` focused purely on metric tracking and storage management.
+2.  Extract the string conversion logic (`stringValue()`) into a dedicated utility or factory responsible solely for parsing byte arrays that represent strings.",YES,YES,YES,,,,
+6076,gemma4,2026-07-10,Blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Symbol.java/#L2101-L2125,Completer,"    public static interface Completer {
+
+        /** Dummy completer to be used when the symbol has been completed or
+         * does not need completion.
+         */
+        public final static Completer NULL_COMPLETER = new Completer() {
+            public void complete(Symbol sym) { }
+            public boolean isTerminal() { return true; }
+        };
+
+        void complete(Symbol sym) throws CompletionFailure;
+
+        /** Returns true if this completer is <em>terminal</em>. A terminal
+         * completer is used as a place holder when the symbol is completed.
+         * Calling complete on a terminal completer will not affect the symbol.
+         *
+         * The dummy NULL_COMPLETER and the GraphDependencies completer are
+         * examples of terminal completers.
+         *
+         * @return true iff this completer is terminal
+         */
+        default boolean isTerminal() {
+            return false;
+        }
+    }",25,"YES
+
+The code exhibits the Blob smell because the `Completer` interface is responsible for mixing multiple, distinct concerns: defining the core contract, providing default behaviors, and acting as a container for concrete utility implementations.
+
+1.  **Contract Definition:** It defines the primary behavior (`void complete(Symbol sym)`).
+2.  **Default Behavior/Logic:** It provides standard logic via `default boolean isTerminal()`.
+3.  **Utility Storage/Implementation:** Most critically, it houses a fully implemented, complex static field (`public final static Completer NULL_COMPLETER = ...`).
+
+By including the concrete implementation of `NULL_COMPLETER` directly within the interface definition, the interface takes on the responsibility of managing its own internal helper objects. A pure contract (interface) should only declare *what* must be done, not *how* standard implementations are created or stored. This mixing blurs responsibilities and violates the principle of a clean contract, leading to the Blob smell.
+
+**Refactoring Goal:** The interface should be purely declarative, containing only method signatures that define the required behavior, while utility constants like `NULL_COMPLETER` should be extracted into a separate companion class or object.","NO
+The code defines a specific contract for a single concept: symbol completion (`Completer`). All methods and static fields relate directly to how this completion process works (calling `complete`, checking if it is `isTerminal`). The responsibilities are highly cohesive, meaning the interface is focused on one domain concern, and thus does not exhibit the ""Blob"" smell.","NO
+
+While the agent correctly identifies that the *domain concern* (symbol completion) is highly cohesive, it overlooks structural issues related to how interfaces should be defined in modern Java development, which contributes to the ""Blob"" smell by mixing concerns within a single definition.
+
+The primary issue is that the `Completer` interface is not purely a contract; it acts as both:
+1. **A Contract:** Defining what a completer *must* do (`complete`).
+2. **A Utility Container/Implementation Holder:** It defines and contains concrete, static implementations (like `NULL_COMPLETER`) and default methods that manage specific behaviors or state checks (`isTerminal`).
+
+By including the fully implemented, complex static field `NULL_COMPLETER` inside the interface, the interface becomes responsible for defining not just *how* to complete a symbol, but also *what* the standard null/dummy completer is. This blurs the line between pure contract definition and implementation detail storage, which is what contributes to the ""Blob"" smell in an interface context.
+
+### Correction:
+The refactoring should aim to make the `Completer` interface purely declarative (a contract). Utility constants and implementations should be moved out of the interface.
+
+**Refactoring Steps:**
+
+1. **Extract Utilities:** Move the static constant `NULL_COMPLETER` into a dedicated companion object or utility class (e.g., `CompleterUtils`).
+2. **Simplify Interface:** Keep the interface clean, containing only the method signatures and default methods that define pure behavior/contract logic.
+
+This separation ensures that the `Completer` interface remains focused solely on defining *what* completion means, rather than managing its own internal helper objects.",NO,NO,"YES
+
+The code exhibits the Blob smell because the `Completer` interface is responsible for mixing multiple, distinct concerns: defining the core contract, providing default behaviors, and acting as a container for concrete utility implementations.
+
+1.  **Contract Definition:** It defines the primary behavior (`void complete(Symbol sym)`).
+2.  **Default Behavior/Logic:** It provides standard logic via `default boolean isTerminal()`.
+3.  **Utility Storage/Implementation:** Most critically, it houses a fully implemented, complex static field (`public final static Completer NULL_COMPLETER = ...`).
+
+By including the concrete implementation of `NULL_COMPLETER` directly within the interface definition, the interface takes on the responsibility of managing its own internal helper objects. A pure contract (interface) should only declare *what* must be done, not *how* standard implementations are created or stored. This mixing blurs responsibilities and violates the principle of a clean contract, leading to the Blob smell.
+
+**Refactoring Goal:** The interface should be purely declarative, containing only method signatures that define the required behavior, while utility constants like `NULL_COMPLETER` should be extracted into a separate companion class or object.",YES,YES,YES
+6823,gemma4,2026-07-10,Blob,Java,git@github.com:apache/fineract.git,https://github.com/apache/fineract/blob/210e380df3ca5c74c8c2fa09e7fe1cffdb87e20a/fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/data/DatatableData.java/#L26-L63,DatatableData,"public class DatatableData {
+
+    @SuppressWarnings(""unused"")
+    private final String applicationTableName;
+    @SuppressWarnings(""unused"")
+    private final String registeredTableName;
+    @SuppressWarnings(""unused"")
+    private final List<ResultsetColumnHeaderData> columnHeaderData;
+
+
+    public static DatatableData create(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        return new DatatableData(applicationTableName, registeredTableName, columnHeaderData);
+    }
+
+    private DatatableData(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        this.applicationTableName = applicationTableName;
+        this.registeredTableName = registeredTableName;
+        this.columnHeaderData = columnHeaderData;
+
+    }
+
+    public boolean hasColumn(final String columnName){
+
+        for(ResultsetColumnHeaderData c : this.columnHeaderData){
+
+            if(c.getColumnName().equals(columnName)) return true;
+        }
+
+        return false;
+    }
+
+    public String getRegisteredTableName(){
+        return registeredTableName;
+    }
+    
+}",38,"YES
+The class exhibits the Blob smell because it attempts to act as both a simple data container (holding `applicationTableName`, `registeredTableName`, and `columnHeaderData`) and a service object that encapsulates specialized validation/query logic (`hasColumn`).
+
+A well-designed system would separate these concerns:
+1.  **Metadata Object:** A dedicated, immutable class should hold the configuration state (the table names and column data structure). This object should only contain getters.
+2.  **Service Layer:** A separate service class (e.g., `DatatableValidator` or `DataQueryHelper`) should accept the metadata object and perform operations like checking for columns (`hasColumn`).
+
+By combining configuration storage with operational logic, the class violates the Single Responsibility Principle.","YES
+The class exhibits the Blob smell because it attempts to act as both a simple data container (holding `applicationTableName`, `registeredTableName`, and `columnHeaderData`) and a service object that encapsulates specialized validation/query logic (`hasColumn`).
+
+A well-designed system would separate these concerns:
+1.  **Metadata Object:** A dedicated, immutable class should hold the configuration state (the table names and column data structure). This object should only contain getters.
+2.  **Service Layer:** A separate service class (e.g., `DatatableValidator` or `DataQueryHelper`) should accept the metadata object and perform operations like checking for columns (`hasColumn`).
+
+By combining configuration storage with operational logic, the class violates the Single Responsibility Principle.",YES,YES,YES,,,,
+3377,gemma4,2026-07-10,Blob,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-common/src/main/java/org/apache/asterix/common/config/BuildProperties.java/#L24-L34,BuildProperties,"public class BuildProperties extends AbstractProperties {
+
+    public BuildProperties(PropertiesAccessor accessor) {
+        super(accessor);
+    }
+
+    public Map<String, String> getAllProps() {
+        return accessor.getBuildProperties();
+    }
+
+}",11,"NO
+The code does not exhibit the Blob smell. The class `BuildProperties` is highly cohesive and focused on a single responsibility: acting as an interface or wrapper to access build properties via the provided `accessor`. It has minimal complexity, few methods, and is designed specifically around property management, making it small and easy to maintain.","NO
+The code does not exhibit the Blob smell. The class `BuildProperties` is highly cohesive and focused on a single responsibility: acting as an interface or wrapper to access build properties via the provided `accessor`. It has minimal complexity, few methods, and is designed specifically around property management, making it small and easy to maintain.",YES,NO,YES,,,,
+11107,gemma4,2026-07-10,Blob,Java,git@github.com:apache/flink.git,https://github.com/apache/flink/blob/8068c8775ad067d75828e6360e7e0994348da9b9/flink-libraries/flink-gelly/src/main/java/org/apache/flink/graph/library/Summarization.java/#L214-L268,SuppressWarnings,"	@SuppressWarnings(""serial"")
+	public static final class VertexGroupItem<K, VGV> extends Tuple4<K, K, Either<VGV, NullValue>, Long> {
+
+		private final Either.Right<VGV, NullValue> nullValue = new Either.Right<>(NullValue.getInstance());
+
+		public VertexGroupItem() {
+			reset();
+		}
+
+		public K getVertexId() {
+			return f0;
+		}
+
+		public void setVertexId(K vertexId) {
+			f0 = vertexId;
+		}
+
+		public K getGroupRepresentativeId() {
+			return f1;
+		}
+
+		public void setGroupRepresentativeId(K groupRepresentativeId) {
+			f1 = groupRepresentativeId;
+		}
+
+		public VGV getVertexGroupValue() {
+			return f2.isLeft() ? f2.left() : null;
+		}
+
+		public void setVertexGroupValue(VGV vertexGroupValue) {
+			if (vertexGroupValue == null) {
+				f2 = nullValue;
+			} else {
+				f2 = new Either.Left<>(vertexGroupValue);
+			}
+		}
+
+		public Long getVertexGroupCount() {
+			return f3;
+		}
+
+		public void setVertexGroupCount(Long vertexGroupCount) {
+			f3 = vertexGroupCount;
+		}
+
+		/**
+		 * Resets the fields to initial values. This is necessary if the tuples are reused and not all fields were modified.
+		 */
+		public void reset() {
+			f0 = null;
+			f1 = null;
+			f2 = nullValue;
+			f3 = 0L;
+		}
+	}",55,"YES
+The class `VertexGroupItem` exhibits the Blob code smell because it aggregates too many conceptually distinct pieces of information (fields) and associated management logic within a single unit. It is responsible for storing four separate, though related, types of data: two identifiers (`f0`, `f1`), a complex value container (`f2`), and a metric count (`f3`). While the class currently contains minimal business logic (mostly getters/setters), its structural size and breadth of attributes suggest that it violates the Single Responsibility Principle.
+
+To refactor, this class should be split into smaller, cohesive Value Objects or Data Transfer Objects (DTOs). For example:
+1.  A dedicated `VertexIdentifier` class for `f0` and `f1`.
+2.  A specialized `VertexGroupValue` object to encapsulate the complex logic associated with `f2` (handling `Either<VGV, NullValue>`).
+3.  The main `VertexGroupItem` could then compose these smaller objects along with the count (`f3`), making its responsibilities clearer and improving overall modularity.","YES
+The class `VertexGroupItem` exhibits the Blob code smell because it aggregates too many conceptually distinct pieces of information (fields) and associated management logic within a single unit. It is responsible for storing four separate, though related, types of data: two identifiers (`f0`, `f1`), a complex value container (`f2`), and a metric count (`f3`). While the class currently contains minimal business logic (mostly getters/setters), its structural size and breadth of attributes suggest that it violates the Single Responsibility Principle.
+
+To refactor, this class should be split into smaller, cohesive Value Objects or Data Transfer Objects (DTOs). For example:
+1.  A dedicated `VertexIdentifier` class for `f0` and `f1`.
+2.  A specialized `VertexGroupValue` object to encapsulate the complex logic associated with `f2` (handling `Either<VGV, NullValue>`).
+3.  The main `VertexGroupItem` could then compose these smaller objects along with the count (`f3`), making its responsibilities clearer and improving overall modularity.",YES,YES,YES,,,,
+10915,gemma4,2026-07-10,Blob,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/client/idrepo/ui/src/main/java/org/apache/syncope/client/ui/commons/wizards/AjaxWizard.java/#L344-L367,NewItemFinishEvent,"    public static class NewItemFinishEvent<T extends Serializable> extends NewItemEvent<T> {
+
+        private static final String EVENT_DESCRIPTION = ""finish"";
+
+        private Serializable result;
+
+        public NewItemFinishEvent(final T item, final AjaxRequestTarget target) {
+            super(item, target);
+        }
+
+        @Override
+        public String getEventDescription() {
+            return NewItemFinishEvent.EVENT_DESCRIPTION;
+        }
+
+        public NewItemFinishEvent<T> setResult(final Serializable result) {
+            this.result = result;
+            return this;
+        }
+
+        public Serializable getResult() {
+            return result;
+        }
+    }",24,"YES
+The code exhibits the ""Blob"" code smell because it mixes two distinct responsibilities, resulting in low cohesion. The class attempts to serve as both an **Event Definition/Metadata container** and a **Mutable State Payload Manager**.
+
+1.  **Event Definition Concern (Metadata):** Providing `EVENT_DESCRIPTION` and implementing `getEventDescription()` relates purely to defining the type of event that occurred.
+2.  **Payload Management Concern (State):** The fields (`result`) and methods (`setResult`, `getResult`) are solely responsible for carrying arbitrary, mutable data resulting from the process.
+
+By combining these two concerns, the class is forced into an unnecessary coupling. If a user only needed to define the event type without any result payload, they would still be dealing with the structure meant to manage the `result` field. This violation of the Single Responsibility Principle (SRP) makes the class unnecessarily complex and violates structural clarity, classifying it as a Blob smell.
+
+**Refactoring Recommendation:**
+The responsibility for carrying the mutable result should be extracted into its own dedicated Value Object or DTO (e.g., `NewItemFinishResult`) to separate the data payload from the core event definition object.","NO
+The code does not exhibit the Blob smell. The class `NewItemFinishEvent` is highly specialized and possesses a single, cohesive responsibility: representing the specific state of an item creation event that has finished, while also carrying the resulting data payload (`result`).
+
+While it manages both metadata (the event description) and state data (the result), these responsibilities are tightly coupled to defining *this specific type* of event. It is not mixing unrelated concerns (like business logic, persistence handling, and presentation formatting). Therefore, refactoring into smaller classes would likely introduce unnecessary complexity without improving cohesion, as all parts relate directly to the definition and state management of a ""finish"" event.","NO
+
+The previous agent is incorrect in stating that refactoring into smaller classes would introduce unnecessary complexity. While the class is highly specialized, it still exhibits a mild form of low cohesion because it mixes two distinct types of responsibilities: **Event Definition/Metadata** and **Mutable State Payload Management**.
+
+### What is wrong with the detection?
+
+The agent dismisses the smell by arguing that all parts are ""tightly coupled"" to defining this specific event type. While they are related, mixing *what* the event is (metadata) with *the data resulting from* the event (payload) violates the Single Responsibility Principle (SRP).
+
+1.  **Event Definition Concern:** The constant `EVENT_DESCRIPTION` and the logic that provides it (`getEventDescription()`) relate to defining the type of event. This metadata should ideally be handled by a registry, factory, or configuration mechanism, not hardcoded within the data transport object itself.
+2.  **Payload Management Concern:** The fields and methods related to `result` (setter/getter) are purely about carrying an arbitrary result payload (`Serializable`).
+
+By keeping them together, the class is forced to serve two masters: it must be a type definition *and* a mutable container. This mixing of concerns means that if you wanted to change how the event description was obtained (e.g., pulling it from a database instead of a constant), or if you only ever needed the event structure without any result payload, this class would be unnecessarily complex and coupled.
+
+### What needs to be corrected?
+
+The responsibility for carrying the mutable result should be extracted into its own dedicated data transfer object (DTO) or value object, separating it from the core definition of the event type itself.
+
+**Suggested Refactoring Approach:**
+
+1.  **Create a Result Payload Object:** Extract `result` and its accessors into a simple, standalone DTO (e.g., `NewItemFinishResult`).
+2.  **Update the Event Class:** The `NewItemFinishEvent` class should then primarily focus on defining the event structure and holding an instance of this new payload object.
+
+By making this separation, we improve cohesion:
+*   `NewItemFinishEvent`: Focuses solely on representing the *event type*.
+*   `NewItemFinishResult`: Focuses solely on carrying the *result data*.
+
+This refactoring maintains the specialized nature of the event while improving structural clarity and adherence to SRP.",NO,NO,"YES
+The code exhibits the ""Blob"" code smell because it mixes two distinct responsibilities, resulting in low cohesion. The class attempts to serve as both an **Event Definition/Metadata container** and a **Mutable State Payload Manager**.
+
+1.  **Event Definition Concern (Metadata):** Providing `EVENT_DESCRIPTION` and implementing `getEventDescription()` relates purely to defining the type of event that occurred.
+2.  **Payload Management Concern (State):** The fields (`result`) and methods (`setResult`, `getResult`) are solely responsible for carrying arbitrary, mutable data resulting from the process.
+
+By combining these two concerns, the class is forced into an unnecessary coupling. If a user only needed to define the event type without any result payload, they would still be dealing with the structure meant to manage the `result` field. This violation of the Single Responsibility Principle (SRP) makes the class unnecessarily complex and violates structural clarity, classifying it as a Blob smell.
+
+**Refactoring Recommendation:**
+The responsibility for carrying the mutable result should be extracted into its own dedicated Value Object or DTO (e.g., `NewItemFinishResult`) to separate the data payload from the core event definition object.",YES,YES,YES
+1852,gemma4,2026-07-10,Blob,Java,git@github.com:apache/camel.git,https://github.com/apache/camel/blob/8a85a70643c4d6eec2d3abddeea44ecb06c2f486/components/camel-yammer/src/main/java/org/apache/camel/component/yammer/model/Realtime.java/#L22-L60,JsonIgnoreProperties,"@JsonIgnoreProperties(ignoreUnknown = true)
+public class Realtime {
+
+    private String uri;
+    @JsonProperty(""channel_id"")
+    private String channelId;
+    @JsonProperty(""authentication_token"")
+    private String authenticationToken;
+
+    public String getUri() {
+        return uri;
+    }
+
+    public void setUri(String uri) {
+        this.uri = uri;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public String getAuthenticationToken() {
+        return authenticationToken;
+    }
+
+    public void setAuthenticationToken(String authenticationToken) {
+        this.authenticationToken = authenticationToken;
+    }
+
+    @Override
+    public String toString() {
+        return ""Realtime [uri="" + uri + "", channelId="" + channelId + "", authenticationToken="" + authenticationToken + ""]"";
+    }
+
+}",39,"NO
+The code does not contain the Blob code smell. The `Realtime` class functions purely as a Data Transfer Object (DTO) or a parameter holder, encapsulating related pieces of information (`uri`, `channelId`, `authenticationToken`) required to define a single concept: real-time connection parameters. It has high cohesion because all its fields and methods relate directly to modeling this input structure. It does not exhibit the signs of taking on multiple, unrelated responsibilities or containing complex business logic.","NO
+The code does not contain the Blob code smell. The `Realtime` class functions purely as a Data Transfer Object (DTO) or a parameter holder, encapsulating related pieces of information (`uri`, `channelId`, `authenticationToken`) required to define a single concept: real-time connection parameters. It has high cohesion because all its fields and methods relate directly to modeling this input structure. It does not exhibit the signs of taking on multiple, unrelated responsibilities or containing complex business logic.",YES,NO,YES,,,,
+7705,gemma4,2026-07-10,Blob,Java,git@github.com:apache/incubator-gobblin.git,https://github.com/apache/incubator-gobblin/blob/b0d130757669a5fed7c368d44f23f8a9c0d3ed4a/gobblin-core/src/main/java/org/apache/gobblin/source/workunit/MultiWorkUnitWeightedQueue.java/#L97-L140,WeightedMultiWorkUnit,"  private static class WeightedMultiWorkUnit extends MultiWorkUnit implements Comparable<WeightedMultiWorkUnit> {
+
+    private long weight = 0l;
+
+    /**
+     * Add a new single workUnit to the current workUnits list. Update the weight by adding the weight of the new workUnit.
+     *
+     * @param weight the weight of the newWorkUnit.
+     * @param newWorkUnit the new work unit.
+     */
+    private void addWorkUnit(long weight, WorkUnit newWorkUnit) {
+      this.addWorkUnit(newWorkUnit);
+      this.weight += weight;
+    }
+
+    /**
+     * Compare with the other weightedMultiWorkUnit based on weight.
+     */
+    @Override
+    public int compareTo(WeightedMultiWorkUnit weightedMultiWorkUnit) {
+      return Longs.compare(this.weight, weightedMultiWorkUnit.getWeight());
+    }
+
+    @Override
+    public int hashCode() {
+      final int prime = 31;
+      int result = 1;
+      result = prime * result + (int) (this.weight ^ (this.weight >>> 32));
+      return result;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+      if (!(obj instanceof WeightedMultiWorkUnit)) {
+        return false;
+      }
+      WeightedMultiWorkUnit weightedMultiWorkUnit = (WeightedMultiWorkUnit) obj;
+      return this.weight == weightedMultiWorkUnit.getWeight();
+    }
+
+    public long getWeight() {
+      return this.weight;
+    }
+  }",44,"YES
+The code exhibits the Blob code smell because the `WeightedMultiWorkUnit` class takes on multiple distinct responsibilities, leading to a violation of the Single Responsibility Principle (SRP).
+
+1.  **Collection Management:** It inherits and manages the core collection of work units from `MultiWorkUnit`.
+2.  **Metric Calculation/State Management:** It is responsible for calculating and maintaining an aggregate metric (`weight`) based on the contents added via `addWorkUnit`.
+3.  **Identity Definition:** Crucially, it overrides fundamental object contract methods (`equals`, `hashCode`, `compareTo`) to define object identity *only* based on this calculated `weight`.
+
+By combining collection management (Responsibility 1) with specialized metric tracking (Responsibility 2), and then having the entire class identity depend solely on that metric (Responsibility 3), the class becomes overly complex.
+
+**Refactoring Suggestion:**
+The responsibilities should be split:
+1.  Keep `MultiWorkUnit` for core collection logic.
+2.  Extract a separate utility or wrapper class, perhaps `WeightedWorkUnitContainer`, which takes a `MultiWorkUnit` instance and provides methods to calculate the weight, compare weights, etc., without modifying the underlying collection's identity or structure. This separates the concern of ""what units are present"" from ""what is the aggregate value of those units.""","YES
+The code exhibits the Blob code smell because the `WeightedMultiWorkUnit` class takes on multiple distinct responsibilities, leading to a violation of the Single Responsibility Principle (SRP).
+
+1.  **Collection Management:** It inherits and manages the core collection of work units from `MultiWorkUnit`.
+2.  **Metric Calculation/State Management:** It is responsible for calculating and maintaining an aggregate metric (`weight`) based on the contents added via `addWorkUnit`.
+3.  **Identity Definition:** Crucially, it overrides fundamental object contract methods (`equals`, `hashCode`, `compareTo`) to define object identity *only* based on this calculated `weight`.
+
+By combining collection management (Responsibility 1) with specialized metric tracking (Responsibility 2), and then having the entire class identity depend solely on that metric (Responsibility 3), the class becomes overly complex.
+
+**Refactoring Suggestion:**
+The responsibilities should be split:
+1.  Keep `MultiWorkUnit` for core collection logic.
+2.  Extract a separate utility or wrapper class, perhaps `WeightedWorkUnitContainer`, which takes a `MultiWorkUnit` instance and provides methods to calculate the weight, compare weights, etc., without modifying the underlying collection's identity or structure. This separates the concern of ""what units are present"" from ""what is the aggregate value of those units.""",YES,YES,YES,,,,
+14038,gemma4,2026-07-10,Blob,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-hadoop-queue/src/main/java/org/apache/eagle/hadoop/queue/model/scheduler/SchedulerInfo.java/#L24-L83,JsonSerialize,"@JsonSerialize(include = JsonSerialize.Inclusion.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class SchedulerInfo {
+    private String type;
+    private double capacity;
+    private double usedCapacity;
+    private double maxCapacity;
+    private String queueName;
+    private Queues queues;
+
+    public Queues getQueues() {
+        return queues;
+    }
+
+    public void setQueues(Queues queues) {
+        this.queues = queues;
+    }
+
+
+    public double getUsedCapacity() {
+        return usedCapacity;
+    }
+
+    public void setUsedCapacity(double usedCapacity) {
+        this.usedCapacity = usedCapacity;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public double getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(double capacity) {
+        this.capacity = capacity;
+    }
+
+    public double getMaxCapacity() {
+        return maxCapacity;
+    }
+
+    public void setMaxCapacity(double maxCapacity) {
+        this.maxCapacity = maxCapacity;
+    }
+
+    public String getQueueName() {
+        return queueName;
+    }
+
+    public void setQueueName(String queueName) {
+        this.queueName = queueName;
+    }
+
+}",60,"YES
+The class exhibits the Blob smell because it is acting as a monolithic container that aggregates several distinct responsibilities and data concerns, leading to low cohesion.
+
+Currently, `SchedulerInfo` mixes three separate conceptual domains:
+
+1.  **Identity/Metadata:** (`type`, `queueName`) - What the scheduler *is*.
+2.  **Resource Metrics:** (`capacity`, `usedCapacity`, `maxCapacity`) - How much resource it *has* and how much is being *used*.
+3.  **Structure/Composition:** (`queues`) - The detailed internal structure of its queues.
+
+By combining these fields, the class becomes responsible for holding data related to identification, metrics calculation (even if only implicitly), and complex structural details. To refactor, you should split this into smaller, more cohesive components, such as:
+
+1.  **`SchedulerMetrics`:** Containing only `capacity`, `usedCapacity`, and `maxCapacity`.
+2.  **`SchedulerIdentity`:** Containing `type` and `queueName`.
+3.  The main object (or service layer) would then compose these smaller objects, ensuring each class handles one specific concern.","YES
+The class exhibits the Blob smell because it is acting as a monolithic container that aggregates several distinct responsibilities and data concerns, leading to low cohesion.
+
+Currently, `SchedulerInfo` mixes three separate conceptual domains:
+
+1.  **Identity/Metadata:** (`type`, `queueName`) - What the scheduler *is*.
+2.  **Resource Metrics:** (`capacity`, `usedCapacity`, `maxCapacity`) - How much resource it *has* and how much is being *used*.
+3.  **Structure/Composition:** (`queues`) - The detailed internal structure of its queues.
+
+By combining these fields, the class becomes responsible for holding data related to identification, metrics calculation (even if only implicitly), and complex structural details. To refactor, you should split this into smaller, more cohesive components, such as:
+
+1.  **`SchedulerMetrics`:** Containing only `capacity`, `usedCapacity`, and `maxCapacity`.
+2.  **`SchedulerIdentity`:** Containing `type` and `queueName`.
+3.  The main object (or service layer) would then compose these smaller objects, ensuring each class handles one specific concern.",YES,YES,YES,,,,

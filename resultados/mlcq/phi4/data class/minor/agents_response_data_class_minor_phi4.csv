@@ -1,0 +1,919 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+14518,phi4,2026-07-10,Data Class,Java,git@github.com:apache/activemq.git,https://github.com/apache/activemq/blob/ccf56875b0660214e0a61bd2f8adc418143551fc/activemq-broker/src/main/java/org/apache/activemq/network/NetworkBridgeStatistics.java/#L26-L102,NetworkBridgeStatistics,"public class NetworkBridgeStatistics extends StatsImpl {
+
+    protected CountStatisticImpl enqueues;
+    protected CountStatisticImpl dequeues;
+    protected CountStatisticImpl receivedCount;
+
+    public NetworkBridgeStatistics() {
+        enqueues = new CountStatisticImpl(""enqueues"", ""The current number of enqueues this bridge has, which is the number of potential messages to be forwarded."");
+        dequeues = new CountStatisticImpl(""dequeues"", ""The current number of dequeues this bridge has, which is the number of messages received by the remote broker."");
+        receivedCount = new CountStatisticImpl(""receivedCount"", ""The number of messages that have been received by the NetworkBridge from the remote broker.  Only applies for Duplex bridges."");
+
+        addStatistic(""enqueues"", enqueues);
+        addStatistic(""dequeues"", dequeues);
+        addStatistic(""receivedCount"", receivedCount);
+    }
+
+    /**
+     * The current number of enqueues this bridge has, which is the number of potential messages to be forwarded
+     * Messages may not be forwarded if there is no subscription
+     *
+     * @return
+     */
+    public CountStatisticImpl getEnqueues() {
+        return enqueues;
+    }
+
+    /**
+     * The current number of dequeues this bridge has, which is the number of
+     * messages actually sent to and received by the remote broker.
+     *
+     * @return
+     */
+    public CountStatisticImpl getDequeues() {
+        return dequeues;
+    }
+
+    /**
+     * The number of messages that have been received by the NetworkBridge from the remote broker.
+     * Only applies for Duplex bridges.
+     *
+     * @return
+     */
+    public CountStatisticImpl getReceivedCount() {
+        return receivedCount;
+    }
+
+    @Override
+    public void reset() {
+        if (this.isDoReset()) {
+            super.reset();
+            enqueues.reset();
+            dequeues.reset();
+            receivedCount.reset();
+        }
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        enqueues.setEnabled(enabled);
+        dequeues.setEnabled(enabled);
+        receivedCount.setEnabled(enabled);
+    }
+
+    public void setParent(NetworkBridgeStatistics parent) {
+        if (parent != null) {
+            enqueues.setParent(parent.enqueues);
+            dequeues.setParent(parent.dequeues);
+            receivedCount.setParent(parent.receivedCount);
+        } else {
+            enqueues.setParent(null);
+            dequeues.setParent(null);
+            receivedCount.setParent(null);
+        }
+    }
+
+}",77,"YES
+
+The `NetworkBridgeStatistics` class exhibits the ""Data Class"" code smell because it primarily consists of fields (`enqueues`, `dequeues`, `receivedCount`) with corresponding getter methods (`getEnqueues()`, `getDequeues()`, `getReceivedCount()`). The main responsibilities of this class are to store and manage these statistics, but there is little behavior or logic encapsulated within the class itself beyond basic initialization and delegation.
+
+The refactoring could involve moving relevant behaviors into the class. For instance:
+- Encapsulate operations related to statistics management within methods in `NetworkBridgeStatistics`.
+- Provide higher-level functionalities that operate on these statistics directly, rather than exposing raw accessors.
+- Reduce direct exposure of internal fields by eliminating or minimizing getter methods if they are not necessary for external use.
+
+By doing so, the class would encapsulate its data more effectively and provide meaningful behavior related to its purpose.","YES
+
+The `NetworkBridgeStatistics` class exhibits the ""Data Class"" code smell because it primarily consists of fields (`enqueues`, `dequeues`, `receivedCount`) with corresponding getter methods (`getEnqueues()`, `getDequeues()`, `getReceivedCount()`). The main responsibilities of this class are to store and manage these statistics, but there is little behavior or logic encapsulated within the class itself beyond basic initialization and delegation.
+
+The refactoring could involve moving relevant behaviors into the class. For instance:
+- Encapsulate operations related to statistics management within methods in `NetworkBridgeStatistics`.
+- Provide higher-level functionalities that operate on these statistics directly, rather than exposing raw accessors.
+- Reduce direct exposure of internal fields by eliminating or minimizing getter methods if they are not necessary for external use.
+
+By doing so, the class would encapsulate its data more effectively and provide meaningful behavior related to its purpose.","YES
+
+The previous analysis correctly identifies that `NetworkBridgeStatistics` exhibits characteristics of the ""Data Class"" code smell. The class primarily consists of data fields (`enqueues`, `dequeues`, `receivedCount`) and provides getters for these fields without encapsulating significant behavior related to its purpose.
+
+Here’s why this detection is justified:
+
+1. **Lack of Encapsulation**: The class exposes internal state through getter methods, which suggests that it does not adequately encapsulate the data. This can lead to tight coupling between classes that use `NetworkBridgeStatistics` and its internal implementation.
+
+2. **Minimal Behavior**: While there are some methods like `reset()`, `setEnabled(boolean)`, and `setParent(NetworkBridgeStatistics)`, these mainly delegate operations to the contained `CountStatisticImpl` objects rather than providing new behavior or logic specific to `NetworkBridgeStatistics`.
+
+3. **Refactoring Opportunities**:
+   - **Encapsulate Logic**: Introduce methods that operate on the statistics collectively, such as aggregating values or performing calculations.
+   - **Reduce Exposure**: Minimize or eliminate getter methods if they are not essential for external interaction, thus reducing direct access to internal fields.
+
+By refactoring in these ways, the class could better encapsulate its data and provide more meaningful behavior related to managing network bridge statistics.",YES,YES
+14847,phi4,2026-07-10,Data Class,Java,git@github.com:spring-projects/spring-data-examples.git,https://github.com/spring-projects/spring-data-examples/blob/ccae97890f85a3eaf8f4e05a1a07696e2b1e78a4/jpa/deferred/src/main/java/example/model/Customer223.java/#L8-L27,Customer223,"@Entity
+public class Customer223 {
+
+	@Id @GeneratedValue(strategy = GenerationType.AUTO) private long id;
+	private String firstName;
+	private String lastName;
+
+	protected Customer223() {}
+
+	public Customer223(String firstName, String lastName) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+	}
+
+	@Override
+	public String toString() {
+		return String.format(""Customer223[id=%d, firstName='%s', lastName='%s']"", id, firstName, lastName);
+	}
+
+}",20,"YES
+
+The provided `Customer223` class exhibits the ""Data Class"" code smell. It primarily contains fields (`id`, `firstName`, `lastName`) along with a constructor to initialize these fields and an overridden `toString()` method for representation purposes. The class lacks any additional behavior beyond basic getters (implied by Java Bean conventions) and setters, which are not explicitly shown but can be inferred as necessary for the functionality of the class.
+
+To refactor this code smell:
+
+1. **Encapsulate Data**: Consider whether all fields need to be public or if they should have restricted access with methods providing controlled interaction.
+   
+2. **Add Behavior**: Introduce methods that operate on the data, encapsulating any logic related to `Customer223`. For example, a method like `getFullName()` could combine `firstName` and `lastName`.
+
+3. **Reduce Accessors**: If possible, minimize or eliminate unnecessary getters and setters by encapsulating behavior within methods.
+
+By adding relevant behavior directly into the class, you reduce the need for external manipulation of its data, thus improving cohesion and reducing potential misuse.","YES
+
+The provided `Customer223` class exhibits the ""Data Class"" code smell. It primarily contains fields (`id`, `firstName`, `lastName`) along with a constructor to initialize these fields and an overridden `toString()` method for representation purposes. The class lacks any additional behavior beyond basic getters (implied by Java Bean conventions) and setters, which are not explicitly shown but can be inferred as necessary for the functionality of the class.
+
+To refactor this code smell:
+
+1. **Encapsulate Data**: Consider whether all fields need to be public or if they should have restricted access with methods providing controlled interaction.
+   
+2. **Add Behavior**: Introduce methods that operate on the data, encapsulating any logic related to `Customer223`. For example, a method like `getFullName()` could combine `firstName` and `lastName`.
+
+3. **Reduce Accessors**: If possible, minimize or eliminate unnecessary getters and setters by encapsulating behavior within methods.
+
+By adding relevant behavior directly into the class, you reduce the need for external manipulation of its data, thus improving cohesion and reducing potential misuse.","YES
+
+The analysis provided by the previous agent correctly identifies that the `Customer223` class exhibits characteristics of the ""Data Class"" code smell. Here’s why:
+
+1. **Fields and Accessors**: The class primarily consists of fields (`id`, `firstName`, `lastName`) with implied getters and setters (as per Java Bean conventions). There is no explicit behavior beyond initialization in the constructor and a simple string representation method.
+
+2. **Lack of Behavior**: Beyond storing data, there are no additional methods that encapsulate logic or operations on the class’s data, which is typical for a Data Class smell.
+
+3. **Refactoring Suggestions**:
+   - **Encapsulate Data**: Consider making fields private and providing controlled access through methods.
+   - **Add Behavior**: Introduce methods like `getFullName()` to encapsulate any relevant logic within the class itself.
+   - **Reduce Accessors**: If certain operations can be performed internally, consider reducing reliance on external getters and setters.
+
+The previous agent’s suggestions for refactoring are appropriate and align with best practices for addressing the Data Class code smell.",YES,YES
+13426,phi4,2026-07-10,Data Class,Java,git@github.com:spring-projects/spring-framework.git,https://github.com/spring-projects/spring-framework/blob/3a0f309e2c9fdbbf7fb2d348be861528177f8555/spring-orm/src/main/java/org/springframework/orm/ObjectRetrievalFailureException.java/#L29-L137,SuppressWarnings,"@SuppressWarnings(""serial"")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				""Object of class ["" + persistentClass.getName() + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				""Object of class ["" + persistentClassName + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}",109,"YES
+
+The provided `ObjectRetrievalFailureException` class exhibits the Data Class code smell. It primarily contains fields (`persistentClass`, `identifier`) and corresponding getter methods (`getPersistentClass()`, `getPersistentClassName()`, `getIdentifier()`), with little or no behavior of its own beyond what is necessary to construct an exception message. The primary functionality is inherited from the superclass `DataRetrievalFailureException` via constructor calls, rather than encapsulated within this class itself. There's minimal logic that pertains specifically to handling or manipulating the data fields other than returning them through getter methods. This structure makes it a candidate for refactoring by moving related behavior into the class and reducing unnecessary accessors.","YES
+
+The provided `ObjectRetrievalFailureException` class exhibits the Data Class code smell. It primarily contains fields (`persistentClass`, `identifier`) and corresponding getter methods (`getPersistentClass()`, `getPersistentClassName()`, `getIdentifier()`), with little or no behavior of its own beyond what is necessary to construct an exception message. The primary functionality is inherited from the superclass `DataRetrievalFailureException` via constructor calls, rather than encapsulated within this class itself. There's minimal logic that pertains specifically to handling or manipulating the data fields other than returning them through getter methods. This structure makes it a candidate for refactoring by moving related behavior into the class and reducing unnecessary accessors.","YES
+
+The analysis provided accurately identifies the `ObjectRetrievalFailureException` class as exhibiting a Data Class code smell. This classification is justified due to several key observations:
+
+1. **Limited Behavior**: The class primarily consists of fields (`persistentClass`, `identifier`) and accessor methods (getters) for these fields, with little encapsulated behavior that operates on or manipulates the data it holds. Most of its functionality comes from calling a constructor in its superclass, `DataRetrievalFailureException`, which is responsible for constructing the exception message.
+
+2. **Constructor Overloading**: While there are multiple constructors to handle different scenarios (e.g., with/without specific messages and causes), these constructors mainly serve to initialize fields and pass information up to the superclass constructor rather than encapsulating unique behavior within `ObjectRetrievalFailureException`.
+
+3. **Accessors for Data Retrieval**: The presence of getter methods (`getPersistentClass()`, `getPersistentClassName()`, `getIdentifier()`) indicates that external access to these fields is necessary, which could potentially be avoided by better encapsulation.
+
+To refactor this class and address the code smell:
+
+- **Encapsulate Behavior**: If there are operations or checks that can be logically performed with the `persistentClass` and `identifier` fields, such as validation or specific error handling logic, these should be encapsulated within methods in the class. This would reduce the need for external entities to access these fields directly.
+
+- **Reduce Accessors**: Evaluate whether all getter methods are necessary. If certain information can be derived from other data already available within the class, consider removing redundant getters and providing this information through a single method that performs any necessary computation or logic internally.
+
+- **Enhance Constructor Logic**: Consider enhancing constructors to include more specific behavior relevant to `ObjectRetrievalFailureException`, such as logging, additional validation of input parameters, or setting up default states beyond just initializing fields. This would make the class more self-sufficient and reduce its dependency on external entities for initialization logic.
+
+By addressing these aspects, the class can be refactored to move beyond being a simple data container towards having meaningful behavior that encapsulates how it operates with its data, thereby resolving the Data Class code smell.",YES,YES
+3293,phi4,2026-07-10,Data Class,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/schema/stats/StatisticsCollectionRunTracker.java/#L129-L159,ColumnFamilyRegionInfo,"    class ColumnFamilyRegionInfo {
+        private RegionInfo regionInfo;
+        private Set<byte[]> familySet;
+
+        public ColumnFamilyRegionInfo(RegionInfo regionInfo, Set<byte[]> familySet) {
+            this.regionInfo = regionInfo;
+            this.familySet = familySet;
+        }
+
+        public RegionInfo getRegionInfo() {
+            return regionInfo;
+        }
+
+        public Set<byte[]> getFamilySet() {
+            return familySet;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (obj == this) { return true; }
+            if (!(obj instanceof ColumnFamilyRegionInfo)) { return false; }
+
+            ColumnFamilyRegionInfo c = (ColumnFamilyRegionInfo)obj;
+            return c.getRegionInfo().equals(this.regionInfo) && ByteUtil.match(this.familySet, c.getFamilySet());
+        }
+
+        @Override
+        public int hashCode() {
+            return this.getRegionInfo().hashCode();
+        }
+    }",31,"YES
+
+The `ColumnFamilyRegionInfo` class exhibits the Data Class smell because it primarily contains fields (`regionInfo` and `familySet`) along with their corresponding getters (`getRegionInfo()` and `getFamilySet()`) but lacks significant behavior or logic. The only additional methods are `equals()` and `hashCode()`, which are related to object comparison rather than encapsulating the core functionality or behavior of the class itself. To refactor, you could consider adding more meaningful behaviors that operate on these fields directly within the class, thereby reducing reliance on external classes for processing this data.","YES
+
+The `ColumnFamilyRegionInfo` class exhibits the Data Class smell because it primarily contains fields (`regionInfo` and `familySet`) along with their corresponding getters (`getRegionInfo()` and `getFamilySet()`) but lacks significant behavior or logic. The only additional methods are `equals()` and `hashCode()`, which are related to object comparison rather than encapsulating the core functionality or behavior of the class itself. To refactor, you could consider adding more meaningful behaviors that operate on these fields directly within the class, thereby reducing reliance on external classes for processing this data.","YES
+
+The analysis provided by the previous agent correctly identifies that `ColumnFamilyRegionInfo` exhibits the Data Class smell. The class primarily consists of fields (`regionInfo` and `familySet`) along with their getters, and it lacks significant behavior or logic beyond basic comparison methods like `equals()` and `hashCode()`. These methods are necessary for object identity and equality but do not encapsulate any core functionality related to the data itself.
+
+To refactor this class and address the Data Class smell, you could:
+
+1. **Encapsulate Behavior**: Add methods that operate directly on `regionInfo` and `familySet`, providing meaningful operations or transformations. For example, if there are common tasks performed with these fields, such as validation, transformation, or aggregation, those should be encapsulated within the class.
+
+2. **Reduce Unnecessary Accessors**: If certain fields do not need to be accessed directly by external classes, consider making them private and providing methods that perform operations on the data instead of just returning it.
+
+3. **Add Business Logic**: Incorporate any relevant business logic or rules related to `regionInfo` and `familySet` within the class itself. This could involve calculations, checks, or other operations that are intrinsic to the concept represented by the class.
+
+By adding meaningful behavior and reducing reliance on external classes for processing, you can transform this data container into a more cohesive and encapsulated object.",YES,YES
+14132,phi4,2026-07-10,Data Class,Java,git@github.com:apache/nifi.git,https://github.com/apache/nifi/blob/c8eff590efa3babcda0b755009224dcac168708b/nifi-api/src/main/java/org/apache/nifi/controller/AbstractControllerService.java/#L28-L120,AbstractControllerService,"public abstract class AbstractControllerService extends AbstractConfigurableComponent implements ControllerService {
+
+    private String identifier;
+    private ControllerServiceLookup serviceLookup;
+    private ComponentLog logger;
+    private StateManager stateManager;
+    private volatile ConfigurationContext configurationContext;
+    private volatile boolean enabled = false;
+
+    @Override
+    public final void initialize(final ControllerServiceInitializationContext context) throws InitializationException {
+        this.identifier = context.getIdentifier();
+        serviceLookup = context.getControllerServiceLookup();
+        logger = context.getLogger();
+        stateManager = context.getStateManager();
+        init(context);
+    }
+
+    @Override
+    public String getIdentifier() {
+        return identifier;
+    }
+
+    /**
+     * @return the {@link ControllerServiceLookup} that was passed to the
+     * {@link #init(ControllerServiceInitializationContext)} method
+     */
+    protected final ControllerServiceLookup getControllerServiceLookup() {
+        return serviceLookup;
+    }
+
+    /**
+     * Provides a mechanism by which subclasses can perform initialization of
+     * the Controller Service before it is scheduled to be run
+     *
+     * @param config of initialization context
+     * @throws InitializationException if unable to init
+     */
+    protected void init(final ControllerServiceInitializationContext config) throws InitializationException {
+    }
+
+    @OnEnabled
+    public final void enabled() {
+        this.enabled = true;
+    }
+
+    @OnDisabled
+    public final void disabled() {
+        this.enabled = false;
+    }
+
+    public boolean isEnabled() {
+        return this.enabled;
+    }
+
+    /**
+     * @return the logger that has been provided to the component by the
+     * framework in its initialize method
+     */
+    protected ComponentLog getLogger() {
+        return logger;
+    }
+
+    /**
+     * @return the StateManager that can be used to store and retrieve state for this Controller Service
+     */
+    protected StateManager getStateManager() {
+        return stateManager;
+    }
+
+    @OnEnabled
+    public final void abstractStoreConfigContext(final ConfigurationContext configContext) {
+        this.configurationContext = configContext;
+    }
+
+    @OnDisabled
+    public final void abstractClearConfigContext() {
+        this.configurationContext = null;
+    }
+
+    protected ConfigurationContext getConfigurationContext() {
+        final ConfigurationContext context = this.configurationContext;
+        if (context == null) {
+            throw new IllegalStateException(""No Configuration Context exists"");
+        }
+
+        return configurationContext;
+    }
+
+    protected PropertyValue getProperty(final PropertyDescriptor descriptor) {
+        return getConfigurationContext().getProperty(descriptor);
+    }
+}",93,"YES
+
+The provided class `AbstractControllerService` exhibits characteristics of a Data Class. It contains several fields (`identifier`, `serviceLookup`, `logger`, `stateManager`, `configurationContext`, `enabled`) with corresponding getter methods, but initially lacks significant behavior or logic encapsulated within the class itself beyond basic initialization and state management.
+
+The primary reasons for this classification are:
+
+1. **Fields and Getters**: The class primarily consists of fields and their associated getters. While there are some methods like `initialize` and `init`, these serve more as hooks or placeholders rather than substantive behavior.
+
+2. **Minimal Behavior**: Most of the logic is related to simple state changes (e.g., enabling/disabling) or basic configuration management, which does not constitute substantial business logic or encapsulated behavior beyond what is typically expected for a data structure.
+
+3. **Encapsulation Potential**: The class could benefit from more encapsulation by moving relevant behaviors into methods that operate directly on the fields. For example, managing `configurationContext` and checking its state could be handled within dedicated methods rather than relying heavily on external interactions or conditions.
+
+To refactor this code smell, consider:
+
+- Encapsulating logic related to configuration management within methods of the class itself.
+- Introducing more complex behaviors that operate directly on the fields, reducing reliance on external context or simple getters/setters.
+- Consolidating state changes and validation logic into cohesive methods that provide meaningful operations beyond basic field access.","YES
+
+The provided class `AbstractControllerService` exhibits characteristics of a Data Class. It contains several fields (`identifier`, `serviceLookup`, `logger`, `stateManager`, `configurationContext`, `enabled`) with corresponding getter methods, but initially lacks significant behavior or logic encapsulated within the class itself beyond basic initialization and state management.
+
+The primary reasons for this classification are:
+
+1. **Fields and Getters**: The class primarily consists of fields and their associated getters. While there are some methods like `initialize` and `init`, these serve more as hooks or placeholders rather than substantive behavior.
+
+2. **Minimal Behavior**: Most of the logic is related to simple state changes (e.g., enabling/disabling) or basic configuration management, which does not constitute substantial business logic or encapsulated behavior beyond what is typically expected for a data structure.
+
+3. **Encapsulation Potential**: The class could benefit from more encapsulation by moving relevant behaviors into methods that operate directly on the fields. For example, managing `configurationContext` and checking its state could be handled within dedicated methods rather than relying heavily on external interactions or conditions.
+
+To refactor this code smell, consider:
+
+- Encapsulating logic related to configuration management within methods of the class itself.
+- Introducing more complex behaviors that operate directly on the fields, reducing reliance on external context or simple getters/setters.
+- Consolidating state changes and validation logic into cohesive methods that provide meaningful operations beyond basic field access.","YES
+
+The classification of `AbstractControllerService` as exhibiting characteristics of a Data Class is accurate. The class primarily consists of fields (`identifier`, `serviceLookup`, `logger`, `stateManager`, `configurationContext`, `enabled`) and their corresponding getter methods. While there are some methods like `initialize`, `init`, and state management methods, these do not constitute significant business logic or behavior beyond basic initialization and simple state changes.
+
+Key points supporting this classification:
+
+1. **Fields and Getters**: The class is heavily composed of fields with associated getters, which is a hallmark of the Data Class code smell.
+
+2. **Minimal Behavior**: The existing methods (`initialize`, `init`, enabling/disabling) are more about setting up or managing state rather than encapsulating complex behavior or logic that operates on the data within the class.
+
+3. **Encapsulation Potential**: There is potential to improve encapsulation by moving related behaviors into methods that operate directly on the fields, such as more sophisticated handling of `configurationContext` and validation checks.
+
+To address this code smell, consider refactoring by:
+
+- Encapsulating logic for configuration management and state changes within dedicated methods.
+- Introducing methods that perform meaningful operations on the data, reducing reliance on external interactions or simple getters/setters.
+- Consolidating related behaviors to provide more cohesive functionality directly within the class. 
+
+This approach would enhance the encapsulation and reduce the class's dependency on external context for managing its state and behavior.",YES,YES
+10811,phi4,2026-07-10,Data Class,Java,git@github.com:eclipse/n4js.git,https://github.com/eclipse/n4js/blob/f715912fce0352ab574ff878086f77d17a78c908/plugins/org.eclipse.n4js.ts/src-gen/org/eclipse/n4js/ts/services/TypeExpressionsGrammarAccess.java/#L201-L255,TypeRefWithoutModifiersElements,"	public class TypeRefWithoutModifiersElements extends AbstractParserRuleElementFinder {
+		private final ParserRule rule = (ParserRule) GrammarUtil.findRuleForName(getGrammar(), ""org.eclipse.n4js.ts.TypeExpressions.TypeRefWithoutModifiers"");
+		private final Alternatives cAlternatives = (Alternatives)rule.eContents().get(1);
+		private final Group cGroup_0 = (Group)cAlternatives.eContents().get(0);
+		private final Alternatives cAlternatives_0_0 = (Alternatives)cGroup_0.eContents().get(0);
+		private final RuleCall cParameterizedTypeRefParserRuleCall_0_0_0 = (RuleCall)cAlternatives_0_0.eContents().get(0);
+		private final RuleCall cThisTypeRefParserRuleCall_0_0_1 = (RuleCall)cAlternatives_0_0.eContents().get(1);
+		private final Assignment cDynamicAssignment_0_1 = (Assignment)cGroup_0.eContents().get(1);
+		private final Keyword cDynamicPlusSignKeyword_0_1_0 = (Keyword)cDynamicAssignment_0_1.eContents().get(0);
+		private final RuleCall cTypeTypeRefParserRuleCall_1 = (RuleCall)cAlternatives.eContents().get(1);
+		private final RuleCall cFunctionTypeExpressionOLDParserRuleCall_2 = (RuleCall)cAlternatives.eContents().get(2);
+		private final RuleCall cUnionTypeExpressionOLDParserRuleCall_3 = (RuleCall)cAlternatives.eContents().get(3);
+		private final RuleCall cIntersectionTypeExpressionOLDParserRuleCall_4 = (RuleCall)cAlternatives.eContents().get(4);
+		
+		//TypeRefWithoutModifiers StaticBaseTypeRef:
+		//	(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'? | TypeTypeRef
+		//	| FunctionTypeExpressionOLD
+		//	| UnionTypeExpressionOLD
+		//	| IntersectionTypeExpressionOLD;
+		@Override public ParserRule getRule() { return rule; }
+		
+		//(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'? | TypeTypeRef | FunctionTypeExpressionOLD | UnionTypeExpressionOLD
+		//| IntersectionTypeExpressionOLD
+		public Alternatives getAlternatives() { return cAlternatives; }
+		
+		//(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'?
+		public Group getGroup_0() { return cGroup_0; }
+		
+		//ParameterizedTypeRef | ThisTypeRef
+		public Alternatives getAlternatives_0_0() { return cAlternatives_0_0; }
+		
+		//ParameterizedTypeRef
+		public RuleCall getParameterizedTypeRefParserRuleCall_0_0_0() { return cParameterizedTypeRefParserRuleCall_0_0_0; }
+		
+		//ThisTypeRef
+		public RuleCall getThisTypeRefParserRuleCall_0_0_1() { return cThisTypeRefParserRuleCall_0_0_1; }
+		
+		//=> dynamic?='+'?
+		public Assignment getDynamicAssignment_0_1() { return cDynamicAssignment_0_1; }
+		
+		//'+'
+		public Keyword getDynamicPlusSignKeyword_0_1_0() { return cDynamicPlusSignKeyword_0_1_0; }
+		
+		//TypeTypeRef
+		public RuleCall getTypeTypeRefParserRuleCall_1() { return cTypeTypeRefParserRuleCall_1; }
+		
+		//FunctionTypeExpressionOLD
+		public RuleCall getFunctionTypeExpressionOLDParserRuleCall_2() { return cFunctionTypeExpressionOLDParserRuleCall_2; }
+		
+		//UnionTypeExpressionOLD
+		public RuleCall getUnionTypeExpressionOLDParserRuleCall_3() { return cUnionTypeExpressionOLDParserRuleCall_3; }
+		
+		//IntersectionTypeExpressionOLD
+		public RuleCall getIntersectionTypeExpressionOLDParserRuleCall_4() { return cIntersectionTypeExpressionOLDParserRuleCall_4; }
+	}",55,"NO
+
+The provided code is a class named `TypeRefWithoutModifiersElements` that extends another class (`AbstractParserRuleElementFinder`). It primarily deals with parser rules for some grammar elements in what appears to be an ANTLR-based project. The class contains fields, but these fields are not simple data members; instead, they represent components of a parsing rule structure (e.g., `ParserRule`, `Alternatives`, `Group`, etc.).
+
+The class does not exhibit the Data Class code smell because:
+
+1. **Behavioral Methods**: It includes methods that provide access to its internal parser elements (`getRule()`, `getAlternatives()`, `getGroup_0()`, etc.), which suggests it has some behavior related to parsing.
+
+2. **Complex Fields**: The fields are not simple data types but rather complex objects related to parsing logic, indicating the class is more than just a container for data.
+
+3. **Purposeful Structure**: The structure and methods of the class are designed to facilitate specific operations on parser rules, which implies it has a functional role beyond merely holding data.
+
+Therefore, this class does not fit the definition of a Data Class as it contains logic related to its purpose in parsing grammar elements.","NO
+
+The provided code is a class named `TypeRefWithoutModifiersElements` that extends another class (`AbstractParserRuleElementFinder`). It primarily deals with parser rules for some grammar elements in what appears to be an ANTLR-based project. The class contains fields, but these fields are not simple data members; instead, they represent components of a parsing rule structure (e.g., `ParserRule`, `Alternatives`, `Group`, etc.).
+
+The class does not exhibit the Data Class code smell because:
+
+1. **Behavioral Methods**: It includes methods that provide access to its internal parser elements (`getRule()`, `getAlternatives()`, `getGroup_0()`, etc.), which suggests it has some behavior related to parsing.
+
+2. **Complex Fields**: The fields are not simple data types but rather complex objects related to parsing logic, indicating the class is more than just a container for data.
+
+3. **Purposeful Structure**: The structure and methods of the class are designed to facilitate specific operations on parser rules, which implies it has a functional role beyond merely holding data.
+
+Therefore, this class does not fit the definition of a Data Class as it contains logic related to its purpose in parsing grammar elements.","YES
+
+The previous analysis correctly identifies that the class `TypeRefWithoutModifiersElements` does not exhibit the Data Class code smell. Here’s a detailed justification:
+
+1. **Behavioral Methods**: The class includes several methods (`getRule()`, `getAlternatives()`, etc.) that provide access to its internal parser elements. These methods indicate that the class has behavior related to parsing, which is beyond just holding data.
+
+2. **Complex Fields**: The fields in this class are not simple data types (like integers or strings) but complex objects such as `ParserRule`, `Alternatives`, and `Group`. This complexity suggests that the class is designed to manage and manipulate these parser elements, rather than merely storing them.
+
+3. **Purposeful Structure**: The structure of the class is tailored to facilitate operations on parser rules, which implies it has a specific functional role in parsing grammar elements. This purpose-driven design further supports the conclusion that it is not just a data container.
+
+Overall, the class serves a functional role in parsing logic and is structured to support this functionality, distinguishing it from a typical Data Class, which would primarily consist of fields with getters and setters without significant behavior.",NO,YES
+7022,phi4,2026-07-10,Data Class,Java,git@github.com:apache/pivot.git,https://github.com/apache/pivot/blob/568543f3396648a646341fe077a714eb06d556c0/core/src/org/apache/pivot/functional/monad/None.java/#L24-L70,SuppressWarnings,"@SuppressWarnings({""unchecked"", ""rawtypes""})
+public final class None<T> extends Option<T> {
+    private static final None INSTANCE = new None<>();
+
+    /**
+     * Get the static instance.
+     * @param <T> The type of this no-value object.
+     * @return the static instance
+     */
+    public static final <T> None<T> getInstance() {
+        return INSTANCE;
+    }
+
+    /**
+     * Default constructor, does nothing.
+     */
+    public None() {
+        // super(null);
+        // no-op
+    }
+
+    @Override
+    public boolean hasValue() {
+        return false;
+    }
+
+    @Override
+    public T getValue() {
+        throw new NoSuchElementException(""None does not contain a value"");
+    }
+
+    @Override
+    public String toString() {
+        return ""None()"";
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return (other == null || other.getClass() != None.class) ? false : true;
+    }
+
+    @Override
+    public int hashCode() {
+        return -31;
+    }
+
+}",47,"YES
+
+The provided code exhibits the Data Class smell. The class `None` primarily contains fields (like `INSTANCE`) and overrides methods from its superclass (`Option<T>`), such as `hasValue()`, `getValue()`, `toString()`, `equals(Object other)`, and `hashCode()`. However, it lacks additional behavior or logic specific to the class itself beyond these method implementations. The class does not encapsulate any complex operations or data transformations that would justify its existence beyond being a simple container for static methods and overridden functionalities from the superclass. A typical Data Class smell is characterized by having minimal or no business logic of its own, focusing instead on holding data with getters and setters, which this class exemplifies through its straightforward structure and functionality.","YES
+
+The provided code exhibits the Data Class smell. The class `None` primarily contains fields (like `INSTANCE`) and overrides methods from its superclass (`Option<T>`), such as `hasValue()`, `getValue()`, `toString()`, `equals(Object other)`, and `hashCode()`. However, it lacks additional behavior or logic specific to the class itself beyond these method implementations. The class does not encapsulate any complex operations or data transformations that would justify its existence beyond being a simple container for static methods and overridden functionalities from the superclass. A typical Data Class smell is characterized by having minimal or no business logic of its own, focusing instead on holding data with getters and setters, which this class exemplifies through its straightforward structure and functionality.","YES
+
+The analysis identifying the `None` class as exhibiting a Data Class smell is accurate. The class primarily serves as a static container for an instance of itself (`INSTANCE`) and overrides methods from its superclass (`Option<T>`). It does not encapsulate significant behavior or logic beyond these overridden methods.
+
+Here's why it fits the Data Class pattern:
+
+1. **Static Field**: The `INSTANCE` field is essentially data, providing a singleton-like pattern without additional functionality tied to this class.
+   
+2. **Minimal Behavior**: The methods `hasValue()`, `getValue()`, `toString()`, `equals(Object other)`, and `hashCode()` are primarily overridden from the superclass with straightforward implementations. They do not introduce new behavior or logic specific to the `None` class.
+
+3. **Lack of Encapsulation**: There is no encapsulation of complex operations or data transformations within the class. The methods provide basic functionality without any additional processing or business logic.
+
+4. **Purpose**: The main purpose of this class seems to be representing a ""no-value"" state, which could potentially be handled more elegantly through other design patterns or structural changes.
+
+To refactor and reduce the Data Class smell:
+
+- **Encapsulate Logic**: If there are specific behaviors that need to be associated with `None`, they should be encapsulated within this class.
+  
+- **Reduce Accessors**: Evaluate if all overridden methods are necessary. For instance, `equals` and `hashCode` could potentially use more sophisticated logic if needed.
+
+- **Consider Alternatives**: Depending on the broader context of how `Option<T>` is used, consider whether using a different design pattern (e.g., Null Object Pattern) might better suit the needs without relying heavily on static instances.
+
+Overall, while the class serves its purpose within the constraints given, it does exhibit characteristics typical of a Data Class smell.",YES,YES
+11339,phi4,2026-07-10,Data Class,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/io/cassandra/src/main/java/org/apache/beam/sdk/io/cassandra/CassandraIO.java/#L936-L957,Builder,"    @AutoValue.Builder
+    abstract static class Builder<T> {
+      abstract Builder<T> setHosts(List<String> hosts);
+
+      abstract Builder<T> setPort(Integer port);
+
+      abstract Builder<T> setKeyspace(String keyspace);
+
+      abstract Builder<T> setEntity(Class<T> entity);
+
+      abstract Builder<T> setUsername(String username);
+
+      abstract Builder<T> setPassword(String password);
+
+      abstract Builder<T> setLocalDc(String localDc);
+
+      abstract Builder<T> setConsistencyLevel(String consistencyLevel);
+
+      abstract Builder<T> setMutationType(MutationType mutationType);
+
+      abstract Write<T> build();
+    }",22,"YES
+
+The provided `Builder` class is an example of a data class code smell. It contains only abstract methods to set fields (`setHosts`, `setPort`, `setKeyspace`, etc.) and a method to build an instance (`build`). There is no additional behavior or logic encapsulated within the class itself, which makes it primarily a container for setting values without any inherent functionality beyond that. This pattern of having only accessors (and mutators) with little to no behavior aligns with the characteristics of a data class code smell. To refactor this, related behaviors and validation could be moved into the builder class, reducing reliance on external logic to manage these fields.","YES
+
+The provided `Builder` class is an example of a data class code smell. It contains only abstract methods to set fields (`setHosts`, `setPort`, `setKeyspace`, etc.) and a method to build an instance (`build`). There is no additional behavior or logic encapsulated within the class itself, which makes it primarily a container for setting values without any inherent functionality beyond that. This pattern of having only accessors (and mutators) with little to no behavior aligns with the characteristics of a data class code smell. To refactor this, related behaviors and validation could be moved into the builder class, reducing reliance on external logic to manage these fields.","YES
+
+The analysis provided by the previous agent is correct. The `Builder` class in question primarily consists of methods for setting various fields (`setHosts`, `setPort`, `setKeyspace`, etc.) and a method to build an instance (`build`). This pattern fits the description of a data class code smell because it lacks any encapsulated behavior or logic beyond providing accessors (and mutators) for its properties.
+
+To refactor this, you could:
+
+1. **Encapsulate Validation Logic**: Move validation logic into the `Builder` class to ensure that the fields are set correctly before building an instance. For example, validate that required fields like `hosts`, `port`, or `entity` are not null or empty.
+
+2. **Add Helper Methods**: Introduce methods within the builder that perform common operations related to these fields, such as adding a host or setting default values for optional parameters.
+
+3. **Reduce Public Exposure**: Consider making some setters private if they are only used internally by other methods in the class, thus reducing unnecessary public accessors.
+
+By incorporating these changes, you can encapsulate more behavior within the `Builder` class itself and reduce reliance on external logic to manage its fields effectively.",YES,YES
+9567,phi4,2026-07-10,Data Class,Java,git@github.com:spring-projects/spring-framework.git,https://github.com/spring-projects/spring-framework/blob/3a0f309e2c9fdbbf7fb2d348be861528177f8555/spring-orm/src/main/java/org/springframework/orm/ObjectRetrievalFailureException.java/#L29-L137,SuppressWarnings,"@SuppressWarnings(""serial"")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				""Object of class ["" + persistentClass.getName() + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				""Object of class ["" + persistentClassName + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}",109,"YES
+
+The provided code exhibits the ""Data Class"" code smell. The `ObjectRetrievalFailureException` class primarily contains fields (`persistentClass` and `identifier`) along with their corresponding getters (`getPersistentClass`, `getPersistentClassName`, and `getIdentifier`). There is little to no behavior or logic encapsulated within the class beyond these accessors, which are used to retrieve information about the exception's state. The constructors initialize these fields but do not introduce any additional functionality or business logic related to handling exceptions. This pattern of having mostly data with minimal behavior suggests that it could be refactored by moving relevant behaviors into the class and reducing unnecessary public access to its internal state, thereby encapsulating the data more effectively.","YES
+
+The provided code exhibits the ""Data Class"" code smell. The `ObjectRetrievalFailureException` class primarily contains fields (`persistentClass` and `identifier`) along with their corresponding getters (`getPersistentClass`, `getPersistentClassName`, and `getIdentifier`). There is little to no behavior or logic encapsulated within the class beyond these accessors, which are used to retrieve information about the exception's state. The constructors initialize these fields but do not introduce any additional functionality or business logic related to handling exceptions. This pattern of having mostly data with minimal behavior suggests that it could be refactored by moving relevant behaviors into the class and reducing unnecessary public access to its internal state, thereby encapsulating the data more effectively.","YES
+
+The analysis provided by the previous agent accurately identifies the ""Data Class"" code smell in the `ObjectRetrievalFailureException` class. The primary characteristics of this smell are evident:
+
+1. **Fields with Getters**: The class contains primarily fields (`persistentClass` and `identifier`) and their corresponding getters (`getPersistentClass`, `getPersistentClassName`, and `getIdentifier`). This indicates that the class is mostly used to store data without encapsulating significant behavior.
+
+2. **Minimal Behavior**: There is little to no business logic or additional functionality beyond initializing these fields in the constructors and providing access through getters. The constructors do not perform any complex operations or transformations on the input parameters; they simply initialize the fields and pass messages and causes up to the superclass constructor.
+
+3. **Encapsulation Concerns**: The class exposes its internal state via public getters, which can lead to tight coupling between this exception class and other parts of the code that use these getters. This violates encapsulation principles by allowing external entities direct access to its internal data representation.
+
+To refactor this code smell:
+
+- **Add Behavior**: Introduce methods within the class that perform operations relevant to the exception's context, such as logging additional details, providing more informative error messages based on the state, or handling specific scenarios related to object retrieval failures.
+  
+- **Encapsulate Data**: Consider reducing public access to internal fields by making them private and only exposing necessary information through methods. This can help maintain control over how the data is accessed and modified.
+
+Overall, the previous agent's detection of the ""Data Class"" code smell is correct and justified based on these observations.",YES,YES
+12583,phi4,2026-07-10,Data Class,Java,git@github.com:Microsoft/team-explorer-everywhere.git,https://github.com/Microsoft/team-explorer-everywhere/blob/89ab2a4847aec8ec2afdf36c3f6287dd03bd558d/source/com.microsoft.tfs.core.ws/generated-src/ms/ws/_LocationWebServiceSoap_Connect.java/#L29-L108,_LocationWebServiceSoap_Connect,"public class _LocationWebServiceSoap_Connect
+    implements ElementSerializable
+{
+    // No attributes    
+
+    // Elements
+    protected int connectOptions;
+    protected int lastChangeId;
+    protected int features;
+
+    public _LocationWebServiceSoap_Connect()
+    {
+        super();
+    }
+
+    public _LocationWebServiceSoap_Connect(
+        final int connectOptions,
+        final int lastChangeId,
+        final int features)
+    {
+        // TODO : Call super() instead of setting all fields directly?
+        setConnectOptions(connectOptions);
+        setLastChangeId(lastChangeId);
+        setFeatures(features);
+    }
+
+    public int getConnectOptions()
+    {
+        return this.connectOptions;
+    }
+
+    public void setConnectOptions(int value)
+    {
+        this.connectOptions = value;
+    }
+
+    public int getLastChangeId()
+    {
+        return this.lastChangeId;
+    }
+
+    public void setLastChangeId(int value)
+    {
+        this.lastChangeId = value;
+    }
+
+    public int getFeatures()
+    {
+        return this.features;
+    }
+
+    public void setFeatures(int value)
+    {
+        this.features = value;
+    }
+
+    public void writeAsElement(
+        final XMLStreamWriter writer,
+        final String name)
+        throws XMLStreamException
+    {
+        writer.writeStartElement(name);
+
+        // Elements
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            ""connectOptions"",
+            this.connectOptions);
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            ""lastChangeId"",
+            this.lastChangeId);
+        XMLStreamWriterHelper.writeElement(
+            writer,
+            ""features"",
+            this.features);
+
+        writer.writeEndElement();
+    }
+}",80,"YES
+
+The provided class `_LocationWebServiceSoap_Connect` exhibits the Data Class code smell. This is because the class primarily consists of fields (`connectOptions`, `lastChangeId`, and `features`) along with their corresponding getters and setters, without encapsulating any significant behavior or logic related to these fields within the class itself. The only method that contains some behavior is `writeAsElement`, which serializes the fields into XML format using an external helper class (`XMLStreamWriterHelper`). This method does not represent complex behavior intrinsic to the data being managed; rather, it performs a straightforward operation of writing elements based on existing field values.
+
+To refactor this and reduce the Data Class smell, you could encapsulate more meaningful behavior within the class. For instance, you might add methods that perform operations or calculations using these fields in a way that is specific to the domain logic of the application. Additionally, consider if any validation should be performed when setting these fields, which can also be incorporated into setter methods. This would make the class more than just a container for data and enhance its responsibility within the system.","YES
+
+The provided class `_LocationWebServiceSoap_Connect` exhibits the Data Class code smell. This is because the class primarily consists of fields (`connectOptions`, `lastChangeId`, and `features`) along with their corresponding getters and setters, without encapsulating any significant behavior or logic related to these fields within the class itself. The only method that contains some behavior is `writeAsElement`, which serializes the fields into XML format using an external helper class (`XMLStreamWriterHelper`). This method does not represent complex behavior intrinsic to the data being managed; rather, it performs a straightforward operation of writing elements based on existing field values.
+
+To refactor this and reduce the Data Class smell, you could encapsulate more meaningful behavior within the class. For instance, you might add methods that perform operations or calculations using these fields in a way that is specific to the domain logic of the application. Additionally, consider if any validation should be performed when setting these fields, which can also be incorporated into setter methods. This would make the class more than just a container for data and enhance its responsibility within the system.","YES
+
+The previous analysis correctly identifies that `_LocationWebServiceSoap_Connect` exhibits the Data Class code smell. The class primarily contains fields (`connectOptions`, `lastChangeId`, and `features`) along with their getters and setters, which indicates it is mainly used for data storage without encapsulating significant behavior or logic.
+
+The method `writeAsElement` does provide some functionality by serializing the object's state to XML, but this operation relies on an external helper class (`XMLStreamWriterHelper`). This method doesn't represent domain-specific behavior intrinsic to the data being managed; it merely performs a straightforward serialization task. Thus, it doesn’t sufficiently encapsulate meaningful behavior within the class itself.
+
+To refactor and reduce the Data Class smell, you could:
+
+1. **Encapsulate Domain Logic**: Introduce methods that use these fields in meaningful ways relevant to the domain logic of the application. For example, if `connectOptions` determines how a connection is established, methods could be added to validate or adjust these options based on certain rules.
+
+2. **Add Validation**: Incorporate validation within setter methods to ensure that values being set are valid according to business rules. This would encapsulate more behavior related to the data and improve robustness.
+
+3. **Provide Utility Methods**: If there are common operations involving these fields, such as checking compatibility or calculating derived properties, those could be implemented as methods within the class.
+
+By adding meaningful behavior that leverages the data stored in the class, you can transform it from a simple data container into an active participant in the application's logic.",YES,YES

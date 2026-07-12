@@ -1,0 +1,190 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+2502,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/commons-chain.git,https://github.com/apache/commons-chain/blob/2e6b29c77be1908f70a1aa4830e885e856e72ebe/web/src/main/java/org/apache/commons/chain2/web/servlet/ServletPathMapper.java/#L73-L92,getCatalog,"    @Override
+    protected Catalog<String, Object, ServletWebContext<String, Object>>
+            getCatalog(ServletWebContext<String, Object> context) {
+        /* If the object returned from the passed context is not a valid catalog
+         * then we use the super class's catalog extraction logic to pull it
+         * or to error gracefully.
+         */
+        Object testCatalog = context.get(getCatalogName());
+
+        /* Assume that the underlying implementation is following convention and
+         * returning a catalog with the current context.
+         */
+        @SuppressWarnings(""unchecked"")
+        Catalog<String, Object, ServletWebContext<String, Object>> catalog =
+                testCatalog != null && testCatalog instanceof Catalog ?
+                    (Catalog<String, Object, ServletWebContext<String, Object>>) testCatalog :
+                    super.getCatalog(context);
+
+        return catalog;
+    }",20
+6977,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/nifi.git,https://github.com/apache/nifi/blob/c8eff590efa3babcda0b755009224dcac168708b/nifi-commons/nifi-site-to-site-client/src/main/java/org/apache/nifi/remote/protocol/http/HttpClientTransaction.java/#L110-L176,writeTransactionResponse,"    @Override
+    protected void writeTransactionResponse(ResponseCode response, String explanation) throws IOException {
+        HttpCommunicationsSession commSession = (HttpCommunicationsSession) peer.getCommunicationsSession();
+        if(TransferDirection.RECEIVE.equals(direction)){
+            switch (response) {
+                case CONFIRM_TRANSACTION:
+                    logger.debug(""{} Confirming transaction. checksum={}"", this, explanation);
+                    commSession.setChecksum(explanation);
+                    break;
+                case TRANSACTION_FINISHED:
+                    logger.debug(""{} Finishing transaction."", this);
+                    break;
+                case CANCEL_TRANSACTION:
+                    logger.debug(""{} Canceling transaction. explanation={}"", this, explanation);
+                    TransactionResultEntity resultEntity = apiClient.commitReceivingFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION, null);
+                    ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                    switch (cancelResponse) {
+                        case CANCEL_TRANSACTION:
+                            logger.debug(""{} CANCEL_TRANSACTION, The transaction is canceled on server properly."", this);
+                            break;
+                        default:
+                            logger.warn(""{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}."", this, cancelResponse);
+                            break;
+                    }
+                    break;
+            }
+        } else {
+            switch (response) {
+                case FINISH_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug(""{} Finished sending flow files."", this);
+                    break;
+                case BAD_CHECKSUM: {
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.BAD_CHECKSUM);
+                        ResponseCode badChecksumCancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (badChecksumCancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug(""{} BAD_CHECKSUM, The transaction is canceled on server properly."", this);
+                                break;
+                            default:
+                                logger.warn(""{} BAD_CHECKSUM, Expected the transaction is canceled on server, but received {}."", this, badChecksumCancelResponse);
+                                break;
+                        }
+
+                    }
+                    break;
+                case CONFIRM_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug(""{} Transaction is confirmed."", this);
+                    break;
+                case CANCEL_TRANSACTION: {
+                        logger.debug(""{} Canceling transaction."", this);
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION);
+                        ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (cancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug(""{} CANCEL_TRANSACTION, The transaction is canceled on server properly."", this);
+                                break;
+                            default:
+                                logger.warn(""{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}."", this, cancelResponse);
+                                break;
+                        }
+                    }
+                    break;
+            }
+        }
+    }",67
+11672,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/base/src/main/java/org/apache/accumulo/server/util/ListVolumesUsed.java/#L61-L75,listZookeeper,"  private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println(""Listing volumes referenced in zookeeper"");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println(""\tVolume : "" + volume);
+
+  }",15
+7530,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/sentry.git,https://github.com/apache/sentry/blob/f859446b65bbc274bc4899464892151eec8217c6/sentry-service/sentry-service-server/src/main/java/org/apache/sentry/provider/db/service/persistent/SentryStore.java/#L3748-L3761,getMAuthzPaths,"  @VisibleForTesting
+   Set<MPath> getMAuthzPaths(long authzSnapshotID, String authzObj) throws Exception {
+    return tm.executeTransactionWithRetry( pm -> {
+      MAuthzPathsMapping mapping = null;
+      pm.setDetachAllOnCommit(true); // No need to detach objects
+      mapping = getMAuthzPathsMappingCore(pm, authzSnapshotID, authzObj);
+      if(mapping != null) {
+        Set<MPath> paths = mapping.getPathsPersisted();
+        return paths;
+      } else {
+        return Collections.emptySet();
+      }
+    });
+  }",14
+5358,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/runners/google-cloud-dataflow-java/worker/src/main/java/org/apache/beam/runners/dataflow/worker/util/common/worker/ProgressTrackerGroup.java/#L60-L68,saw,"    @Override
+    public void saw(T element) {
+      long thisElementIndex = nextElementIndex;
+      nextElementIndex++;
+      if (thisElementIndex == nextIndexToReport) {
+        nextIndexToReport = nextElementIndex;
+        report(element);
+      }
+    }",9
+6080,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/poi.git,https://github.com/apache/poi/blob/351623a86924dab9c565e08e8cecfe151522c448/src/scratchpad/testcases/org/apache/poi/hssf/converter/TestExcelConverterSuite.java/#L104-L131,testHtml,"    @Test
+    public void testHtml() throws Exception
+    {
+        HSSFWorkbook workbook;
+        try {
+            workbook = ExcelToHtmlUtils.loadXls( child );
+        } catch ( Exception exc ) {
+            // unable to parse file -- not ExcelToFoConverter fault
+            return;
+        }
+
+        ExcelToHtmlConverter excelToHtmlConverter = new ExcelToHtmlConverter(
+                XMLHelper.getDocumentBuilderFactory().newDocumentBuilder().newDocument() );
+        excelToHtmlConverter.processWorkbook( workbook );
+
+        StringWriter stringWriter = new StringWriter();
+
+        Transformer transformer = TransformerFactory.newInstance()
+                .newTransformer();
+        transformer.setOutputProperty( OutputKeys.ENCODING, ""utf-8"" );
+        transformer.setOutputProperty( OutputKeys.INDENT, ""no"" );
+        transformer.setOutputProperty( OutputKeys.METHOD, ""html"" );
+        transformer.transform(
+                new DOMSource( excelToHtmlConverter.getDocument() ),
+                new StreamResult( stringWriter ) );
+
+        assertNotNull(stringWriter.toString());
+    }",28
+5529,Phi-4,2026-07-10 19:01:52,feature envy,Java,git@github.com:apache/pdfbox.git,https://github.com/apache/pdfbox/blob/443b7dd95c57bc83598c8c5d514ebb44a4133a43/pdfbox/src/main/java/org/apache/pdfbox/pdmodel/common/COSArrayList.java/#L650-L654,subList,"    @Override
+    public List<E> subList(int fromIndex, int toIndex)
+    {
+        return actual.subList( fromIndex, toIndex );
+    }",5
+10926,Phi-4,2026-07-10 19:01:53,feature envy,Java,git@github.com:google/guava.git,https://github.com/google/guava/blob/be92294be598b9b6ff0bd1cae3335759dafcb534/guava/src/com/google/common/util/concurrent/FakeTimeLimiter.java/#L49-L67,callWithTimeout,"  @Override
+  public <T> T callWithTimeout(Callable<T> callable, long timeoutDuration, TimeUnit timeoutUnit)
+      throws ExecutionException {
+    checkNotNull(callable);
+    checkNotNull(timeoutUnit);
+    try {
+      return callable.call();
+    } catch (RuntimeException e) {
+      throw new UncheckedExecutionException(e);
+    } catch (Exception e) {
+      throw new ExecutionException(e);
+    } catch (Error e) {
+      throw new ExecutionError(e);
+    } catch (Throwable e) {
+      // It's a non-Error, non-Exception Throwable. Such classes are usually intended to extend
+      // Exception, so we'll treat it like an Exception.
+      throw new ExecutionException(e);
+    }
+  }",19
+4753,Phi-4,2026-07-10 19:01:53,feature envy,Java,git@github.com:apache/fineract.git,https://github.com/apache/fineract/blob/210e380df3ca5c74c8c2fa09e7fe1cffdb87e20a/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/api/SavingsAccountsApiResource.java/#L363-L369,Path,"    @GET
+    @Path(""downloadtemplate"")
+    @Produces(""application/vnd.ms-excel"")
+    public Response getSavingsTemplate(@QueryParam(""officeId"")final Long officeId,
+            @QueryParam(""staffId"")final Long staffId,@QueryParam(""dateFormat"") final String dateFormat) {
+        return bulkImportWorkbookPopulatorService.getTemplate(GlobalEntityType.SAVINGS_ACCOUNT.toString(),officeId, staffId,dateFormat);
+    }",7
+8414,Phi-4,2026-07-10 19:01:53,feature envy,Java,git@github.com:spring-projects/spring-framework-issues.git,https://github.com/spring-projects/spring-framework-issues/blob/ada8e40099454d41f4b83eb858462cc99ae29734/SPR-9209/src/main/java/spr9209/WebController.java/#L26-L30,RequestMapping,"    @RequestMapping(""/ping"")
+    @ResponseBody
+    public String ping() {
+        return ""pong"";
+    }",5

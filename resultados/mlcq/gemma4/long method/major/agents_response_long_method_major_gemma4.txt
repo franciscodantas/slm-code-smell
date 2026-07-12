@@ -1,0 +1,1327 @@
+
+===== Test 1 =====
+
+Code:
+@Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_main);
+
+    // define symbols
+    mPointSymbol = new SimpleMarkerSymbol(SimpleMarkerSymbol.Style.SQUARE, 0xFFFF0000, 20);
+    mLineSymbol = new SimpleLineSymbol(SimpleLineSymbol.Style.SOLID, 0xFFFF8800, 4);
+    mFillSymbol = new SimpleFillSymbol(SimpleFillSymbol.Style.CROSS, 0x40FFA9A9, mLineSymbol);
+
+    // inflate map view from layout
+    mMapView = findViewById(R.id.mapView);
+    // create a map with the Basemap Type topographic
+    ArcGISMap map = new ArcGISMap(Basemap.Type.LIGHT_GRAY_CANVAS, 34.056295, -117.195800, 16);
+    // set the map to be displayed in this view
+    mMapView.setMap(map);
+
+    mGraphicsOverlay = new GraphicsOverlay();
+    mMapView.getGraphicsOverlays().add(mGraphicsOverlay);
+
+    // create a new sketch editor and add it to the map view
+    mSketchEditor = new SketchEditor();
+    mMapView.setSketchEditor(mSketchEditor);
+
+    // get buttons from layouts
+    mPointButton = findViewById(R.id.pointButton);
+    mMultiPointButton = findViewById(R.id.pointsButton);
+    mPolylineButton = findViewById(R.id.polylineButton);
+    mPolygonButton = findViewById(R.id.polygonButton);
+    mFreehandLineButton = findViewById(R.id.freehandLineButton);
+    mFreehandPolygonButton = findViewById(R.id.freehandPolygonButton);
+
+    // add click listeners
+    mPointButton.setOnClickListener(view -> createModePoint());
+    mMultiPointButton.setOnClickListener(view -> createModeMultipoint());
+    mPolylineButton.setOnClickListener(view -> createModePolyline());
+    mPolygonButton.setOnClickListener(view -> createModePolygon());
+    mFreehandLineButton.setOnClickListener(view -> createModeFreehandLine());
+    mFreehandPolygonButton.setOnClickListener(view -> createModeFreehandPolygon());
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The method `onCreate` is performing too many distinct initialization and setup tasks sequentially, which makes it violate the Single Responsibility Principle and constitutes a Long Method smell. While each section of code is simple, grouping symbol definition, map view configuration, sketch editor setup, UI element binding, and event listener assignment all within one method makes the entry point overly cluttered and difficult to maintain.
+
+To refactor this, you should extract logical blocks into private helper methods:
+1.  Extract symbol definitions into a dedicated method (e.g., `defineSymbols()`).
+2.  Extract map view setup logic (initialization, setting symbols/overlays) into another method (e.g., `setupMapView()`).
+3.  Extract the button binding and listener attachment into a third method (e.g., `bindListeners()`).
+
+This approach drastically reduces the cognitive load of `onCreate` while keeping the setup logic organized and modular.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The method `onCreate` is performing too many distinct initialization and setup tasks sequentially, which makes it violate the Single Responsibility Principle and constitutes a Long Method smell. While each section of code is simple, grouping symbol definition, map view configuration, sketch editor setup, UI element binding, and event listener assignment all within one method makes the entry point overly cluttered and difficult to maintain.
+
+To refactor this, you should extract logical blocks into private helper methods:
+1.  Extract symbol definitions into a dedicated method (e.g., `defineSymbols()`).
+2.  Extract map view setup logic (initialization, setting symbols/overlays) into another method (e.g., `setupMapView()`).
+3.  Extract the button binding and listener attachment into a third method (e.g., `bindListeners()`).
+
+This approach drastically reduces the cognitive load of `onCreate` while keeping the setup logic organized and modular.
+
+========================================================
+
+
+===== Test 2 =====
+
+Code:
+@Override
+        public Component getNextComponent(final Container container, final Component component,
+            final FocusTraversalDirection direction) {
+            Utils.checkNull(container, "container");
+            Utils.checkNull(direction, "direction");
+
+            Component nextComponent = null;
+
+            int n = container.getLength();
+            if (n > 0) {
+                switch (direction) {
+                    case FORWARD:
+                        if (component == null) {
+                            // Return the first component in the sequence
+                            nextComponent = container.get(0);
+                        } else {
+                            // Return the next component in the sequence
+                            int index = container.indexOf(component);
+                            if (index == -1) {
+                                throw new IllegalArgumentException("Component is not a child of the container.");
+                            }
+
+                            if (index < n - 1) {
+                                nextComponent = container.get(index + 1);
+                            } else {
+                                if (wrap) {
+                                    nextComponent = container.get(0);
+                                }
+                            }
+                        }
+
+                        break;
+
+                    case BACKWARD:
+                        if (component == null) {
+                            // Return the last component in the sequence
+                            nextComponent = container.get(n - 1);
+                        } else {
+                            // Return the previous component in the sequence
+                            int index = container.indexOf(component);
+                            if (index == -1) {
+                                throw new IllegalArgumentException("Component is not a child of the container.");
+                            }
+
+                            if (index > 0) {
+                                nextComponent = container.get(index - 1);
+                            } else {
+                                if (wrap) {
+                                    nextComponent = container.get(n - 1);
+                                }
+                            }
+                        }
+
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+
+            return nextComponent;
+        }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The method `getNextComponent` exhibits the Long Method code smell because it handles multiple, distinct pieces of logic—forward traversal, backward traversal, starting from a null component, handling boundary conditions, and wrap-around logic—all within one large method body structured by a single `switch` statement. This makes the method overly complex and difficult to modify or debug.
+
+To refactor this:
+
+1.  **Extract Traversal Logic:** Extract the specific traversal logic for each direction into dedicated private helper methods.
+2.  **Simplify Delegation:** The main `getNextComponent` method should then become a simple dispatcher that calls the appropriate helper method based on the provided `direction`.
+
+**Refactoring Example:**
+
+You could extract:
+
+1.  `private Component getForwardNext(Container container, Component component)`: This method would contain all the logic currently under `case FORWARD`.
+2.  `private Component getBackwardNext(Container container, Component component)`: This method would contain all the logic currently under `case BACKWARD`.
+
+The main method signature would then simplify significantly:
+
+```java
+@Override
+public Component getNextComponent(final Container container, final Component component, 
+                                  final FocusTraversalDirection direction) {
+    Utils.checkNull(container, "container");
+    Utils.checkNull(direction, "direction");
+
+    if (container == null || container.getLength() <= 0) {
+        return null; // Or handle as appropriate
+    }
+
+    switch (direction) {
+        case FORWARD:
+            return getForwardNext(container, component);
+        case BACKWARD:
+            return getBackwardNext(container, component);
+        default:
+            // Handle unknown direction or return null
+            return null; 
+    }
+}
+```
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The method `getNextComponent` exhibits the Long Method code smell because it handles multiple, distinct pieces of logic—forward traversal, backward traversal, starting from a null component, handling boundary conditions, and wrap-around logic—all within one large method body structured by a single `switch` statement. This makes the method overly complex and difficult to modify or debug.
+
+To refactor this:
+
+1.  **Extract Traversal Logic:** Extract the specific traversal logic for each direction into dedicated private helper methods.
+2.  **Simplify Delegation:** The main `getNextComponent` method should then become a simple dispatcher that calls the appropriate helper method based on the provided `direction`.
+
+**Refactoring Example:**
+
+You could extract:
+
+1.  `private Component getForwardNext(Container container, Component component)`: This method would contain all the logic currently under `case FORWARD`.
+2.  `private Component getBackwardNext(Container container, Component component)`: This method would contain all the logic currently under `case BACKWARD`.
+
+The main method signature would then simplify significantly:
+
+```java
+@Override
+public Component getNextComponent(final Container container, final Component component, 
+                                  final FocusTraversalDirection direction) {
+    Utils.checkNull(container, "container");
+    Utils.checkNull(direction, "direction");
+
+    if (container == null || container.getLength() <= 0) {
+        return null; // Or handle as appropriate
+    }
+
+    switch (direction) {
+        case FORWARD:
+            return getForwardNext(container, component);
+        case BACKWARD:
+            return getBackwardNext(container, component);
+        default:
+            // Handle unknown direction or return null
+            return null; 
+    }
+}
+```
+
+========================================================
+
+
+===== Test 3 =====
+
+Code:
+@Override
+  public void start(Stage stage) {
+
+    try {
+
+      // create splitPane pane and JavaFX app scene
+      SplitPane splitPane = new SplitPane();
+      splitPane.setOrientation(Orientation.VERTICAL);
+      Scene fxScene = new Scene(splitPane);
+
+      // set title, size, and add JavaFX scene to stage
+      stage.setTitle("Feature Layer Rendering Mode Map Sample");
+      stage.setWidth(800);
+      stage.setHeight(700);
+      stage.setScene(fxScene);
+      stage.show();
+
+      // create a map (top) and set it to render all features in static rendering mode
+      ArcGISMap mapTop = new ArcGISMap();
+      mapTop.getLoadSettings().setPreferredPointFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+      mapTop.getLoadSettings().setPreferredPolylineFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+      mapTop.getLoadSettings().setPreferredPolygonFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+
+      // create a map (bottom) and set it to render all features in dynamic rendering mode
+      ArcGISMap mapBottom = new ArcGISMap();
+      mapBottom.getLoadSettings().setPreferredPointFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+      mapBottom.getLoadSettings().setPreferredPolylineFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+      mapBottom.getLoadSettings().setPreferredPolygonFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+
+      // creating top map view
+      mapViewTop = new MapView();
+      mapViewTop.setMap(mapTop);
+      splitPane.getItems().add(mapViewTop);
+      // creating bottom map view
+      mapViewBottom = new MapView();
+      mapViewBottom.setMap(mapBottom);
+      splitPane.getItems().add(mapViewBottom);
+
+      // create service feature table using a point, polyline, and polygon service
+      ServiceFeatureTable pointServiceFeatureTable = new ServiceFeatureTable("http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/0");
+      ServiceFeatureTable polylineServiceFeatureTable = new ServiceFeatureTable("http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/8");
+      ServiceFeatureTable polygonServiceFeatureTable = new ServiceFeatureTable("http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/9");
+
+      // create feature layer from service feature tables
+      FeatureLayer pointFeatureLayer = new FeatureLayer(pointServiceFeatureTable);
+      FeatureLayer polylineFeatureLayer = new FeatureLayer(polylineServiceFeatureTable);
+      FeatureLayer polygonFeatureLayer = new FeatureLayer(polygonServiceFeatureTable);
+
+      // add each layer to top and bottom map
+      mapTop.getOperationalLayers().addAll(Arrays.asList(pointFeatureLayer, polylineFeatureLayer, polygonFeatureLayer));
+      mapBottom.getOperationalLayers().addAll(Arrays.asList(pointFeatureLayer.copy(), polylineFeatureLayer.copy(), polygonFeatureLayer.copy()));
+
+      // viewpoint locations for map view to zoom in and out to
+      Viewpoint zoomOutPoint = new Viewpoint(new Point(-118.37, 34.46, SpatialReferences.getWgs84()), 650000, 0);
+      Viewpoint zoomInPoint = new Viewpoint(new Point(-118.45, 34.395, SpatialReferences.getWgs84()), 50000, 90);
+      mapViewTop.setViewpoint(zoomOutPoint);
+      mapViewBottom.setViewpoint(zoomOutPoint);
+
+      //loop an animation into and out from the zoom in point (5 seconds each) with a 2 second gap between zooming
+      timeline = new Timeline();
+      timeline.setCycleCount(Animation.INDEFINITE);
+      timeline.getKeyFrames().add(new KeyFrame(Duration.seconds(7), event -> zoomTo(zoomInPoint)));
+      timeline.getKeyFrames().add(new KeyFrame(Duration.seconds(14), event -> zoomTo(zoomOutPoint)));
+      timeline.play();
+
+    } catch (Exception e) {
+      // on any error, display the stack trace.
+      e.printStackTrace();
+    }
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Long Method smell because the `start(Stage stage)` method is responsible for too many distinct, high-level responsibilities. It attempts to handle initialization, configuration, data setup, and animation logic all in a single block, making it overly complex and difficult to maintain.
+
+Specifically, the method combines:
+1. **GUI Setup:** Initializing the JavaFX `Stage`, `Scene`, and `SplitPane`.
+2. **Map Configuration:** Setting up two separate map instances (`mapTop` and `mapBottom`) with different rendering modes (Static vs. Dynamic).
+3. **Data Initialization:** Creating service feature tables and associated `FeatureLayer` objects from multiple hardcoded URLs.
+4. **Viewpoint Management:** Defining and assigning initial zoom levels for the maps.
+5. **Animation Logic:** Setting up, configuring keyframes, and playing a complex looping `Timeline`.
+
+To refactor this, the method should be broken down into smaller, highly cohesive methods (e.g., `setupStage()`, `initializeMaps(stage)`, `loadFeatureLayers()`, `setupZoomAnimation()`). This would drastically improve readability and adherence to the Single Responsibility Principle.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Long Method smell because the `start(Stage stage)` method is responsible for too many distinct, high-level responsibilities. It attempts to handle initialization, configuration, data setup, and animation logic all in a single block, making it overly complex and difficult to maintain.
+
+Specifically, the method combines:
+1. **GUI Setup:** Initializing the JavaFX `Stage`, `Scene`, and `SplitPane`.
+2. **Map Configuration:** Setting up two separate map instances (`mapTop` and `mapBottom`) with different rendering modes (Static vs. Dynamic).
+3. **Data Initialization:** Creating service feature tables and associated `FeatureLayer` objects from multiple hardcoded URLs.
+4. **Viewpoint Management:** Defining and assigning initial zoom levels for the maps.
+5. **Animation Logic:** Setting up, configuring keyframes, and playing a complex looping `Timeline`.
+
+To refactor this, the method should be broken down into smaller, highly cohesive methods (e.g., `setupStage()`, `initializeMaps(stage)`, `loadFeatureLayers()`, `setupZoomAnimation()`). This would drastically improve readability and adherence to the Single Responsibility Principle.
+
+========================================================
+
+
+===== Test 4 =====
+
+Code:
+private void processSingleRecord(final Record record) {
+
+        String data = null;
+        final ObjectMapper mapper = new ObjectMapper();
+        try {
+            final ByteBuffer buffer = record.getData();
+            data = new String(buffer.array(), "UTF-8");
+            final RekognitionOutput output = mapper.readValue(data, RekognitionOutput.class);
+
+            // Get the fragment number from Rekognition Output
+            final String fragmentNumber = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getFragmentNumber();
+            final Double frameOffsetInSeconds = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getFrameOffsetInSeconds();
+            final Double serverTimestamp = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getServerTimestamp();
+            final Double producerTimestamp = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getProducerTimestamp();
+            final double detectedTime = output.getInputInformation().getKinesisVideo().getServerTimestamp()
+                    + output.getInputInformation().getKinesisVideo().getFrameOffsetInSeconds() * 1000L;
+            final RekognizedOutput rekognizedOutput = RekognizedOutput.builder()
+                    .fragmentNumber(fragmentNumber)
+                    .serverTimestamp(serverTimestamp)
+                    .producerTimestamp(producerTimestamp)
+                    .frameOffsetInSeconds(frameOffsetInSeconds)
+                    .detectedTime(detectedTime)
+                    .build();
+
+            // Add face search response
+            final List<FaceSearchResponse> responses = output.getFaceSearchResponse();
+
+            responses.forEach(response -> {
+                final DetectedFace detectedFace = response.getDetectedFace();
+                final List<MatchedFace> matchedFaces = response.getMatchedFaces();
+                final RekognizedOutput.FaceSearchOutput faceSearchOutput = RekognizedOutput.FaceSearchOutput.builder()
+                        .detectedFace(detectedFace)
+                        .matchedFaceList(matchedFaces)
+                        .build();
+                rekognizedOutput.addFaceSearchOutput(faceSearchOutput);
+            });
+
+            // Add it to the index
+            log.info("Found Rekognized results for fragment number : {}", fragmentNumber);
+            rekognizedFragmentsIndex.add(fragmentNumber, producerTimestamp.longValue(),
+                    serverTimestamp.longValue(), rekognizedOutput);
+
+        } catch (final NumberFormatException e) {
+            log.warn("Record does not match sample record format. Ignoring record with data : {}", data, e);
+        } catch (final Exception e) {
+            log.error("Unable to process record !", e);
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits the Long Method code smell because it violates the Single Responsibility Principle (SRP) and handles too many distinct phases of execution within one method body.
+
+**Explanation:**
+
+1.  **Multiple Responsibilities:** The `processSingleRecord` method is responsible for:
+    *   Deserializing raw input data (`mapper.readValue(...)`).
+    *   Extracting and calculating core metadata (calculating `detectedTime`, extracting timestamps).
+    *   Iteratively processing a list of complex nested objects (the face search responses) and transforming them into a new structure (`rekognizedOutput`).
+    *   Logging the successful operation.
+    *   Updating an external state/index (`rekognizedFragmentsIndex.add(...)`).
+    *   Handling multiple types of exceptions (`NumberFormatException`, general `Exception`).
+
+2.  **Difficulty in Maintenance:** Because these tasks are bundled together, if a change is needed (e.g., modifying how the face search responses are aggregated, or changing the indexing mechanism), it increases the risk of introducing bugs into unrelated parts of the logic (like the initial data parsing).
+
+**Refactoring Suggestions:**
+
+To mitigate this smell, the method should be broken down:
+
+1.  **Extract Data Parsing/Transformation:** Create a private helper method like `extractAndBuildRekognizedOutput(RekognitionOutput output)` to handle all the complex extraction and building of the primary `rekognizedOutput` object (Steps 2 & 3).
+2.  **Extract Indexing Logic:** Create a separate service or method, perhaps `updateIndex(String fragmentNumber, long producerTimestamp, long serverTimestamp, RekognizedOutput output)`, to encapsulate the interaction with `rekognizedFragmentsIndex`.
+3.  **Simplify Main Flow:** The main `processSingleRecord` method should then become a simple orchestration layer that calls these smaller, well-named methods:
+
+```java
+// Simplified structure after refactoring
+private void processSingleRecord(final Record record) {
+    try {
+        String data = readAndParseData(record); // Handles parsing/deserialization
+        RekognitionOutput output = mapper.readValue(data, RekognitionOutput.class);
+
+        // 1. Transform the raw output into our structured format
+        final RekognizedOutput rekognizedOutput = buildRekognizedOutput(output);
+
+        // 2. Update external state/index
+        updateIndex(output, rekognizedOutput);
+
+    } catch (NumberFormatException e) {
+        // ... logging
+    } catch (Exception e) {
+        // ... logging
+    }
+}
+```
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits the Long Method code smell because it violates the Single Responsibility Principle (SRP) and handles too many distinct phases of execution within one method body.
+
+**Explanation:**
+
+1.  **Multiple Responsibilities:** The `processSingleRecord` method is responsible for:
+    *   Deserializing raw input data (`mapper.readValue(...)`).
+    *   Extracting and calculating core metadata (calculating `detectedTime`, extracting timestamps).
+    *   Iteratively processing a list of complex nested objects (the face search responses) and transforming them into a new structure (`rekognizedOutput`).
+    *   Logging the successful operation.
+    *   Updating an external state/index (`rekognizedFragmentsIndex.add(...)`).
+    *   Handling multiple types of exceptions (`NumberFormatException`, general `Exception`).
+
+2.  **Difficulty in Maintenance:** Because these tasks are bundled together, if a change is needed (e.g., modifying how the face search responses are aggregated, or changing the indexing mechanism), it increases the risk of introducing bugs into unrelated parts of the logic (like the initial data parsing).
+
+**Refactoring Suggestions:**
+
+To mitigate this smell, the method should be broken down:
+
+1.  **Extract Data Parsing/Transformation:** Create a private helper method like `extractAndBuildRekognizedOutput(RekognitionOutput output)` to handle all the complex extraction and building of the primary `rekognizedOutput` object (Steps 2 & 3).
+2.  **Extract Indexing Logic:** Create a separate service or method, perhaps `updateIndex(String fragmentNumber, long producerTimestamp, long serverTimestamp, RekognizedOutput output)`, to encapsulate the interaction with `rekognizedFragmentsIndex`.
+3.  **Simplify Main Flow:** The main `processSingleRecord` method should then become a simple orchestration layer that calls these smaller, well-named methods:
+
+```java
+// Simplified structure after refactoring
+private void processSingleRecord(final Record record) {
+    try {
+        String data = readAndParseData(record); // Handles parsing/deserialization
+        RekognitionOutput output = mapper.readValue(data, RekognitionOutput.class);
+
+        // 1. Transform the raw output into our structured format
+        final RekognizedOutput rekognizedOutput = buildRekognizedOutput(output);
+
+        // 2. Update external state/index
+        updateIndex(output, rekognizedOutput);
+
+    } catch (NumberFormatException e) {
+        // ... logging
+    } catch (Exception e) {
+        // ... logging
+    }
+}
+```
+
+========================================================
+
+
+===== Test 5 =====
+
+Code:
+private static void weaveDir(File dir, String consumerHeaderKey, String consumerHeaderValue, String bundleClassPath) throws Exception {
+        Set<WeavingData> wd = ConsumerHeaderProcessor.processHeader(consumerHeaderKey, consumerHeaderValue);
+
+        URLClassLoader cl = new URLClassLoader(new URL [] {dir.toURI().toURL()}, Main.class.getClassLoader());
+        String dirName = dir.getAbsolutePath();
+
+        DirTree dt = new DirTree(dir);
+        for (File f : dt.getFiles()) {
+            if (!f.getName().endsWith(".class"))
+                continue;
+
+            String className = f.getAbsolutePath().substring(dirName.length());
+            if (className.startsWith(File.separator))
+                className = className.substring(1);
+            className = className.substring(0, className.length() - ".class".length());
+            className = className.replace(File.separator, ".");
+
+            InputStream is = new FileInputStream(f);
+            byte[] b;
+            try {
+                ClassReader cr = new ClassReader(is);
+                ClassWriter cw = new StaticToolClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES, cl);
+                TCCLSetterVisitor cv = new TCCLSetterVisitor(cw, className, wd);
+                cr.accept(cv, ClassReader.SKIP_FRAMES);
+                if (cv.isWoven()) {
+                    b = cw.toByteArray();
+                } else {
+                    // if not woven, store the original bytes
+                    b = Streams.suck(new FileInputStream(f));
+                }
+            } finally {
+                is.close();
+            }
+
+            OutputStream os = new FileOutputStream(f);
+            try {
+                os.write(b);
+            } finally {
+                os.close();
+            }
+        }
+
+        if (bundleClassPath != null) {
+            for (String entry : bundleClassPath.split(",")) {
+                File jarFile = new File(dir, entry.trim());
+                if (jarFile.isFile()) {
+                    weaveBCPJar(jarFile, consumerHeaderKey, consumerHeaderValue);
+                }
+            }
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The code exhibits the "Long Method" smell because it attempts to perform several distinct tasks within a single method body, making it difficult to read, test, and maintain. It handles file system traversal, complex path manipulation, resource management for multiple streams, and specialized bytecode weaving logic (using `ClassReader`/`ClassWriter`).
+
+**Refactoring Suggestions:**
+
+1.  **Extract File Processing Logic:** The core logic inside the `for (File f : dt.getFiles()) { ... }` loop is highly complex and involves reading, transforming, and rewriting a single class file. This entire chunk of code should be extracted into a dedicated private method, such as `processAndWeaveClass(File f, String dirName, Set<WeavingData> wd, URLClassLoader cl)`. This significantly reduces the complexity of `weaveDir`'s main loop body.
+
+2.  **Extract JAR Processing Logic:** The logic handling `bundleClassPath` is a separate concern from weaving individual files in the directory. Extract this into a method like `processBundleClassPaths(File dir, String bundleClassPath, String consumerHeaderKey, String consumerHeaderValue)`. This improves modularity and separation of concerns.
+
+3.  **Simplify Resource Management (Optional but Recommended):** While not strictly part of the "Long Method" smell, using Java's try-with-resources statement would greatly simplify the resource management blocks (`finally { is.close(); }` and `finally { os.close(); }`), making the code cleaner and less prone to leaks.
+
+By applying these extractions, the `weaveDir` method will become a high-level orchestrator that calls smaller, focused helper methods, adhering better to the Single Responsibility Principle.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+
+The code exhibits the "Long Method" smell because it attempts to perform several distinct tasks within a single method body, making it difficult to read, test, and maintain. It handles file system traversal, complex path manipulation, resource management for multiple streams, and specialized bytecode weaving logic (using `ClassReader`/`ClassWriter`).
+
+**Refactoring Suggestions:**
+
+1.  **Extract File Processing Logic:** The core logic inside the `for (File f : dt.getFiles()) { ... }` loop is highly complex and involves reading, transforming, and rewriting a single class file. This entire chunk of code should be extracted into a dedicated private method, such as `processAndWeaveClass(File f, String dirName, Set<WeavingData> wd, URLClassLoader cl)`. This significantly reduces the complexity of `weaveDir`'s main loop body.
+
+2.  **Extract JAR Processing Logic:** The logic handling `bundleClassPath` is a separate concern from weaving individual files in the directory. Extract this into a method like `processBundleClassPaths(File dir, String bundleClassPath, String consumerHeaderKey, String consumerHeaderValue)`. This improves modularity and separation of concerns.
+
+3.  **Simplify Resource Management (Optional but Recommended):** While not strictly part of the "Long Method" smell, using Java's try-with-resources statement would greatly simplify the resource management blocks (`finally { is.close(); }` and `finally { os.close(); }`), making the code cleaner and less prone to leaks.
+
+By applying these extractions, the `weaveDir` method will become a high-level orchestrator that calls smaller, focused helper methods, adhering better to the Single Responsibility Principle.
+
+========================================================
+
+
+===== Test 6 =====
+
+Code:
+public NestedLoopJoin(IHyracksTaskContext ctx, FrameTupleAccessor accessorOuter, FrameTupleAccessor accessorInner,
+            ITuplePairComparator comparatorsOuter2Inner, int memSize, IPredicateEvaluator predEval, boolean isLeftOuter,
+            IMissingWriter[] missingWriters) throws HyracksDataException {
+        this.accessorInner = accessorInner;
+        this.accessorOuter = accessorOuter;
+        this.appender = new FrameTupleAppender();
+        this.tpComparator = comparatorsOuter2Inner;
+        this.outBuffer = new VSizeFrame(ctx);
+        this.innerBuffer = new VSizeFrame(ctx);
+        this.appender.reset(outBuffer, true);
+        if (memSize < 3) {
+            throw new HyracksDataException("Not enough memory is available for Nested Loop Join");
+        }
+        this.outerBufferMngr =
+                new VariableFrameMemoryManager(new VariableFramePool(ctx, ctx.getInitialFrameSize() * (memSize - 2)),
+                        FrameFreeSlotPolicyFactory.createFreeSlotPolicy(EnumFreeSlotPolicy.LAST_FIT, memSize - 2));
+
+        this.predEvaluator = predEval;
+        this.isReversed = false;
+
+        this.isLeftOuter = isLeftOuter;
+        if (isLeftOuter) {
+            int innerFieldCount = this.accessorInner.getFieldCount();
+            missingTupleBuilder = new ArrayTupleBuilder(innerFieldCount);
+            DataOutput out = missingTupleBuilder.getDataOutput();
+            for (int i = 0; i < innerFieldCount; i++) {
+                missingWriters[i].writeMissing(out);
+                missingTupleBuilder.addFieldEndOffset();
+            }
+        } else {
+            missingTupleBuilder = null;
+        }
+
+        FileReference file =
+                ctx.getJobletContext().createManagedWorkspaceFile(this.getClass().getSimpleName() + this.toString());
+        runFileWriter = new RunFileWriter(file, ctx.getIoManager());
+        runFileWriter.open();
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The provided constructor method is excessively long and handles too many distinct responsibilities related to initialization, validation, resource allocation, and setup for multiple components (memory manager, missing writers, file writer). This violates the Single Responsibility Principle and makes the flow difficult to follow.
+
+To refactor this using the "Extract Method" technique:
+
+1.  **Extract Memory Management Setup:** Move the complex memory initialization logic into a private helper method.
+    *   `private VariableFrameMemoryManager initializeMemoryManager(...)`
+2.  **Extract Missing Writer Configuration:** Extract the entire `if (isLeftOuter)` block into a dedicated setup method, as this logic is highly specific and involves looping and multiple field assignments.
+    *   `private void configureMissingWriters(int innerFieldCount, IPredicateEvaluator predEval, boolean isLeftOuter, missingWriters)`
+3.  **Extract File Writer Setup:** Isolate the file creation and opening process into a method that handles IO setup.
+    *   `private RunFileWriter setupFileWriter()`
+
+By doing this, the constructor becomes much cleaner, simply calling these helper methods in sequence to set up the object's state, greatly improving readability and maintainability.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The provided constructor method is excessively long and handles too many distinct responsibilities related to initialization, validation, resource allocation, and setup for multiple components (memory manager, missing writers, file writer). This violates the Single Responsibility Principle and makes the flow difficult to follow.
+
+To refactor this using the "Extract Method" technique:
+
+1.  **Extract Memory Management Setup:** Move the complex memory initialization logic into a private helper method.
+    *   `private VariableFrameMemoryManager initializeMemoryManager(...)`
+2.  **Extract Missing Writer Configuration:** Extract the entire `if (isLeftOuter)` block into a dedicated setup method, as this logic is highly specific and involves looping and multiple field assignments.
+    *   `private void configureMissingWriters(int innerFieldCount, IPredicateEvaluator predEval, boolean isLeftOuter, missingWriters)`
+3.  **Extract File Writer Setup:** Isolate the file creation and opening process into a method that handles IO setup.
+    *   `private RunFileWriter setupFileWriter()`
+
+By doing this, the constructor becomes much cleaner, simply calling these helper methods in sequence to set up the object's state, greatly improving readability and maintainability.
+
+========================================================
+
+
+===== Test 7 =====
+
+Code:
+@Override
+    public boolean isValidSyntax( Object value )
+    {
+        String strValue;
+
+        if ( value == null )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, "null" ) );
+            }
+            
+            return false;
+        }
+
+        if ( value instanceof String )
+        {
+            strValue = ( String ) value;
+        }
+        else if ( value instanceof byte[] )
+        {
+            strValue = Strings.utf8ToString( ( byte[] ) value );
+        }
+        else
+        {
+            strValue = value.toString();
+        }
+
+        // We must have at least '(cp)', '(xr)' or '(ca)'
+        if ( strValue.length() < 4 )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            
+            return false;
+        }
+
+        // Check the opening and closing parenthesis
+        if ( ( strValue.charAt( 0 ) != '(' )
+            || ( strValue.charAt( strValue.length() - 1 ) != ')' ) )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            
+            return false;
+        }
+
+        Set<String> keywords = new HashSet<>();
+        int len = strValue.length() - 1;
+        boolean needKeyword = true;
+
+        // 
+        for ( int i = 1; i < len; /* */)
+        {
+            // Skip spaces
+            while ( ( i < len ) && ( strValue.charAt( i ) == ' ' ) )
+            {
+                i++;
+            }
+
+            int pos = i;
+
+            // Search for a keyword
+            while ( ( i < len ) && Chars.isAlphaASCII( strValue, pos ) )
+            {
+                pos++;
+            }
+
+            if ( pos == i )
+            {
+                // No keyword : error
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            String keyword = strValue.substring( i, pos );
+            i = pos;
+
+            if ( !DSE_BITS.contains( keyword ) )
+            {
+                // Unknown keyword
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            // Check that the keyword has not been met
+            if ( keywords.contains( keyword ) )
+            {
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            keywords.add( keyword );
+            needKeyword = false;
+
+            // Skip spaces
+            while ( ( i < len ) && ( strValue.charAt( i ) == ' ' ) )
+            {
+                i++;
+            }
+
+            // Do we have another keyword ?
+            if ( ( i < len ) && ( strValue.charAt( i ) == '$' ) )
+            {
+                // yes
+                i++;
+                needKeyword = true;
+            }
+        }
+
+        // We are done
+        if ( LOG.isDebugEnabled() )
+        {
+            if ( needKeyword )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            else
+            {
+                LOG.debug( I18n.msg( I18n.MSG_13701_SYNTAX_VALID, value ) );
+            }
+        }
+
+        return !needKeyword;
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The method `isValidSyntax(Object value)` exhibits the Long Method code smell. It has too many responsibilities and contains complex, sequential validation logic that makes it difficult to read, maintain, and test.
+
+**Reasons for Refactoring:**
+
+1.  **Multiple Responsibilities (Violation of SRP):** The method combines several distinct validation steps:
+    *   Handling `null` input check.
+    *   Converting various object types (`String`, `byte[]`, others) into a single string representation (`strValue`).
+    *   Checking minimum length and required delimiters (parentheses).
+    *   Implementing complex parsing logic using a loop to validate keywords, detect unknown keywords, and ensure proper keyword sequencing.
+2.  **Complexity:** The core validation logic involving the `for` loop is highly complex. It manages index tracking (`i`, `pos`), handles whitespace skipping, extracts substrings, checks membership in sets (`DSE_BITS`), and controls state variables (`needKeyword`). This level of procedural complexity significantly increases cognitive load.
+
+**Suggested Refactoring Strategy:**
+
+The method should be broken down into smaller, highly focused private methods:
+
+1.  `sanitizeValue(Object value)`: Handles null checking and type conversion to `String`.
+2.  `checkBasicSyntax(String strValue)`: Validates length and the required opening/closing parentheses.
+3.  `validateKeywords(String content)`: Encapsulates the entire complex parsing loop, which should handle keyword extraction, unknown checks, and sequence validation.
+
+By extracting these portions, the main `isValidSyntax` method becomes a clean orchestration layer that simply calls these specialized validators in order.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+
+The method `isValidSyntax(Object value)` exhibits the Long Method code smell. It has too many responsibilities and contains complex, sequential validation logic that makes it difficult to read, maintain, and test.
+
+**Reasons for Refactoring:**
+
+1.  **Multiple Responsibilities (Violation of SRP):** The method combines several distinct validation steps:
+    *   Handling `null` input check.
+    *   Converting various object types (`String`, `byte[]`, others) into a single string representation (`strValue`).
+    *   Checking minimum length and required delimiters (parentheses).
+    *   Implementing complex parsing logic using a loop to validate keywords, detect unknown keywords, and ensure proper keyword sequencing.
+2.  **Complexity:** The core validation logic involving the `for` loop is highly complex. It manages index tracking (`i`, `pos`), handles whitespace skipping, extracts substrings, checks membership in sets (`DSE_BITS`), and controls state variables (`needKeyword`). This level of procedural complexity significantly increases cognitive load.
+
+**Suggested Refactoring Strategy:**
+
+The method should be broken down into smaller, highly focused private methods:
+
+1.  `sanitizeValue(Object value)`: Handles null checking and type conversion to `String`.
+2.  `checkBasicSyntax(String strValue)`: Validates length and the required opening/closing parentheses.
+3.  `validateKeywords(String content)`: Encapsulates the entire complex parsing loop, which should handle keyword extraction, unknown checks, and sequence validation.
+
+By extracting these portions, the main `isValidSyntax` method becomes a clean orchestration layer that simply calls these specialized validators in order.
+
+========================================================
+
+
+===== Test 8 =====
+
+Code:
+public Object doExecute() throws Exception {
+
+        Group group = groupManager.findGroupByName(groupName);
+        if (group == null) {
+            System.err.println("Cluster group " + groupName + " doesn't exist");
+            return null;
+        }
+
+        CellarSupport support = new CellarSupport();
+        support.setClusterManager(clusterManager);
+        support.setGroupManager(groupManager);
+        support.setConfigurationAdmin(configurationAdmin);
+
+        if (!in && !out) {
+            in = true;
+            out = true;
+        }
+        if (!whitelist && !blacklist) {
+            whitelist = true;
+            blacklist = true;
+        }
+
+        if (pid == null || pid.isEmpty()) {
+            // display mode
+            if (in) {
+                System.out.println("INBOUND:");
+                if (whitelist) {
+                    System.out.print("\twhitelist: ");
+                    Set<String> list = support.getListEntries(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.INBOUND);
+                    System.out.println(list.toString());
+                }
+                if (blacklist) {
+                    System.out.print("\tblacklist: ");
+                    Set<String> list = support.getListEntries(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.INBOUND);
+                    System.out.println(list.toString());
+                }
+            }
+            if (out) {
+                System.out.println("OUTBOUND:");
+                if (whitelist) {
+                    System.out.print("\twhitelist: ");
+                    Set<String> list = support.getListEntries(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.OUTBOUND);
+                    System.out.println(list.toString());
+                }
+                if (blacklist) {
+                    System.out.print("\tblacklist: ");
+                    Set<String> list = support.getListEntries(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.OUTBOUND);
+                    System.out.println(list.toString());
+                }
+            }
+        } else {
+            // edit mode
+            System.out.println("Updating blocking policy for " + pid);
+            if (in) {
+                if (whitelist) {
+                    System.out.println("\tinbound whitelist ...");
+                    support.switchListEntry(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.INBOUND, pid);
+                }
+                if (blacklist) {
+                    System.out.println("\tinbound blacklist ...");
+                    support.switchListEntry(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.INBOUND, pid);
+                }
+            }
+            if (out) {
+                if (whitelist) {
+                    System.out.println("\toutbound whitelist ...");
+                    support.switchListEntry(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.OUTBOUND, pid);
+                }
+                if (blacklist) {
+                    System.out.println("\toutbound blacklist ...");
+                    support.switchListEntry(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.OUTBOUND, pid);
+                }
+            }
+        }
+
+        return null;
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The method `doExecute()` exhibits the Long Method code smell because it handles multiple distinct responsibilities, resulting in a large block of complex logic that is difficult to read, test, and maintain.
+
+**Why it is too long/complex:**
+
+1.  **Multiple Responsibilities (Violation of SRP):** The method is responsible for:
+    *   Validating the group existence (`groupManager.findGroupByName`).
+    *   Setting up necessary support objects (`CellarSupport` initialization).
+    *   Managing internal state flags (`in`, `out`, `whitelist`, `blacklist`).
+    *   Executing entirely different logic paths based on whether a PID is provided (Display Mode vs. Edit/Update Mode).
+    *   Within both modes, it handles the specific combination of inbound/outbound and whitelist/blacklist operations, leading to highly repetitive code structures.
+
+2.  **Repetitive Logic:** The display and update sections repeat the logic for INBOUND/OUTBOUND and WHITELIST/BLACKLIST checks multiple times, making the entire flow hard to follow.
+
+**How to refactor:**
+
+The method should be broken down into smaller, focused methods based on the distinct operational modes:
+
+1.  **Extract Setup/Validation:** Create a private helper method (e.g., `initializeSupport()`) to handle the setup of the `CellarSupport` object and initial state validation checks.
+2.  **Extract Core Logic Branches:** Use polymorphism or dedicated methods for the two major operational modes:
+    *   Create `displayPolicies()`: This method handles all logic related to printing policies when no PID is provided. It would further delegate based on inbound/outbound status.
+    *   Create `updatePolicy(String pid)`: This method encapsulates all the update logic (calling `support.switchListEntry`) that runs when a specific PID is provided.
+
+**Example Refactoring Structure:**
+
+```java
+public Object doExecute() throws Exception {
+    // 1. Setup/Validation (Simplified)
+    Group group = groupManager.findGroupByName(groupName);
+    if (group == null) {
+        System.err.println("Cluster group " + groupName + " doesn't exist");
+        return null;
+    }
+
+    CellarSupport support = initializeSupport(); // Extracted setup logic
+
+    // 2. Execution based on PID state
+    if (pid == null || pid.isEmpty()) {
+        displayPolicies(support); // New method handling display logic
+    } else {
+        updatePolicy(support, pid); // New method handling update logic
+    }
+
+    return null;
+}
+
+private CellarSupport initializeSupport() { ... } 
+private void displayPolicies(CellarSupport support) { /* Complex display logic extracted here */ }
+private void updatePolicy(CellarSupport support, String pid) { /* Complex update logic extracted here */ }
+```
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The method `doExecute()` exhibits the Long Method code smell because it handles multiple distinct responsibilities, resulting in a large block of complex logic that is difficult to read, test, and maintain.
+
+**Why it is too long/complex:**
+
+1.  **Multiple Responsibilities (Violation of SRP):** The method is responsible for:
+    *   Validating the group existence (`groupManager.findGroupByName`).
+    *   Setting up necessary support objects (`CellarSupport` initialization).
+    *   Managing internal state flags (`in`, `out`, `whitelist`, `blacklist`).
+    *   Executing entirely different logic paths based on whether a PID is provided (Display Mode vs. Edit/Update Mode).
+    *   Within both modes, it handles the specific combination of inbound/outbound and whitelist/blacklist operations, leading to highly repetitive code structures.
+
+2.  **Repetitive Logic:** The display and update sections repeat the logic for INBOUND/OUTBOUND and WHITELIST/BLACKLIST checks multiple times, making the entire flow hard to follow.
+
+**How to refactor:**
+
+The method should be broken down into smaller, focused methods based on the distinct operational modes:
+
+1.  **Extract Setup/Validation:** Create a private helper method (e.g., `initializeSupport()`) to handle the setup of the `CellarSupport` object and initial state validation checks.
+2.  **Extract Core Logic Branches:** Use polymorphism or dedicated methods for the two major operational modes:
+    *   Create `displayPolicies()`: This method handles all logic related to printing policies when no PID is provided. It would further delegate based on inbound/outbound status.
+    *   Create `updatePolicy(String pid)`: This method encapsulates all the update logic (calling `support.switchListEntry`) that runs when a specific PID is provided.
+
+**Example Refactoring Structure:**
+
+```java
+public Object doExecute() throws Exception {
+    // 1. Setup/Validation (Simplified)
+    Group group = groupManager.findGroupByName(groupName);
+    if (group == null) {
+        System.err.println("Cluster group " + groupName + " doesn't exist");
+        return null;
+    }
+
+    CellarSupport support = initializeSupport(); // Extracted setup logic
+
+    // 2. Execution based on PID state
+    if (pid == null || pid.isEmpty()) {
+        displayPolicies(support); // New method handling display logic
+    } else {
+        updatePolicy(support, pid); // New method handling update logic
+    }
+
+    return null;
+}
+
+private CellarSupport initializeSupport() { ... } 
+private void displayPolicies(CellarSupport support) { /* Complex display logic extracted here */ }
+private void updatePolicy(CellarSupport support, String pid) { /* Complex update logic extracted here */ }
+```
+
+========================================================
+
+
+===== Test 9 =====
+
+Code:
+private boolean fetchNext() throws IgniteCheckedException {
+        if (data == null)
+            return false;
+
+        try {
+            if (!data.next()) {
+                close();
+
+                return false;
+            }
+
+            if (res != null) {
+                Value[] values = res.currentRow();
+
+                for (int c = 0; c < row.length; c++) {
+                    Value val = values[c];
+
+                    if (val instanceof GridH2ValueCacheObject) {
+                        GridH2ValueCacheObject valCacheObj = (GridH2ValueCacheObject)values[c];
+
+                        row[c] = valCacheObj.getObject(true);
+                    }
+                    else
+                        row[c] = val.getObject();
+                }
+            }
+            else {
+                for (int c = 0; c < row.length; c++)
+                    row[c] = data.getObject(c + 1);
+            }
+
+            return true;
+        }
+        catch (SQLException e) {
+            throw new IgniteSQLException(e);
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The method exhibits the Long Method code smell because it handles multiple distinct responsibilities within a single block of logic: 1) checking resource availability, 2) advancing the data cursor (`data.next()`), 3) performing complex conditional logic to determine *how* to populate the result array (checking if `res` is available), and 4) executing specialized type-casting and extraction logic within nested loops.
+
+Specifically, the block responsible for populating the row when `res != null` contains significant complexity involving type checking (`instanceof GridH2ValueCacheObject`) and specialized object retrieval logic. This makes the method difficult to read, test, and maintain because a change in data source behavior or result set structure would require modifying this large, highly branched function.
+
+To refactor, you should extract helper methods:
+1. `populateRowFromResult(Value[] values, Object[] row)`: To handle the complex logic of type checking and extracting objects when using the pre-fetched result set (`res`).
+2. `populateRowFromCursor(ResultSet data, Object[] row)`: To handle the standard population logic when no cached result set is available.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The method exhibits the Long Method code smell because it handles multiple distinct responsibilities within a single block of logic: 1) checking resource availability, 2) advancing the data cursor (`data.next()`), 3) performing complex conditional logic to determine *how* to populate the result array (checking if `res` is available), and 4) executing specialized type-casting and extraction logic within nested loops.
+
+Specifically, the block responsible for populating the row when `res != null` contains significant complexity involving type checking (`instanceof GridH2ValueCacheObject`) and specialized object retrieval logic. This makes the method difficult to read, test, and maintain because a change in data source behavior or result set structure would require modifying this large, highly branched function.
+
+To refactor, you should extract helper methods:
+1. `populateRowFromResult(Value[] values, Object[] row)`: To handle the complex logic of type checking and extracting objects when using the pre-fetched result set (`res`).
+2. `populateRowFromCursor(ResultSet data, Object[] row)`: To handle the standard population logic when no cached result set is available.
+
+========================================================
+
+
+===== Test 10 =====
+
+Code:
+public void reset(XMLComponentManager componentManager) throws XMLConfigurationException {
+
+        XMLSecurityPropertyManager spm = (XMLSecurityPropertyManager)componentManager.getProperty(XML_SECURITY_PROPERTY_MANAGER);
+        if (spm == null) {
+            spm = new XMLSecurityPropertyManager();
+            setProperty(XML_SECURITY_PROPERTY_MANAGER, spm);
+        }
+
+        XMLSecurityManager sm = (XMLSecurityManager)componentManager.getProperty(SECURITY_MANAGER);
+        if (sm == null)
+            setProperty(SECURITY_MANAGER,new XMLSecurityManager(true));
+
+        faccessExternalSchema = spm.getValue(XMLSecurityPropertyManager.Property.ACCESS_EXTERNAL_SCHEMA);
+
+        fGrammarBucket.reset();
+
+        fSubGroupHandler.reset();
+
+        boolean parser_settings = true;
+        // If the component manager is the loader config don't bother querying it since it doesn't
+        // recognize the PARSER_SETTINGS feature. Prevents an XMLConfigurationException from being
+        // thrown.
+        if (componentManager != fLoaderConfig) {
+            parser_settings = componentManager.getFeature(PARSER_SETTINGS, true);
+        }
+
+        if (!parser_settings || !fSettingsChanged){
+            // need to reprocess JAXP schema sources
+            fJAXPProcessed = false;
+            // reinitialize grammar bucket
+            initGrammarBucket();
+            if (fDeclPool != null) {
+                fDeclPool.reset();
+            }
+            return;
+        }
+
+        //pass the component manager to the factory..
+        fNodeFactory.reset(componentManager);
+
+        // get registered entity manager to be able to resolve JAXP schema-source property:
+        // Note: in case XMLSchemaValidator has created the loader,
+        // the entity manager property is null
+        fEntityManager = (XMLEntityManager)componentManager.getProperty(ENTITY_MANAGER);
+
+        // get the error reporter
+        fErrorReporter = (XMLErrorReporter)componentManager.getProperty(ERROR_REPORTER);
+
+        // Determine schema dv factory to use
+        SchemaDVFactory dvFactory = null;
+        dvFactory = fSchemaHandler.getDVFactory();
+        if (dvFactory == null) {
+            dvFactory = SchemaDVFactory.getInstance();
+            fSchemaHandler.setDVFactory(dvFactory);
+        }
+
+        // get schema location properties
+        try {
+            fExternalSchemas = (String) componentManager.getProperty(SCHEMA_LOCATION);
+            fExternalNoNSSchema = (String) componentManager.getProperty(SCHEMA_NONS_LOCATION);
+        } catch (XMLConfigurationException e) {
+            fExternalSchemas = null;
+            fExternalNoNSSchema = null;
+        }
+
+        // get JAXP sources if available
+        fJAXPSource = componentManager.getProperty(JAXP_SCHEMA_SOURCE, null);
+        fJAXPProcessed = false;
+
+        // clear grammars, and put the one for schema namespace there
+        fGrammarPool = (XMLGrammarPool) componentManager.getProperty(XMLGRAMMAR_POOL, null);
+        initGrammarBucket();
+
+        boolean psvi = componentManager.getFeature(AUGMENT_PSVI, false);
+
+        // Only use the decl pool when there is no chance that the schema
+        // components will be exposed or cached.
+        // TODO: when someone calls loadGrammar(XMLInputSource), the schema is
+        // always exposed even without the use of a grammar pool.
+        // Disabling the "decl pool" feature for now until we understand when
+        // it can be safely used.
+        if (!psvi && fGrammarPool == null && false) {
+            if (fDeclPool != null) {
+                fDeclPool.reset();
+            }
+            else {
+                fDeclPool = new XSDeclarationPool();
+            }
+            fCMBuilder.setDeclPool(fDeclPool);
+            fSchemaHandler.setDeclPool(fDeclPool);
+            if (dvFactory instanceof SchemaDVFactoryImpl) {
+                fDeclPool.setDVFactory((SchemaDVFactoryImpl)dvFactory);
+                ((SchemaDVFactoryImpl)dvFactory).setDeclPool(fDeclPool);
+            }
+        } else {
+            fCMBuilder.setDeclPool(null);
+            fSchemaHandler.setDeclPool(null);
+            if (dvFactory instanceof SchemaDVFactoryImpl) {
+                ((SchemaDVFactoryImpl)dvFactory).setDeclPool(null);
+            }
+        }
+
+        // get continue-after-fatal-error feature
+        try {
+            boolean fatalError = componentManager.getFeature(CONTINUE_AFTER_FATAL_ERROR, false);
+            if (!fatalError) {
+                fErrorReporter.setFeature(CONTINUE_AFTER_FATAL_ERROR, fatalError);
+            }
+        } catch (XMLConfigurationException e) {
+        }
+        // set full validation to false
+        fIsCheckedFully = componentManager.getFeature(SCHEMA_FULL_CHECKING, false);
+
+        // get generate-synthetic-annotations feature
+        fSchemaHandler.setGenerateSyntheticAnnotations(componentManager.getFeature(GENERATE_SYNTHETIC_ANNOTATIONS, false));
+        fSchemaHandler.reset(componentManager);
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The method exhibits the Long Method code smell because it is excessively large and handles too many disparate responsibilities within a single block of code.
+
+Instead of focusing solely on resetting the component's internal state, this method acts as a massive orchestrator that performs several distinct tasks:
+
+1.  **Security Initialization:** It initializes or retrieves both `XMLSecurityPropertyManager` and `XMLSecurityManager`.
+2.  **Configuration Retrieval:** It reads numerous properties (e.g., schema locations, JAXP sources) from the `componentManager`, often wrapped in complex retrieval logic or try-catch blocks.
+3.  **State Management/Cleanup:** It resets multiple internal fields (`fGrammarBucket`, `fSubGroupHandler`).
+4.  **Feature Flag Logic:** It contains complex conditional logic to determine if a reset is needed and handles feature flags (like PSVI, fatal error handling) that govern how dependencies are wired up.
+5.  **Dependency Wiring/Setup:** It manages the initialization of external components like `SchemaDVFactory` and implements highly detailed, multi-step logic for setting or clearing the declaration pool (`fDeclPool`) across several related objects.
+
+To refactor this method, it should be broken down into smaller, single-purpose methods, such as:
+*   `initializeSecurityComponents(XMLComponentManager componentManager)`
+*   `readSchemaConfiguration(XMLComponentManager componentManager)`
+*   `resetInternalState()`
+*   `configureDeclarationPool(SchemaDVFactory dvFactory)`
+*   `applyFeatureFlags(XMLComponentManager componentManager)`
+
+This separation would dramatically improve readability, testability, and maintainability.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The method exhibits the Long Method code smell because it is excessively large and handles too many disparate responsibilities within a single block of code.
+
+Instead of focusing solely on resetting the component's internal state, this method acts as a massive orchestrator that performs several distinct tasks:
+
+1.  **Security Initialization:** It initializes or retrieves both `XMLSecurityPropertyManager` and `XMLSecurityManager`.
+2.  **Configuration Retrieval:** It reads numerous properties (e.g., schema locations, JAXP sources) from the `componentManager`, often wrapped in complex retrieval logic or try-catch blocks.
+3.  **State Management/Cleanup:** It resets multiple internal fields (`fGrammarBucket`, `fSubGroupHandler`).
+4.  **Feature Flag Logic:** It contains complex conditional logic to determine if a reset is needed and handles feature flags (like PSVI, fatal error handling) that govern how dependencies are wired up.
+5.  **Dependency Wiring/Setup:** It manages the initialization of external components like `SchemaDVFactory` and implements highly detailed, multi-step logic for setting or clearing the declaration pool (`fDeclPool`) across several related objects.
+
+To refactor this method, it should be broken down into smaller, single-purpose methods, such as:
+*   `initializeSecurityComponents(XMLComponentManager componentManager)`
+*   `readSchemaConfiguration(XMLComponentManager componentManager)`
+*   `resetInternalState()`
+*   `configureDeclarationPool(SchemaDVFactory dvFactory)`
+*   `applyFeatureFlags(XMLComponentManager componentManager)`
+
+This separation would dramatically improve readability, testability, and maintainability.
+
+========================================================
+

@@ -1,0 +1,389 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+2502,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/commons-chain.git,https://github.com/apache/commons-chain/blob/2e6b29c77be1908f70a1aa4830e885e856e72ebe/web/src/main/java/org/apache/commons/chain2/web/servlet/ServletPathMapper.java/#L73-L92,getCatalog,"    @Override
+    protected Catalog<String, Object, ServletWebContext<String, Object>>
+            getCatalog(ServletWebContext<String, Object> context) {
+        /* If the object returned from the passed context is not a valid catalog
+         * then we use the super class's catalog extraction logic to pull it
+         * or to error gracefully.
+         */
+        Object testCatalog = context.get(getCatalogName());
+
+        /* Assume that the underlying implementation is following convention and
+         * returning a catalog with the current context.
+         */
+        @SuppressWarnings(""unchecked"")
+        Catalog<String, Object, ServletWebContext<String, Object>> catalog =
+                testCatalog != null && testCatalog instanceof Catalog ?
+                    (Catalog<String, Object, ServletWebContext<String, Object>>) testCatalog :
+                    super.getCatalog(context);
+
+        return catalog;
+    }",20,"YES
+
+The method `getCatalog` is interacting more frequently with the data or methods of another class (`ServletWebContext`) than those of its own class. It primarily accesses and manipulates data from the `context` object, checking if it contains a valid catalog and potentially using logic from the superclass to handle cases where it does not. This suggests that the method is more interested in the state and behavior of the `ServletWebContext` class rather than its own class, indicating the presence of the Feature Envy code smell. To refactor this, you could consider moving the method to the `ServletWebContext` class or redistributing responsibilities between the classes involved.","YES
+
+The method `getCatalog` is interacting more frequently with the data or methods of another class (`ServletWebContext`) than those of its own class. It primarily accesses and manipulates data from the `context` object, checking if it contains a valid catalog and potentially using logic from the superclass to handle cases where it does not. This suggests that the method is more interested in the state and behavior of the `ServletWebContext` class rather than its own class, indicating the presence of the Feature Envy code smell. To refactor this, you could consider moving the method to the `ServletWebContext` class or redistributing responsibilities between the classes involved.","YES
+
+The analysis provided by the previous agent appears to be accurate. The `getCatalog` method indeed shows signs of the Feature Envy code smell because it heavily interacts with the `ServletWebContext` class rather than its own class. Here's why:
+
+1. **Interaction with External Class**: The method primarily accesses and manipulates data from the `context` object, which is an instance of `ServletWebContext`. It checks if this context contains a valid catalog and uses logic to handle cases where it does not.
+
+2. **Dependency on Superclass Logic**: The method also relies on the superclass's implementation (`super.getCatalog(context)`) when the desired catalog isn't found in the current context, further indicating that its responsibilities are more aligned with external classes rather than its own class.
+
+To refactor this code and address the Feature Envy smell:
+
+- **Move Method to `ServletWebContext`**: Consider moving the `getCatalog` method to the `ServletWebContext` class. This would align the method's logic more closely with the data it is primarily concerned with, making the design cleaner and more intuitive.
+
+- **Redistribute Responsibilities**: If moving the method isn't feasible due to design constraints or other reasons, consider redistributing responsibilities such that each class handles its own concerns more effectively. For example, `ServletWebContext` could provide a helper method to encapsulate the logic of retrieving or validating a catalog, and the current class could call this helper.
+
+By addressing these points, you can improve the cohesion within classes and reduce dependencies on external objects' data and behavior.",YES,YES
+6977,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/nifi.git,https://github.com/apache/nifi/blob/c8eff590efa3babcda0b755009224dcac168708b/nifi-commons/nifi-site-to-site-client/src/main/java/org/apache/nifi/remote/protocol/http/HttpClientTransaction.java/#L110-L176,writeTransactionResponse,"    @Override
+    protected void writeTransactionResponse(ResponseCode response, String explanation) throws IOException {
+        HttpCommunicationsSession commSession = (HttpCommunicationsSession) peer.getCommunicationsSession();
+        if(TransferDirection.RECEIVE.equals(direction)){
+            switch (response) {
+                case CONFIRM_TRANSACTION:
+                    logger.debug(""{} Confirming transaction. checksum={}"", this, explanation);
+                    commSession.setChecksum(explanation);
+                    break;
+                case TRANSACTION_FINISHED:
+                    logger.debug(""{} Finishing transaction."", this);
+                    break;
+                case CANCEL_TRANSACTION:
+                    logger.debug(""{} Canceling transaction. explanation={}"", this, explanation);
+                    TransactionResultEntity resultEntity = apiClient.commitReceivingFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION, null);
+                    ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                    switch (cancelResponse) {
+                        case CANCEL_TRANSACTION:
+                            logger.debug(""{} CANCEL_TRANSACTION, The transaction is canceled on server properly."", this);
+                            break;
+                        default:
+                            logger.warn(""{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}."", this, cancelResponse);
+                            break;
+                    }
+                    break;
+            }
+        } else {
+            switch (response) {
+                case FINISH_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug(""{} Finished sending flow files."", this);
+                    break;
+                case BAD_CHECKSUM: {
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.BAD_CHECKSUM);
+                        ResponseCode badChecksumCancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (badChecksumCancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug(""{} BAD_CHECKSUM, The transaction is canceled on server properly."", this);
+                                break;
+                            default:
+                                logger.warn(""{} BAD_CHECKSUM, Expected the transaction is canceled on server, but received {}."", this, badChecksumCancelResponse);
+                                break;
+                        }
+
+                    }
+                    break;
+                case CONFIRM_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug(""{} Transaction is confirmed."", this);
+                    break;
+                case CANCEL_TRANSACTION: {
+                        logger.debug(""{} Canceling transaction."", this);
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION);
+                        ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (cancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug(""{} CANCEL_TRANSACTION, The transaction is canceled on server properly."", this);
+                                break;
+                            default:
+                                logger.warn(""{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}."", this, cancelResponse);
+                                break;
+                        }
+                    }
+                    break;
+            }
+        }
+    }",67,"YES
+
+The method `writeTransactionResponse` exhibits the Feature Envy code smell. It frequently interacts with the data and methods of other classes (`HttpCommunicationsSession`, `apiClient`, and `TransactionResultEntity`) rather than those of its own class. The method retrieves a communication session from another object, calls methods on an external API client to perform transactions, and processes responses that are encapsulated in another entity. This indicates that the method is more interested in the data and behavior of these other classes than in its own class's responsibilities.
+
+To refactor this, you could consider moving parts or all of this method into a class where `apiClient` and `TransactionResultEntity` reside, or create a new helper class that encapsulates the logic related to handling transaction responses. This would redistribute responsibilities more appropriately between the classes involved.","YES
+
+The method `writeTransactionResponse` exhibits the Feature Envy code smell. It frequently interacts with the data and methods of other classes (`HttpCommunicationsSession`, `apiClient`, and `TransactionResultEntity`) rather than those of its own class. The method retrieves a communication session from another object, calls methods on an external API client to perform transactions, and processes responses that are encapsulated in another entity. This indicates that the method is more interested in the data and behavior of these other classes than in its own class's responsibilities.
+
+To refactor this, you could consider moving parts or all of this method into a class where `apiClient` and `TransactionResultEntity` reside, or create a new helper class that encapsulates the logic related to handling transaction responses. This would redistribute responsibilities more appropriately between the classes involved.","YES
+
+The previous agent's analysis correctly identifies the Feature Envy code smell in the `writeTransactionResponse` method. Here's why:
+
+1. **Frequent Interaction with Other Classes**: The method heavily interacts with objects from other classes:
+   - It retrieves an instance of `HttpCommunicationsSession` and calls methods on it (`commSession.setChecksum(explanation)`).
+   - It uses `apiClient` to commit transactions, which involves calling methods like `commitReceivingFlowFiles` and `commitTransferFlowFiles`.
+   - It processes responses encapsulated in `TransactionResultEntity`.
+
+2. **Limited Interaction with Own Class**: The method does not significantly interact with the data or behavior of its own class beyond logging messages.
+
+3. **Responsibility Distribution**: The logic for handling transaction responses, including communication with other services and processing results, is more aligned with the responsibilities of classes like `apiClient` rather than the current class containing this method.
+
+To refactor:
+- Consider moving the logic that interacts with `apiClient` into a new helper class or directly into the class where `apiClient` resides. This could involve creating methods specifically for handling transaction responses.
+- Alternatively, if `apiClient` is part of another service layer, encapsulate the response handling logic within that layer.
+
+This redistribution would align responsibilities more appropriately and reduce the Feature Envy smell by ensuring methods primarily interact with their own class's data and behavior.",YES,YES
+11672,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/base/src/main/java/org/apache/accumulo/server/util/ListVolumesUsed.java/#L61-L75,listZookeeper,"  private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println(""Listing volumes referenced in zookeeper"");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println(""\tVolume : "" + volume);
+
+  }",15,"YES
+
+The `listZookeeper` method exhibits the Feature Envy smell because it interacts more with the methods of `MetadataTableUtil` than with its own class. The method relies heavily on `MetadataTableUtil.getRootTabletDir`, `MetadataTableUtil.getRootLogEntries`, and a call to `getLogURIs` that likely involves further interactions with `logEntry`. These dependencies suggest that `listZookeeper` is more interested in the data or methods of another class (`MetadataTableUtil`) than its own. To refactor, consider moving this method to the `MetadataTableUtil` class or redistributing responsibilities so that `listZookeeper` operates more independently on its own class's data and methods.","YES
+
+The `listZookeeper` method exhibits the Feature Envy smell because it interacts more with the methods of `MetadataTableUtil` than with its own class. The method relies heavily on `MetadataTableUtil.getRootTabletDir`, `MetadataTableUtil.getRootLogEntries`, and a call to `getLogURIs` that likely involves further interactions with `logEntry`. These dependencies suggest that `listZookeeper` is more interested in the data or methods of another class (`MetadataTableUtil`) than its own. To refactor, consider moving this method to the `MetadataTableUtil` class or redistributing responsibilities so that `listZookeeper` operates more independently on its own class's data and methods.","YES
+
+The detection of the Feature Envy smell in the `listZookeeper` method is correct and justified. Here’s why:
+
+1. **Interaction with Another Class**: The method heavily relies on methods from the `MetadataTableUtil` class:
+   - It calls `MetadataTableUtil.getRootTabletDir(context)`.
+   - It uses `MetadataTableUtil.getRootLogEntries(context, result)` to populate a list of log entries.
+   - It likely interacts further with each `logEntry` through the `getLogURIs(volumes, logEntry)` method.
+
+2. **Limited Interaction with Its Own Class**: The method does not interact significantly with its own class or data. The primary operations it performs are printing to the console and managing a local `TreeSet<String>` of volumes, which is directly filled by methods from another class.
+
+3. **Refactoring Suggestions**:
+   - **Move Method**: Consider moving the `listZookeeper` method into the `MetadataTableUtil` class if it logically fits there. This would make sense if the operation of listing zookeeper-related data is a core responsibility of `MetadataTableUtil`.
+   - **Redistribute Responsibilities**: Alternatively, create a new class or utility that encapsulates the logic for listing volumes and interacting with `MetadataTableUtil`. This could help in organizing responsibilities more clearly.
+
+By addressing these points, the method would have less dependency on another class’s methods and data, reducing the Feature Envy smell.",YES,YES
+7530,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/sentry.git,https://github.com/apache/sentry/blob/f859446b65bbc274bc4899464892151eec8217c6/sentry-service/sentry-service-server/src/main/java/org/apache/sentry/provider/db/service/persistent/SentryStore.java/#L3748-L3761,getMAuthzPaths,"  @VisibleForTesting
+   Set<MPath> getMAuthzPaths(long authzSnapshotID, String authzObj) throws Exception {
+    return tm.executeTransactionWithRetry( pm -> {
+      MAuthzPathsMapping mapping = null;
+      pm.setDetachAllOnCommit(true); // No need to detach objects
+      mapping = getMAuthzPathsMappingCore(pm, authzSnapshotID, authzObj);
+      if(mapping != null) {
+        Set<MPath> paths = mapping.getPathsPersisted();
+        return paths;
+      } else {
+        return Collections.emptySet();
+      }
+    });
+  }",14,"YES
+
+The method `getMAuthzPaths` exhibits the Feature Envy smell because it primarily interacts with the methods and data of another class (`MAuthzPathsMapping`) rather than its own class. The core logic involves retrieving a mapping object using `getMAuthzPathsMappingCore`, checking if it is not null, and then accessing its paths via `mapping.getPathsPersisted()`. This indicates that the method is more interested in the data of the `MAuthzPathsMapping` class than in its own. To refactor, consider moving this logic to a method within the `MAuthzPathsMapping` class or redistributing responsibilities between classes to better align with their respective concerns.","YES
+
+The method `getMAuthzPaths` exhibits the Feature Envy smell because it primarily interacts with the methods and data of another class (`MAuthzPathsMapping`) rather than its own class. The core logic involves retrieving a mapping object using `getMAuthzPathsMappingCore`, checking if it is not null, and then accessing its paths via `mapping.getPathsPersisted()`. This indicates that the method is more interested in the data of the `MAuthzPathsMapping` class than in its own. To refactor, consider moving this logic to a method within the `MAuthzPathsMapping` class or redistributing responsibilities between classes to better align with their respective concerns.","YES
+
+The analysis of the `getMAuthzPaths` method correctly identifies it as exhibiting the Feature Envy code smell. This determination is based on how the method interacts more significantly with the data and methods of another class (`MAuthzPathsMapping`) rather than its own.
+
+Here's why this detection is justified:
+
+1. **Interaction Focus**: The core functionality of `getMAuthzPaths` involves:
+   - Retrieving a `MAuthzPathsMapping` object using an external method, `getMAuthzPathsMappingCore`.
+   - Checking if the retrieved mapping is not null.
+   - Accessing and returning paths from this mapping via `mapping.getPathsPersisted()`.
+
+2. **Limited Self-Interaction**: The method does not perform any significant operations or logic that pertains to its own class, such as manipulating its instance variables or invoking methods specific to its own class's responsibilities.
+
+3. **Refactoring Suggestion**: To address the Feature Envy smell:
+   - Consider moving the logic of retrieving and handling `MAuthzPathsMapping` into a method within the `MAuthzPathsMapping` class itself, such as a method like `getPathsForAuthzSnapshotAndObj(long authzSnapshotID, String authzObj)`.
+   - Alternatively, if there are other classes involved that logically should handle this operation, distribute responsibilities in a way that aligns with their respective domains.
+
+By moving the logic closer to where it naturally belongs (i.e., within `MAuthzPathsMapping`), you can make the code more cohesive and maintainable, adhering better to object-oriented design principles.",YES,YES
+5358,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/runners/google-cloud-dataflow-java/worker/src/main/java/org/apache/beam/runners/dataflow/worker/util/common/worker/ProgressTrackerGroup.java/#L60-L68,saw,"    @Override
+    public void saw(T element) {
+      long thisElementIndex = nextElementIndex;
+      nextElementIndex++;
+      if (thisElementIndex == nextIndexToReport) {
+        nextIndexToReport = nextElementIndex;
+        report(element);
+      }
+    }",9,"YES
+
+The method `saw` seems to be more concerned with the state of another class or object, as indicated by its interaction with `nextElementIndex`, `nextIndexToReport`, and the call to `report(element)`. These elements suggest that `saw` is accessing and modifying data that likely belongs to another class. This indicates a potential Feature Envy smell because the method appears more interested in the data of another object than in its own class's state or behavior.
+
+To refactor, consider moving the `saw` method to the class where `nextElementIndex`, `nextIndexToReport`, and `report(element)` are defined. Alternatively, redistribute responsibilities so that the current class handles only what pertains directly to it, while delegating relevant operations to the other class. This would clarify the separation of concerns and reduce cross-class dependencies.","YES
+
+The method `saw` seems to be more concerned with the state of another class or object, as indicated by its interaction with `nextElementIndex`, `nextIndexToReport`, and the call to `report(element)`. These elements suggest that `saw` is accessing and modifying data that likely belongs to another class. This indicates a potential Feature Envy smell because the method appears more interested in the data of another object than in its own class's state or behavior.
+
+To refactor, consider moving the `saw` method to the class where `nextElementIndex`, `nextIndexToReport`, and `report(element)` are defined. Alternatively, redistribute responsibilities so that the current class handles only what pertains directly to it, while delegating relevant operations to the other class. This would clarify the separation of concerns and reduce cross-class dependencies.","YES
+
+The previous analysis correctly identifies a potential Feature Envy smell in the `saw` method. Here’s why:
+
+1. **Interactions with External State**: The method interacts heavily with variables like `nextElementIndex` and `nextIndexToReport`, which are likely part of another class's state. This suggests that the method is more concerned with managing or updating these external states than performing operations related to its own class.
+
+2. **External Method Call**: The call to `report(element)` indicates reliance on functionality defined outside of its own class, further supporting the idea that `saw` is envious of another class's features.
+
+3. **Refactoring Strategy**: To address this smell, moving the `saw` method to the class where `nextElementIndex`, `nextIndexToReport`, and `report(element)` are defined would make sense. This would encapsulate all related logic within a single class, adhering to principles of cohesion and reducing unnecessary dependencies between classes.
+
+By refactoring in this way, you ensure that each class is responsible for its own data and behavior, which simplifies maintenance and enhances code clarity.",YES,YES
+6080,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/poi.git,https://github.com/apache/poi/blob/351623a86924dab9c565e08e8cecfe151522c448/src/scratchpad/testcases/org/apache/poi/hssf/converter/TestExcelConverterSuite.java/#L104-L131,testHtml,"    @Test
+    public void testHtml() throws Exception
+    {
+        HSSFWorkbook workbook;
+        try {
+            workbook = ExcelToHtmlUtils.loadXls( child );
+        } catch ( Exception exc ) {
+            // unable to parse file -- not ExcelToFoConverter fault
+            return;
+        }
+
+        ExcelToHtmlConverter excelToHtmlConverter = new ExcelToHtmlConverter(
+                XMLHelper.getDocumentBuilderFactory().newDocumentBuilder().newDocument() );
+        excelToHtmlConverter.processWorkbook( workbook );
+
+        StringWriter stringWriter = new StringWriter();
+
+        Transformer transformer = TransformerFactory.newInstance()
+                .newTransformer();
+        transformer.setOutputProperty( OutputKeys.ENCODING, ""utf-8"" );
+        transformer.setOutputProperty( OutputKeys.INDENT, ""no"" );
+        transformer.setOutputProperty( OutputKeys.METHOD, ""html"" );
+        transformer.transform(
+                new DOMSource( excelToHtmlConverter.getDocument() ),
+                new StreamResult( stringWriter ) );
+
+        assertNotNull(stringWriter.toString());
+    }",28,"YES
+
+The `testHtml` method in the provided code exhibits the Feature Envy smell. It interacts more with objects from other classes (`HSSFWorkbook`, `ExcelToHtmlUtils`, `XMLHelper`, `TransformerFactory`, `DOMSource`, `StreamResult`) than with its own class or data. Specifically, it is focused on loading an Excel file using `ExcelToHtmlUtils`, processing it with `ExcelToHtmlConverter`, and transforming the result into HTML format using XML-related classes. This indicates that much of the method's logic pertains to other classes' responsibilities.
+
+To refactor this code and reduce Feature Envy:
+1. Move the logic related to loading, converting, and transforming the workbook into a dedicated class or method within `ExcelToHtmlConverter` or create a new utility class responsible for these operations.
+2. The test method should then call this refactored method, focusing on setting up inputs and asserting outputs, thus aligning more closely with its own responsibilities.
+
+By redistributing responsibilities in this way, the code becomes cleaner, better organized, and adheres to the Single Responsibility Principle.","YES
+
+The `testHtml` method in the provided code exhibits the Feature Envy smell. It interacts more with objects from other classes (`HSSFWorkbook`, `ExcelToHtmlUtils`, `XMLHelper`, `TransformerFactory`, `DOMSource`, `StreamResult`) than with its own class or data. Specifically, it is focused on loading an Excel file using `ExcelToHtmlUtils`, processing it with `ExcelToHtmlConverter`, and transforming the result into HTML format using XML-related classes. This indicates that much of the method's logic pertains to other classes' responsibilities.
+
+To refactor this code and reduce Feature Envy:
+1. Move the logic related to loading, converting, and transforming the workbook into a dedicated class or method within `ExcelToHtmlConverter` or create a new utility class responsible for these operations.
+2. The test method should then call this refactored method, focusing on setting up inputs and asserting outputs, thus aligning more closely with its own responsibilities.
+
+By redistributing responsibilities in this way, the code becomes cleaner, better organized, and adheres to the Single Responsibility Principle.","YES
+
+The analysis provided accurately identifies the presence of the Feature Envy code smell in the `testHtml` method. The method indeed interacts more with objects from other classes than with its own class or data. Here's a breakdown of why this is considered Feature Envy:
+
+1. **External Dependencies**: The method heavily relies on external classes such as `HSSFWorkbook`, `ExcelToHtmlUtils`, `XMLHelper`, and various XML transformation utilities (`TransformerFactory`, `DOMSource`, `StreamResult`). This indicates that the core logic of what the test aims to verify is spread across these other classes.
+
+2. **Responsibility Distribution**: The method's responsibilities are not confined to testing but extend into loading, processing, and transforming data—tasks that logically belong to other components (like `ExcelToHtmlConverter` or a new utility class).
+
+3. **Focus on Other Classes' Logic**: The primary operations within the test method pertain to how an Excel file is loaded, converted to HTML, and then transformed. These are not typical responsibilities of a test method, which should focus more on setting up conditions and verifying outcomes.
+
+To refactor:
+
+- **Encapsulate Logic in Relevant Class**: Move the logic for loading the workbook, converting it, and transforming the output into either `ExcelToHtmlConverter` or a new utility class. This encapsulation ensures that each class has a clear responsibility.
+  
+- **Simplify Test Method**: The test method should focus on setting up the necessary conditions (like providing the input file) and asserting the expected outcomes (such as checking if the HTML string is not null). This aligns with testing best practices.
+
+By refactoring in this manner, the code adheres more closely to principles like Single Responsibility and Separation of Concerns, making it cleaner and easier to maintain.",YES,YES
+5529,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/pdfbox.git,https://github.com/apache/pdfbox/blob/443b7dd95c57bc83598c8c5d514ebb44a4133a43/pdfbox/src/main/java/org/apache/pdfbox/pdmodel/common/COSArrayList.java/#L650-L654,subList,"    @Override
+    public List<E> subList(int fromIndex, int toIndex)
+    {
+        return actual.subList( fromIndex, toIndex );
+    }",5,"YES
+
+The method `subList` is exhibiting Feature Envy because it primarily interacts with the data of another class (`actual`) by calling `actual.subList(fromIndex, toIndex)`. Instead of performing operations related to its own class's responsibilities or data, it delegates almost all of its work to an external object. This suggests that the method may be more appropriately placed in the `actual` class where it naturally belongs, as it deals directly with the `subList` functionality provided by `actual`.","YES
+
+The method `subList` is exhibiting Feature Envy because it primarily interacts with the data of another class (`actual`) by calling `actual.subList(fromIndex, toIndex)`. Instead of performing operations related to its own class's responsibilities or data, it delegates almost all of its work to an external object. This suggests that the method may be more appropriately placed in the `actual` class where it naturally belongs, as it deals directly with the `subList` functionality provided by `actual`.","YES
+
+The previous analysis correctly identifies the Feature Envy smell in this method. The `subList` method primarily interacts with the `actual` object by delegating its entire functionality to `actual.subList(fromIndex, toIndex)`. This suggests that the method is more interested in the data or behavior of another class (`actual`) rather than performing any operations related to its own class.
+
+To refactor this code and eliminate the Feature Envy smell, you could consider one of the following approaches:
+
+1. **Move Method**: If `subList` does not need to be part of the current class for interface or design reasons, it might be better placed in the `actual` class itself if that is where its logic naturally belongs.
+
+2. **Redistribute Responsibilities**: Ensure that each class has clear responsibilities. If this method needs to remain in the current class for some reason (e.g., maintaining a specific interface), you could refactor the design so that the current class acts as a wrapper or adapter, but with clear ownership of how it interacts with `actual`.
+
+3. **Encapsulation**: Ensure that interactions with `actual` are encapsulated within another method if this is part of a larger pattern where multiple methods interact similarly with `actual`. This can help maintain a clean separation of concerns.
+
+In summary, the detection of Feature Envy is justified because the method does not perform any operations on its own class's data or responsibilities but instead relies entirely on an external object.",YES,YES
+10926,phi4,2026-07-10,Feature Envy,Java,git@github.com:google/guava.git,https://github.com/google/guava/blob/be92294be598b9b6ff0bd1cae3335759dafcb534/guava/src/com/google/common/util/concurrent/FakeTimeLimiter.java/#L49-L67,callWithTimeout,"  @Override
+  public <T> T callWithTimeout(Callable<T> callable, long timeoutDuration, TimeUnit timeoutUnit)
+      throws ExecutionException {
+    checkNotNull(callable);
+    checkNotNull(timeoutUnit);
+    try {
+      return callable.call();
+    } catch (RuntimeException e) {
+      throw new UncheckedExecutionException(e);
+    } catch (Exception e) {
+      throw new ExecutionException(e);
+    } catch (Error e) {
+      throw new ExecutionError(e);
+    } catch (Throwable e) {
+      // It's a non-Error, non-Exception Throwable. Such classes are usually intended to extend
+      // Exception, so we'll treat it like an Exception.
+      throw new ExecutionException(e);
+    }
+  }",19,"NO
+
+The provided method `callWithTimeout` belongs to a class that seems responsible for handling execution with timeouts. The method directly interacts with its own parameters (`callable`, `timeoutDuration`, `timeoutUnit`) and handles exceptions appropriately by throwing specific custom exceptions like `UncheckedExecutionException`, `ExecutionException`, and `ExecutionError`. There is no indication that this method accesses or manipulates data from another class more than it does its own, nor does it rely heavily on methods of another class. The responsibilities appear to be well-contained within the context of handling execution with timeouts, suggesting there is no Feature Envy code smell present.","NO
+
+The provided method `callWithTimeout` belongs to a class that seems responsible for handling execution with timeouts. The method directly interacts with its own parameters (`callable`, `timeoutDuration`, `timeoutUnit`) and handles exceptions appropriately by throwing specific custom exceptions like `UncheckedExecutionException`, `ExecutionException`, and `ExecutionError`. There is no indication that this method accesses or manipulates data from another class more than it does its own, nor does it rely heavily on methods of another class. The responsibilities appear to be well-contained within the context of handling execution with timeouts, suggesting there is no Feature Envy code smell present.","YES
+
+The previous analysis correctly identifies that there is no Feature Envy in the `callWithTimeout` method. The method operates primarily on its own parameters (`callable`, `timeoutDuration`, `timeoutUnit`) and handles exceptions by throwing specific custom exceptions. There is no indication of it accessing or manipulating data from another class more than it does with its own, nor does it rely heavily on methods from another class.
+
+The responsibilities within the method are focused on handling execution with timeouts and managing exceptions appropriately. The method's interactions are well-contained within its intended functionality, suggesting that there is no evidence of Feature Envy present in this code snippet.",NO,YES
+4753,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/fineract.git,https://github.com/apache/fineract/blob/210e380df3ca5c74c8c2fa09e7fe1cffdb87e20a/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/api/SavingsAccountsApiResource.java/#L363-L369,Path,"    @GET
+    @Path(""downloadtemplate"")
+    @Produces(""application/vnd.ms-excel"")
+    public Response getSavingsTemplate(@QueryParam(""officeId"")final Long officeId,
+            @QueryParam(""staffId"")final Long staffId,@QueryParam(""dateFormat"") final String dateFormat) {
+        return bulkImportWorkbookPopulatorService.getTemplate(GlobalEntityType.SAVINGS_ACCOUNT.toString(),officeId, staffId,dateFormat);
+    }",7,"YES
+
+The method `getSavingsTemplate` in its current form exhibits Feature Envy because it primarily interacts with the data or methods of another class, `bulkImportWorkbookPopulatorService`, rather than containing logic related to its own class. The method's responsibility appears to be delegating almost all its work to an external service by calling `bulkImportWorkbookPopulatorService.getTemplate(...)`. This indicates that the method is more interested in the functionality provided by `bulkImportWorkbookPopulatorService` than in its own class, which suggests a potential Feature Envy smell.
+
+To refactor this code and address the Feature Envy smell:
+
+1. **Move Method**: Consider moving the `getSavingsTemplate` method to the class that contains `bulkImportWorkbookPopulatorService`, if it makes sense contextually. This would mean placing the logic of handling HTTP requests directly within the service or a controller dedicated to bulk import functionality.
+
+2. **Redistribute Responsibilities**: Alternatively, you can refactor by creating a new class or service responsible for handling the request and response logic related to `getSavingsTemplate`. This new class could interact with `bulkImportWorkbookPopulatorService` internally but expose its own methods that are more aligned with the HTTP-related responsibilities.
+
+By either moving the method or redistributing responsibilities, you ensure that each class has a clear responsibility: one for handling requests and responses (potentially in a controller) and another for business logic (in the service).","YES
+
+The method `getSavingsTemplate` in its current form exhibits Feature Envy because it primarily interacts with the data or methods of another class, `bulkImportWorkbookPopulatorService`, rather than containing logic related to its own class. The method's responsibility appears to be delegating almost all its work to an external service by calling `bulkImportWorkbookPopulatorService.getTemplate(...)`. This indicates that the method is more interested in the functionality provided by `bulkImportWorkbookPopulatorService` than in its own class, which suggests a potential Feature Envy smell.
+
+To refactor this code and address the Feature Envy smell:
+
+1. **Move Method**: Consider moving the `getSavingsTemplate` method to the class that contains `bulkImportWorkbookPopulatorService`, if it makes sense contextually. This would mean placing the logic of handling HTTP requests directly within the service or a controller dedicated to bulk import functionality.
+
+2. **Redistribute Responsibilities**: Alternatively, you can refactor by creating a new class or service responsible for handling the request and response logic related to `getSavingsTemplate`. This new class could interact with `bulkImportWorkbookPopulatorService` internally but expose its own methods that are more aligned with the HTTP-related responsibilities.
+
+By either moving the method or redistributing responsibilities, you ensure that each class has a clear responsibility: one for handling requests and responses (potentially in a controller) and another for business logic (in the service).","YES
+
+The analysis of the `getSavingsTemplate` method correctly identifies a Feature Envy smell. The method is primarily acting as a delegate for calling another service (`bulkImportWorkbookPopulatorService.getTemplate`) rather than implementing logic that belongs to its own class. This indicates it's more interested in the functionality provided by an external class, which aligns with the characteristics of Feature Envy.
+
+To address this:
+
+1. **Move Method**: If `bulkImportWorkbookPopulatorService` is part of a service layer or controller dedicated to handling bulk import operations, moving the method there could make sense. This would consolidate all related logic in one place, making it easier to manage and understand.
+
+2. **Redistribute Responsibilities**: Alternatively, creating a new class that handles HTTP request/response responsibilities while interacting with `bulkImportWorkbookPopulatorService` internally can also be effective. This approach maintains separation of concerns by ensuring the controller or handler class focuses on web-related tasks, while the service layer deals with business logic.
+
+Both strategies aim to ensure that each class has clear and distinct responsibilities, improving maintainability and readability. The detection of Feature Envy in this context is justified, and the suggested refactoring approaches are appropriate solutions.",YES,YES
+8414,phi4,2026-07-10,Feature Envy,Java,git@github.com:spring-projects/spring-framework-issues.git,https://github.com/spring-projects/spring-framework-issues/blob/ada8e40099454d41f4b83eb858462cc99ae29734/SPR-9209/src/main/java/spr9209/WebController.java/#L26-L30,RequestMapping,"    @RequestMapping(""/ping"")
+    @ResponseBody
+    public String ping() {
+        return ""pong"";
+    }",5,"NO
+
+The provided code snippet is a simple method inside a controller class that handles HTTP requests. The `ping` method returns a static string ""pong"" in response to an HTTP GET request at the ""/ping"" endpoint. This method directly interacts with its own class's responsibilities, which are handling web requests and returning responses.
+
+There is no indication of interaction with another class's data or methods more than its own. Therefore, it does not exhibit the Feature Envy code smell.","NO
+
+The provided code snippet is a simple method inside a controller class that handles HTTP requests. The `ping` method returns a static string ""pong"" in response to an HTTP GET request at the ""/ping"" endpoint. This method directly interacts with its own class's responsibilities, which are handling web requests and returning responses.
+
+There is no indication of interaction with another class's data or methods more than its own. Therefore, it does not exhibit the Feature Envy code smell.","YES
+
+The previous analysis correctly identifies that the `ping` method does not exhibit the Feature Envy code smell. The method is a simple handler within a controller class responsible for managing HTTP requests and responses. It directly returns a static string ""pong"" in response to an HTTP GET request at the ""/ping"" endpoint, which aligns with its responsibility of handling web requests.
+
+The method does not interact more frequently with another class's data or methods than with its own. There is no indication that it relies on external classes for its functionality beyond what might be necessary for basic request handling (e.g., using annotations like `@RequestMapping` and `@ResponseBody`). Therefore, the method is appropriately situated within its current class, and there is no need to refactor it based on Feature Envy concerns.",NO,YES

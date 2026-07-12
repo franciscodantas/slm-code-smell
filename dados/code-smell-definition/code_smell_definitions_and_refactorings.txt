@@ -1,0 +1,27 @@
+code_smell_name = "Data Class"
+code_smell_definition = """
+The Data Class code smell occurs when a class contains only fields, getters, and setters, with little or no behavior of its own.
+How to refactor?
+Move related behavior into the class and encapsulate data by reducing unnecessary accessors.
+"""
+
+code_smell_name = "Feature Envy"
+code_smell_definition = """
+The Feature Envy code smell occurs when a method interacts more frequently with the data or methods of another class than with those of its own class.
+How to refactor?
+Move the method to the class it is most interested in or redistribute responsibilities between classes.
+"""
+
+code_smell_name = "Blob"
+code_smell_definition = """
+The Blob code smell occurs when a class takes on too many responsibilities, often resulting in an excessive number of fields and large amounts of related logic.
+How to refactor?
+Split the class into smaller, cohesive classes and distribute responsibilities appropriately.
+"""
+
+code_smell_name = "Long Method"
+code_smell_definition = """
+The Long Method code smell occurs when a method becomes excessively large, making it difficult to understand, maintain, and modify.
+How to refactor?
+Extract portions of the method into smaller, well-named methods and simplify complex logic.
+"""

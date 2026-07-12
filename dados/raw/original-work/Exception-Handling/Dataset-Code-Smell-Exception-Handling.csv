@@ -1,0 +1,163 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Test Code,Line Count
+1,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/MultiNodeExecution.java,synchronize,"    private static void synchronize(Map<?, ? extends CompletionStage<String>> executions) {
+
+        // make sure, that all futures are executed before returning the result.
+        for (CompletionStage<String> future : executions.values()) {
+            try {
+                future.toCompletableFuture().get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RedisCommandInterruptedException(e);
+            } catch (ExecutionException e) {
+                // swallow exceptions
+            }
+        }",
+2,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/cluster/PooledClusterConnectionProvider.java,getConnections,"    private StatefulRedisConnection<K, V>[] getConnections(
+            CompletableFuture<StatefulRedisConnection<K, V>>[] selectedReaderCandidates) {
+
+        List<StatefulRedisConnection<K, V>> connections = new ArrayList<>(selectedReaderCandidates.length);
+
+        for (CompletableFuture<StatefulRedisConnection<K, V>> candidate : selectedReaderCandidates) {
+
+            try {
+                connections.add(candidate.join());
+            } catch (Exception o_O) {
+            }
+        }
+
+        StatefulRedisConnection<K, V>[] result = new StatefulRedisConnection[connections.size()];
+        connections.toArray(result);
+        return result;
+    }",
+3,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/dynamic/DefaultRedisCommandsMetadata.java,getMostSpecificMethod,"    public static Method getMostSpecificMethod(Method method, Class<?> targetClass) {
+
+        if (method != null && isOverridable(method, targetClass) && targetClass != null
+                && targetClass != method.getDeclaringClass()) {
+            try {
+                try {
+                    return targetClass.getMethod(method.getName(), method.getParameterTypes());
+                } catch (NoSuchMethodException ex) {
+                    return method;
+                }
+            } catch (SecurityException ex) {
+            }
+        }
+        return method;
+    }",
+4,,,Exception Handling,Java,lettuce,https://github.com/redis/lettuce/blob/main/src/main/java/io/lettuce/core/internal/AbstractInvocationHandler.java,createMethodMap,"        private Map<Method, Method> createMethodMap(Class<?> delegate, Class<?>[] methodSources) {
+
+            Map<Method, Method> map;
+            List<Method> methods = new ArrayList<>();
+            for (Class<?> sourceClass : methodSources) {
+                methods.addAll(getMethods(sourceClass));
+            }
+
+            map = new HashMap<>(methods.size(), 1.0f);
+
+            for (Method method : methods) {
+
+                try {
+                    map.put(method, delegate.getMethod(method.getName(), method.getParameterTypes()));
+                } catch (NoSuchMethodException ignore) {
+                }
+            }
+            return map;
+        }",
+5,,,Exception Handling,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/SpringApplication.java,handleRunFailure,"	private RuntimeException handleRunFailure(@Nullable ConfigurableApplicationContext context, Throwable exception,
+			@Nullable SpringApplicationRunListeners listeners) {
+		if (exception instanceof AbandonedRunException abandonedRunException) {
+			return abandonedRunException;
+		}
+		try {
+			try {
+				handleExitCode(context, exception);
+				if (listeners != null) {
+					listeners.failed(context, exception);
+				}
+			}
+			finally {
+				reportFailure(getExceptionReporters(context), exception);
+				if (context != null) {
+					context.close();
+					shutdownHook.deregisterFailedApplicationContext(context);
+				}
+			}
+		}
+		catch (Exception ex) {
+			logger.warn(""Unable to close ApplicationContext"", ex);
+		}
+		return (exception instanceof RuntimeException runtimeException) ? runtimeException
+				: new IllegalStateException(exception);
+	}",
+6,,,Exception Handling,Java,spring-boot,https://github.com/spring-projects/spring-boot/blob/main/core/spring-boot/src/main/java/org/springframework/boot/logging/LoggingSystem.java,ClassLoader,"	private static LoggingSystem get(ClassLoader classLoader, String loggingSystemClassName) {
+		try {
+			Class<?> systemClass = ClassUtils.forName(loggingSystemClassName, classLoader);
+			Constructor<?> constructor = systemClass.getDeclaredConstructor(ClassLoader.class);
+			constructor.setAccessible(true);
+			return (LoggingSystem) constructor.newInstance(classLoader);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException(ex);
+		}
+	}",
+7,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/ExtensionList.java,fireOnChangeListeners,"    @Restricted(NoExternalUse.class)
+    public void fireOnChangeListeners() {
+        for (ExtensionListListener listener : listeners) {
+            try {
+                listener.onChange();
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE, ""Error firing ExtensionListListener.onChange()."", e);
+            }
+        }
+    }",
+8,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/Run.java,deleteArtifacts,"    public synchronized void deleteArtifacts() throws IOException {
+        try {
+            getArtifactManager().delete();
+        } catch (InterruptedException x) {
+            throw new IOException(x);
+        }
+    }",
+9,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/jenkins/model/identity/InstanceIdentityProvider.java,getCertificate,"        @CheckForNull
+        public X509Certificate getCertificate() {
+            InstanceIdentityProvider<PUB, PRIV> provider = get(this);
+            try {
+                return provider == null ? null : provider.getCertificate();
+            } catch (RuntimeException e) {
+                LOGGER.log(Level.WARNING,
+                        ""Instance identity provider "" + provider + "" propagated a runtime exception"", e);
+                return null;
+            } catch (Error e) {
+                LOGGER.log(Level.INFO,
+                        ""Encountered an error while consulting instance identity provider "" + provider, e);
+                throw e;
+            } catch (Throwable e) {
+                LOGGER.log(Level.SEVERE,
+                        ""Instance identity provider "" + provider + "" propagated an uncaught exception"", e);
+                return null;
+            }
+        }
+    }",
+10,,,Exception Handling,Java,jenkins,https://github.com/jenkinsci/jenkins/blob/master/core/src/main/java/hudson/model/TopLevelItemDescriptor.java,getDescription,"    @NonNull
+    public String getDescription() {
+        Stapler stapler = Stapler.getCurrent();
+        if (stapler != null) {
+            try {
+                WebApp webapp = WebApp.getCurrent();
+                MetaClass meta = webapp.getMetaClass(this);
+                Script s = meta.loadTearOff(JellyClassTearOff.class).findScript(""newInstanceDetail"");
+                if (s == null) {
+                    return """";
+                }
+                DefaultScriptInvoker dsi = new DefaultScriptInvoker();
+                StringWriter sw = new StringWriter();
+                XMLOutput xml = dsi.createXMLOutput(sw, true);
+                dsi.invokeScript(Stapler.getCurrentRequest2(), Stapler.getCurrentResponse2(), s, this, xml);
+                return sw.toString();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, null, e);
+                return """";
+            }
+        } else {
+            return """";
+        }
+    }",

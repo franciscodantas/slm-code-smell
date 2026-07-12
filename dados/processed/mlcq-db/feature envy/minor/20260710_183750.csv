@@ -1,0 +1,245 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+4102,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:google/error-prone-javac.git,https://github.com/google/error-prone-javac/blob/a53d069bbdb2c60232ed3811c19b65e41c3e60e0/src/jdk.javadoc/share/classes/com/sun/tools/javadoc/main/DocletInvoker.java/#L303-L357,invoke,"    private Object invoke(String methodName, Object returnValueIfNonExistent,
+                          Class<?>[] paramTypes, Object[] params)
+        throws DocletInvokeException {
+            Method meth;
+            try {
+                meth = docletClass.getMethod(methodName, paramTypes);
+            } catch (NoSuchMethodException exc) {
+                if (returnValueIfNonExistent == null) {
+                    messager.error(Messager.NOPOS, ""main.doclet_method_not_found"",
+                                   docletClassName, methodName);
+                    throw new DocletInvokeException();
+                } else {
+                    return returnValueIfNonExistent;
+                }
+            } catch (SecurityException exc) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_not_accessible"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            if (!Modifier.isStatic(meth.getModifiers())) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_must_be_static"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            ClassLoader savedCCL =
+                Thread.currentThread().getContextClassLoader();
+            try {
+                if (appClassLoader != null) // will be null if doclet class provided via API
+                    Thread.currentThread().setContextClassLoader(appClassLoader);
+                return meth.invoke(null , params);
+            } catch (IllegalArgumentException | NullPointerException exc) {
+                messager.error(Messager.NOPOS, ""main.internal_error_exception_thrown"",
+                               docletClassName, methodName, exc.toString());
+                throw new DocletInvokeException();
+            } catch (IllegalAccessException exc) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_not_accessible"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            catch (InvocationTargetException exc) {
+                Throwable err = exc.getTargetException();
+                if (apiMode)
+                    throw new ClientCodeException(err);
+                if (err instanceof java.lang.OutOfMemoryError) {
+                    messager.error(Messager.NOPOS, ""main.out.of.memory"");
+                } else {
+                    messager.error(Messager.NOPOS, ""main.exception_thrown"",
+                               docletClassName, methodName, exc.toString());
+                    exc.getTargetException().printStackTrace(System.err);
+                }
+                throw new DocletInvokeException();
+            } finally {
+                Thread.currentThread().setContextClassLoader(savedCCL);
+            }
+    }",55
+10396,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-jpm-spark-history/src/main/java/org/apache/eagle/jpm/spark/history/status/JobHistoryZKStateManager.java/#L103-L133,resetApplications,"    public void resetApplications() {
+        String jobPath = zkRoot + ""/jobs"";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + ""/"" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes(""UTF-8""));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error(""fail to read unprocessed job"", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error(""fail to read unprocessed jobs"", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error(""fail to release lock"", e);
+            }
+        }
+    }",31
+14490,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:Microsoft/project-rome.git,https://github.com/Microsoft/project-rome/blob/0bcfbd6e1a7e69ec5832740640d7fb9945a1125f/Android/samples/graphnotificationssample/app/src/main/java/com/microsoft/connecteddevices/graphnotifications/ConnectedDevicesManager.java/#L197-L239,setNotificationRegistration,"    public synchronized void setNotificationRegistration(final String token) {
+        // Get the NotificationRegistrationManager from the platform
+        ConnectedDevicesNotificationRegistrationManager registrationManager = mPlatform.getNotificationRegistrationManager();
+
+        // Create a NotificationRegistration obect to store all notification information
+        ConnectedDevicesNotificationRegistration registration = new ConnectedDevicesNotificationRegistration();
+        registration.setType(ConnectedDevicesNotificationType.FCM);
+        registration.setToken(token);
+        registration.setAppId(Secrets.FCM_SENDER_ID);
+        registration.setAppDisplayName(""GraphNotificationsSample"");
+
+        Log.i(TAG, ""Completing the RomeNotificationReceiver operation with token: "" + token);
+
+        // For each prepared account, register for notifications
+        for (final Account account : mAccounts) {
+            registrationManager.registerForAccountAsync(account.getAccount(), registration)
+                    .whenCompleteAsync((Boolean success, Throwable throwable) -> {
+                        if (throwable != null) {
+                            Log.e(TAG, ""Exception encountered in registerForAccountAsync"", throwable);
+                        } else if (!success) {
+                            Log.e(TAG, ""Failed to register account "" + account.getAccount().getId() + "" for cloud notifications!"");
+                        } else {
+                            Log.i(TAG, ""Successfully registered account "" + account.getAccount().getId() + "" for cloud notifications"");
+                        }
+                    });
+        }
+
+        // The two cases of receiving a new notification token are:
+        // 1. A notification registration is asked for and now it is available. In this case there is a pending promise that was made
+        //    at the time of requesting the information. It now needs to be completed.
+        // 2. The account is already registered but for whatever reason the registration changes (GCM/FCM gives the app a new token)
+        //
+        // In order to most cleanly handle both cases set the new notification information and then trigger a re registration of all accounts
+        // that are in good standing.
+        RomeNotificationReceiver.setNotificationRegistration(registration);
+
+        // For all the accounts which have been prepared successfully, perform SDK registration
+        for (Account account : mAccounts) {
+            if (account.getRegistrationState() == AccountRegistrationState.IN_APP_CACHE_AND_SDK_CACHE) {
+                account.registerAccountWithSdkAsync();
+            }
+        }
+    }",43
+3714,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:apache/uima-uimaj.git,https://github.com/apache/uima-uimaj/blob/e79c33b5a3e4c25afb407e68e98df1829a68e5a7/uimaj-core/src/main/java/org/apache/uima/impl/ChildUimaContext_impl.java/#L101-L103,getInstrumentationFacility,"  public InstrumentationFacility getInstrumentationFacility() {
+    return getRootContext().getInstrumentationFacility();
+  }",3
+10976,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:apache/felix.git,https://github.com/apache/felix/blob/a132994b250751d4ba3b115ee070ba397d9840ca/webconsole/src/main/java/org/apache/felix/webconsole/internal/core/ServicesServlet.java/#L342-L374,writeJSON,"    private void writeJSON( final Writer pw, final ServiceReference service, final boolean fullDetails, final Locale locale, final String filter )
+            throws IOException
+    {
+        final ServiceReference[] allServices = this.getServices(filter);
+        final String statusLine = getStatusLine( allServices );
+
+        final ServiceReference[] services = ( service != null ) ? new ServiceReference[]
+                { service } : allServices;
+
+                final JSONWriter jw = new JSONWriter( pw );
+
+                jw.object();
+
+                jw.key( ""status"" );
+                jw.value( statusLine );
+
+                jw.key( ""serviceCount"" );
+                jw.value( allServices.length );
+
+                jw.key( ""data"" );
+
+                jw.array();
+
+                for ( int i = 0; i < services.length; i++ )
+                {
+                    serviceInfo( jw, services[i], fullDetails || service != null, locale );
+                }
+
+                jw.endArray();
+
+                jw.endObject();
+
+    }",33
+10778,Phi-4,2026-07-10 18:37:53,feature envy,Java,git@github.com:apache/jclouds.git,https://github.com/apache/jclouds/blob/c2670079fabe74f163f43fbade0866469f7a84ec/compute/src/main/java/org/jclouds/compute/predicates/OperatingSystemPredicates.java/#L38-L59,isUnix,"   public static Predicate<OperatingSystem> isUnix() {
+      return new Predicate<OperatingSystem>() {
+         @Override
+         public boolean apply(OperatingSystem os) {
+            if (os.getFamily() != null) {
+               switch (os.getFamily()) {
+                  case WINDOWS:
+                     return false;
+               }
+            }
+            for (String toMatch : searchStrings(os))
+               if (toMatch != null && toMatch.toLowerCase().indexOf(""windows"") != -1)
+                  return false;
+            return true;
+         }
+
+         @Override
+         public String toString() {
+            return ""isUnix()"";
+         }
+      };
+   }",22
+6250,Phi-4,2026-07-10 18:37:54,feature envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/coprocessor/generated/MetaDataProtos.java/#L8189-L8194,parseFrom,"    public static org.apache.phoenix.coprocessor.generated.MetaDataProtos.CreateFunctionRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return PARSER.parseFrom(input, extensionRegistry);
+    }",6
+11270,Phi-4,2026-07-10 18:37:54,feature envy,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-jpm-spark-history/src/main/java/org/apache/eagle/jpm/spark/history/status/JobHistoryZKStateManager.java/#L103-L133,resetApplications,"    public void resetApplications() {
+        String jobPath = zkRoot + ""/jobs"";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + ""/"" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes(""UTF-8""));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error(""fail to read unprocessed job"", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error(""fail to read unprocessed jobs"", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error(""fail to release lock"", e);
+            }
+        }
+    }",31
+12800,Phi-4,2026-07-10 18:37:54,feature envy,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/base/src/main/java/org/apache/accumulo/server/util/ListVolumesUsed.java/#L61-L75,listZookeeper,"  private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println(""Listing volumes referenced in zookeeper"");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println(""\tVolume : "" + volume);
+
+  }",15
+3055,Phi-4,2026-07-10 18:37:54,feature envy,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/core/src/java/org/apache/solr/handler/admin/SecurityConfHandlerLocal.java/#L99-L103,securityConfEdited,"  @Override
+  protected void securityConfEdited() {
+    // Need to call explicitly since we will not get notified of changes to local security.json
+    cores.securityNodeChanged();
+  }",5

@@ -1,0 +1,368 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+6909,Phi-4,2026-07-10 19:02:06,blob,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-objectstorage/bmc-objectstorage-generated/src/main/java/com/oracle/bmc/objectstorage/responses/UpdateNamespaceMetadataResponse.java/#L30-L42,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(UpdateNamespaceMetadataResponse o) {
+            opcClientRequestId(o.getOpcClientRequestId());
+            opcRequestId(o.getOpcRequestId());
+            namespaceMetadata(o.getNamespaceMetadata());
+
+            return this;
+        }
+    }",13
+3834,Phi-4,2026-07-10 19:02:06,blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.management/share/classes/sun/management/counter/perf/PerfStringCounter.java/#L33-L90,PerfStringCounter,"public class PerfStringCounter extends PerfByteArrayCounter
+    implements StringCounter {
+
+    private static Charset defaultCharset = Charset.defaultCharset();
+    PerfStringCounter(String name, Variability v,
+                      int flags, ByteBuffer bb) {
+        this(name, v, flags, bb.limit(), bb);
+    }
+
+    PerfStringCounter(String name, Variability v, int flags,
+                      int maxLength, ByteBuffer bb) {
+
+        super(name, Units.STRING, v, flags, maxLength, bb);
+    }
+
+    // override isVector and getVectorLength in ByteArrayCounter
+    public boolean isVector() {
+        return false;
+    }
+
+    public int getVectorLength() {
+        return 0;
+    }
+
+    public Object getValue() {
+        return stringValue();
+    }
+
+    public String stringValue() {
+
+        String str = """";
+        byte[] b = byteArrayValue();
+
+        if (b == null || b.length <= 1) {
+            return str;
+        }
+
+        int i;
+        for (i = 0; i < b.length && b[i] != (byte)0; i++);
+
+        // convert byte array to string, using all bytes up to, but
+        // not including the first null byte.
+        return new String(b , 0, i, defaultCharset);
+    }
+
+    /**
+     * Serialize as a snapshot object.
+     */
+    protected Object writeReplace() throws java.io.ObjectStreamException {
+        return new StringCounterSnapshot(getName(),
+                                         getUnits(),
+                                         getVariability(),
+                                         getFlags(),
+                                         stringValue());
+    }
+
+    private static final long serialVersionUID = 6802913433363692452L;
+}",58
+6076,Phi-4,2026-07-10 19:02:06,blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Symbol.java/#L2101-L2125,Completer,"    public static interface Completer {
+
+        /** Dummy completer to be used when the symbol has been completed or
+         * does not need completion.
+         */
+        public final static Completer NULL_COMPLETER = new Completer() {
+            public void complete(Symbol sym) { }
+            public boolean isTerminal() { return true; }
+        };
+
+        void complete(Symbol sym) throws CompletionFailure;
+
+        /** Returns true if this completer is <em>terminal</em>. A terminal
+         * completer is used as a place holder when the symbol is completed.
+         * Calling complete on a terminal completer will not affect the symbol.
+         *
+         * The dummy NULL_COMPLETER and the GraphDependencies completer are
+         * examples of terminal completers.
+         *
+         * @return true iff this completer is terminal
+         */
+        default boolean isTerminal() {
+            return false;
+        }
+    }",25
+6823,Phi-4,2026-07-10 19:02:06,blob,Java,git@github.com:apache/fineract.git,https://github.com/apache/fineract/blob/210e380df3ca5c74c8c2fa09e7fe1cffdb87e20a/fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/data/DatatableData.java/#L26-L63,DatatableData,"public class DatatableData {
+
+    @SuppressWarnings(""unused"")
+    private final String applicationTableName;
+    @SuppressWarnings(""unused"")
+    private final String registeredTableName;
+    @SuppressWarnings(""unused"")
+    private final List<ResultsetColumnHeaderData> columnHeaderData;
+
+
+    public static DatatableData create(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        return new DatatableData(applicationTableName, registeredTableName, columnHeaderData);
+    }
+
+    private DatatableData(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        this.applicationTableName = applicationTableName;
+        this.registeredTableName = registeredTableName;
+        this.columnHeaderData = columnHeaderData;
+
+    }
+
+    public boolean hasColumn(final String columnName){
+
+        for(ResultsetColumnHeaderData c : this.columnHeaderData){
+
+            if(c.getColumnName().equals(columnName)) return true;
+        }
+
+        return false;
+    }
+
+    public String getRegisteredTableName(){
+        return registeredTableName;
+    }
+    
+}",38
+3377,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-common/src/main/java/org/apache/asterix/common/config/BuildProperties.java/#L24-L34,BuildProperties,"public class BuildProperties extends AbstractProperties {
+
+    public BuildProperties(PropertiesAccessor accessor) {
+        super(accessor);
+    }
+
+    public Map<String, String> getAllProps() {
+        return accessor.getBuildProperties();
+    }
+
+}",11
+11107,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/flink.git,https://github.com/apache/flink/blob/8068c8775ad067d75828e6360e7e0994348da9b9/flink-libraries/flink-gelly/src/main/java/org/apache/flink/graph/library/Summarization.java/#L214-L268,SuppressWarnings,"	@SuppressWarnings(""serial"")
+	public static final class VertexGroupItem<K, VGV> extends Tuple4<K, K, Either<VGV, NullValue>, Long> {
+
+		private final Either.Right<VGV, NullValue> nullValue = new Either.Right<>(NullValue.getInstance());
+
+		public VertexGroupItem() {
+			reset();
+		}
+
+		public K getVertexId() {
+			return f0;
+		}
+
+		public void setVertexId(K vertexId) {
+			f0 = vertexId;
+		}
+
+		public K getGroupRepresentativeId() {
+			return f1;
+		}
+
+		public void setGroupRepresentativeId(K groupRepresentativeId) {
+			f1 = groupRepresentativeId;
+		}
+
+		public VGV getVertexGroupValue() {
+			return f2.isLeft() ? f2.left() : null;
+		}
+
+		public void setVertexGroupValue(VGV vertexGroupValue) {
+			if (vertexGroupValue == null) {
+				f2 = nullValue;
+			} else {
+				f2 = new Either.Left<>(vertexGroupValue);
+			}
+		}
+
+		public Long getVertexGroupCount() {
+			return f3;
+		}
+
+		public void setVertexGroupCount(Long vertexGroupCount) {
+			f3 = vertexGroupCount;
+		}
+
+		/**
+		 * Resets the fields to initial values. This is necessary if the tuples are reused and not all fields were modified.
+		 */
+		public void reset() {
+			f0 = null;
+			f1 = null;
+			f2 = nullValue;
+			f3 = 0L;
+		}
+	}",55
+10915,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/client/idrepo/ui/src/main/java/org/apache/syncope/client/ui/commons/wizards/AjaxWizard.java/#L344-L367,NewItemFinishEvent,"    public static class NewItemFinishEvent<T extends Serializable> extends NewItemEvent<T> {
+
+        private static final String EVENT_DESCRIPTION = ""finish"";
+
+        private Serializable result;
+
+        public NewItemFinishEvent(final T item, final AjaxRequestTarget target) {
+            super(item, target);
+        }
+
+        @Override
+        public String getEventDescription() {
+            return NewItemFinishEvent.EVENT_DESCRIPTION;
+        }
+
+        public NewItemFinishEvent<T> setResult(final Serializable result) {
+            this.result = result;
+            return this;
+        }
+
+        public Serializable getResult() {
+            return result;
+        }
+    }",24
+1852,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/camel.git,https://github.com/apache/camel/blob/8a85a70643c4d6eec2d3abddeea44ecb06c2f486/components/camel-yammer/src/main/java/org/apache/camel/component/yammer/model/Realtime.java/#L22-L60,JsonIgnoreProperties,"@JsonIgnoreProperties(ignoreUnknown = true)
+public class Realtime {
+
+    private String uri;
+    @JsonProperty(""channel_id"")
+    private String channelId;
+    @JsonProperty(""authentication_token"")
+    private String authenticationToken;
+
+    public String getUri() {
+        return uri;
+    }
+
+    public void setUri(String uri) {
+        this.uri = uri;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public String getAuthenticationToken() {
+        return authenticationToken;
+    }
+
+    public void setAuthenticationToken(String authenticationToken) {
+        this.authenticationToken = authenticationToken;
+    }
+
+    @Override
+    public String toString() {
+        return ""Realtime [uri="" + uri + "", channelId="" + channelId + "", authenticationToken="" + authenticationToken + ""]"";
+    }
+
+}",39
+7705,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/incubator-gobblin.git,https://github.com/apache/incubator-gobblin/blob/b0d130757669a5fed7c368d44f23f8a9c0d3ed4a/gobblin-core/src/main/java/org/apache/gobblin/source/workunit/MultiWorkUnitWeightedQueue.java/#L97-L140,WeightedMultiWorkUnit,"  private static class WeightedMultiWorkUnit extends MultiWorkUnit implements Comparable<WeightedMultiWorkUnit> {
+
+    private long weight = 0l;
+
+    /**
+     * Add a new single workUnit to the current workUnits list. Update the weight by adding the weight of the new workUnit.
+     *
+     * @param weight the weight of the newWorkUnit.
+     * @param newWorkUnit the new work unit.
+     */
+    private void addWorkUnit(long weight, WorkUnit newWorkUnit) {
+      this.addWorkUnit(newWorkUnit);
+      this.weight += weight;
+    }
+
+    /**
+     * Compare with the other weightedMultiWorkUnit based on weight.
+     */
+    @Override
+    public int compareTo(WeightedMultiWorkUnit weightedMultiWorkUnit) {
+      return Longs.compare(this.weight, weightedMultiWorkUnit.getWeight());
+    }
+
+    @Override
+    public int hashCode() {
+      final int prime = 31;
+      int result = 1;
+      result = prime * result + (int) (this.weight ^ (this.weight >>> 32));
+      return result;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+      if (!(obj instanceof WeightedMultiWorkUnit)) {
+        return false;
+      }
+      WeightedMultiWorkUnit weightedMultiWorkUnit = (WeightedMultiWorkUnit) obj;
+      return this.weight == weightedMultiWorkUnit.getWeight();
+    }
+
+    public long getWeight() {
+      return this.weight;
+    }
+  }",44
+14038,Phi-4,2026-07-10 19:02:07,blob,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-hadoop-queue/src/main/java/org/apache/eagle/hadoop/queue/model/scheduler/SchedulerInfo.java/#L24-L83,JsonSerialize,"@JsonSerialize(include = JsonSerialize.Inclusion.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class SchedulerInfo {
+    private String type;
+    private double capacity;
+    private double usedCapacity;
+    private double maxCapacity;
+    private String queueName;
+    private Queues queues;
+
+    public Queues getQueues() {
+        return queues;
+    }
+
+    public void setQueues(Queues queues) {
+        this.queues = queues;
+    }
+
+
+    public double getUsedCapacity() {
+        return usedCapacity;
+    }
+
+    public void setUsedCapacity(double usedCapacity) {
+        this.usedCapacity = usedCapacity;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public double getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(double capacity) {
+        this.capacity = capacity;
+    }
+
+    public double getMaxCapacity() {
+        return maxCapacity;
+    }
+
+    public void setMaxCapacity(double maxCapacity) {
+        this.maxCapacity = maxCapacity;
+    }
+
+    public String getQueueName() {
+        return queueName;
+    }
+
+    public void setQueueName(String queueName) {
+        this.queueName = queueName;
+    }
+
+}",60

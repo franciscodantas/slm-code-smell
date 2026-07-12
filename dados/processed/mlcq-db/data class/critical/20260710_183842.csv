@@ -1,0 +1,164 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+2812,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:apache/hadoop-common.git,https://github.com/apache/hadoop-common/blob/42a61a4fbc88303913c4681f0d40ffcc737e70b5/hadoop-mapreduce-project/hadoop-mapreduce-client/hadoop-mapreduce-client-core/src/main/java/org/apache/hadoop/mapred/MapOutputCollector.java/#L40-L64,LimitedPrivate,"  @InterfaceAudience.LimitedPrivate({""MapReduce""})
+  @InterfaceStability.Unstable
+  public static class Context {
+    private final MapTask mapTask;
+    private final JobConf jobConf;
+    private final TaskReporter reporter;
+
+    public Context(MapTask mapTask, JobConf jobConf, TaskReporter reporter) {
+      this.mapTask = mapTask;
+      this.jobConf = jobConf;
+      this.reporter = reporter;
+    }
+
+    public MapTask getMapTask() {
+      return mapTask;
+    }
+
+    public JobConf getJobConf() {
+      return jobConf;
+    }
+
+    public TaskReporter getReporter() {
+      return reporter;
+    }
+  }",25
+1489,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:spring-projects/spring-integration.git,https://github.com/spring-projects/spring-integration/blob/872302de6e98c1fd34e3192d8e4de244008ca857/spring-integration-mqtt/src/main/java/org/springframework/integration/mqtt/event/MqttMessageDeliveryEvent.java/#L28-L56,SuppressWarnings,"@SuppressWarnings(""serial"")
+public abstract class MqttMessageDeliveryEvent extends MqttIntegrationEvent {
+
+	private final int messageId;
+
+	private final String clientId;
+
+	private final int clientInstance;
+
+	public MqttMessageDeliveryEvent(Object source, int messageId, String clientId, int clientInstance) {
+		super(source);
+		this.messageId = messageId;
+		this.clientId = clientId;
+		this.clientInstance = clientInstance;
+	}
+
+	public int getMessageId() {
+		return this.messageId;
+	}
+
+	public String getClientId() {
+		return this.clientId;
+	}
+
+	public int getClientInstance() {
+		return this.clientInstance;
+	}
+
+}",29
+14994,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:vmware/admiral.git,https://github.com/vmware/admiral/blob/e02d0e77f65d0ee3541a378110ecd4233bdb6664/request/src/main/java/com/vmware/admiral/request/notification/NotificationsService.java/#L52-L55,NotificationsAggregatorState,"    public static class NotificationsAggregatorState {
+        public long recentEventLogsCount;
+        public long activeRequestsCount;
+    }",4
+10688,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:Microsoft/team-explorer-everywhere.git,https://github.com/Microsoft/team-explorer-everywhere/blob/89ab2a4847aec8ec2afdf36c3f6287dd03bd558d/source/com.microsoft.tfs.core/src/com/microsoft/tfs/core/persistence/LockMode.java/#L15-L36,LockMode,"public class LockMode extends TypesafeEnum {
+    private LockMode(final int value) {
+        super(value);
+    }
+
+    /**
+     * Do not perform any locking. Items are opened for read or write without
+     * regard to concurrent access by other processes.
+     */
+    public static final LockMode NONE = new LockMode(0);
+
+    /**
+     * Wait forever to acquire the lock (or until the thread is interrupted).
+     */
+    public static final LockMode WAIT_FOREVER = new LockMode(1);
+
+    /**
+     * Attempt to acquire the lock but return immediately if it could not be
+     * acquired.
+     */
+    public static final LockMode NO_WAIT = new LockMode(2);
+}",22
+1412,Phi-4,2026-07-10 18:38:51,data class,Java,git@github.com:spring-projects/spring-data-examples.git,https://github.com/spring-projects/spring-data-examples/blob/ccae97890f85a3eaf8f4e05a1a07696e2b1e78a4/jpa/deferred/src/main/java/example/repo/Customer583Repository.java/#L9-L12,Customer583Repository,"public interface Customer583Repository extends CrudRepository<Customer583, Long> {
+
+	List<Customer583> findByLastName(String lastName);
+}",4
+4309,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:spring-projects/spring-batch-admin.git,https://github.com/spring-projects/spring-batch-admin/blob/9e3ad8bff99b8fad8da62426aa7d2959eb841bcf/spring-batch-admin-manager/src/main/java/org/springframework/batch/admin/web/LaunchRequest.java/#L21-L42,LaunchRequest,"public class LaunchRequest {
+	private String jobName;
+
+	String jobParameters;
+
+	public String getJobName() {
+		return jobName;
+	}
+
+	public void setJobName(String jobName) {
+		this.jobName = jobName;
+	}
+
+	public String getJobParameters() {
+		return jobParameters;
+	}
+
+	public void setJobParameters(String jobParameters) {
+		this.jobParameters = jobParameters;
+	}
+
+}",22
+10618,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:apache/cloudstack.git,https://github.com/apache/cloudstack/blob/8d3feb100aab4a45b31a789f444038b892161eec/api/src/main/java/org/apache/cloudstack/api/response/DeploymentPlannersResponse.java/#L26-L38,DeploymentPlannersResponse,"public class DeploymentPlannersResponse extends BaseResponse {
+    @SerializedName(ApiConstants.NAME)
+    @Param(description = ""Deployment Planner name"")
+    private String name;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+}",13
+10724,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:robolectric/robolectric.git,https://github.com/robolectric/robolectric/blob/525bfcfc0e0ed1653ad57341b564c6857e11dc50/resources/src/main/java/org/robolectric/res/android/LoadedArsc.java/#L62-L75,DynamicPackageEntry,"  static class DynamicPackageEntry {
+
+    // public:
+    //
+    // DynamicPackageEntry() =default;
+
+    DynamicPackageEntry(String package_name, int package_id) {
+      this.package_name = package_name;
+      this.package_id = package_id;
+    }
+
+    String package_name;
+    int package_id = 0;
+  }",14
+1229,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:robolectric/robolectric.git,https://github.com/robolectric/robolectric/blob/525bfcfc0e0ed1653ad57341b564c6857e11dc50/resources/src/main/java/org/robolectric/res/android/LoadedArsc.java/#L62-L75,DynamicPackageEntry,"  static class DynamicPackageEntry {
+
+    // public:
+    //
+    // DynamicPackageEntry() =default;
+
+    DynamicPackageEntry(String package_name, int package_id) {
+      this.package_name = package_name;
+      this.package_id = package_id;
+    }
+
+    String package_name;
+    int package_id = 0;
+  }",14
+730,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:eclipse/hawkbit.git,https://github.com/eclipse/hawkbit/blob/51be28147f6f575b6c1ab4a5ef84ffd9174f1209/hawkbit-core/src/main/java/org/eclipse/hawkbit/HawkbitServerProperties.java/#L75-L90,Build,"    public static class Build {
+
+        /**
+         * Project version.
+         */
+        private String version = """";
+
+        public String getVersion() {
+            return version;
+        }
+
+        public void setVersion(final String version) {
+            this.version = version;
+        }
+
+    }",16

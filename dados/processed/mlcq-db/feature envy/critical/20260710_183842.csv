@@ -1,0 +1,71 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+3247,Phi-4,2026-07-10 18:38:42,feature envy,Java,git@github.com:apache/ofbiz-framework.git,https://github.com/apache/ofbiz-framework/blob/b1304439219bb04c396f5d000bec9c5fbb194b59/applications/content/src/main/java/org/apache/ofbiz/content/content/ContentSearchSession.java/#L90-L94,setResultSortOrder,"        public static void setResultSortOrder(ResultSortOrder resultSortOrder, HttpSession session) {
+            ContentSearchOptions contentSearchOptions = getContentSearchOptions(session);
+            contentSearchOptions.resultSortOrder = resultSortOrder;
+            contentSearchOptions.changed = true;
+        }",5
+10590,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/james-project.git,https://github.com/apache/james-project/blob/fa24a096a5853459c3769a34ccc68feb91626bfa/server/mailrepository/mailrepository-cassandra/src/main/java/org/apache/james/mailrepository/cassandra/CassandraMailRepositoryMailDAO.java/#L257-L265,toByteBuffer,"    private ByteBuffer toByteBuffer(Serializable serializable) {
+        try {
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            new ObjectOutputStream(outputStream).writeObject(serializable);
+            return ByteBuffer.wrap(outputStream.toByteArray());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }",9
+641,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/zookeeper.git,https://github.com/apache/zookeeper/blob/07c3aaf3d723fb3144c0aedc0c2b655325df70e9/zookeeper-server/src/main/java/org/apache/zookeeper/server/auth/KerberosName.java/#L287-L295,replaceSubstitution,"    static String replaceSubstitution(String base, Pattern from, String to, 
+                                      boolean repeat) {
+      Matcher match = from.matcher(base);
+      if (repeat) {
+        return match.replaceAll(to);
+      } else {
+        return match.replaceFirst(to);
+      }
+    }",9
+10683,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:spring-projects/spring-integration.git,https://github.com/spring-projects/spring-integration/blob/872302de6e98c1fd34e3192d8e4de244008ca857/spring-integration-ws/src/main/java/org/springframework/integration/ws/config/WebServiceOutboundGatewayParser.java/#L47-L51,getGatewayClassName,"	@Override
+	protected String getGatewayClassName(Element element) {
+		return ((StringUtils.hasText(element.getAttribute(""marshaller""))) ?
+				MarshallingWebServiceOutboundGateway.class : SimpleWebServiceOutboundGateway.class).getName();
+	}",5
+9351,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.base/windows/classes/sun/nio/fs/WindowsSecurity.java/#L39-L45,openProcessToken,"    private static long openProcessToken(int access) {
+        try {
+            return OpenProcessToken(GetCurrentProcess(), access);
+        } catch (WindowsException x) {
+            return 0L;
+        }
+    }",7
+3845,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/commons-beanutils.git,https://github.com/apache/commons-beanutils/blob/33a067788f2a414c0b019f8d8974cc455c1982a4/src/main/java/org/apache/commons/beanutils2/PropertyUtils.java/#L458-L464,getPropertyEditorClass,"    public static Class<?> getPropertyEditorClass(final Object bean, final String name)
+            throws IllegalAccessException, InvocationTargetException,
+            NoSuchMethodException {
+
+        return PropertyUtilsBean.getInstance().getPropertyEditorClass(bean, name);
+
+    }",7
+1509,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:spring-projects/spring-framework.git,https://github.com/spring-projects/spring-framework/blob/3a0f309e2c9fdbbf7fb2d348be861528177f8555/spring-context/src/main/java/org/springframework/context/annotation/ConfigurationClassBeanDefinitionReader.java/#L426-L430,getFactoryMethodMetadata,"		@Override
+		@NonNull
+		public MethodMetadata getFactoryMethodMetadata() {
+			return this.factoryMethodMetadata;
+		}",5
+3207,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:apache/zeppelin.git,https://github.com/apache/zeppelin/blob/4219d552349f8f7f3e6de34505b8a8ae9835f98b/zeppelin-jupyter/src/main/java/org/apache/zeppelin/jupyter/nbformat/Error.java/#L48-L50,getTraceback,"  public List<String> getTraceback() {
+    return traceback;
+  }",3
+3061,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-budget/src/main/java/com/oracle/bmc/budget/model/CreateBudgetDetails.java/#L103-L116,build,"        public CreateBudgetDetails build() {
+            CreateBudgetDetails __instance__ =
+                    new CreateBudgetDetails(
+                            compartmentId,
+                            targetCompartmentId,
+                            displayName,
+                            description,
+                            amount,
+                            resetPeriod,
+                            freeformTags,
+                            definedTags);
+            __instance__.__explicitlySet__.addAll(__explicitlySet__);
+            return __instance__;
+        }",14
+10129,Phi-4,2026-07-10 18:38:43,feature envy,Java,git@github.com:google/google-java-format.git,https://github.com/google/google-java-format/blob/df76e0c7fe82711c8600768fca19d0ebaf2ca3d2/core/src/main/java/com/google/googlejavaformat/Doc.java/#L753-L758,computeBreaks,"    @Override
+    public State computeBreaks(CommentsHelper commentsHelper, int maxWidth, State state) {
+      text = commentsHelper.rewrite(tok, maxWidth, state.column);
+      int firstLineLength = text.length() - Iterators.getLast(Newlines.lineOffsetIterator(text));
+      return state.withColumn(state.column + firstLineLength);
+    }",6

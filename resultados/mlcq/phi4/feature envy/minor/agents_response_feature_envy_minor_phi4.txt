@@ -1,0 +1,648 @@
+
+===== Test 1 =====
+
+Code:
+private Object invoke(String methodName, Object returnValueIfNonExistent,
+                          Class<?>[] paramTypes, Object[] params)
+        throws DocletInvokeException {
+            Method meth;
+            try {
+                meth = docletClass.getMethod(methodName, paramTypes);
+            } catch (NoSuchMethodException exc) {
+                if (returnValueIfNonExistent == null) {
+                    messager.error(Messager.NOPOS, "main.doclet_method_not_found",
+                                   docletClassName, methodName);
+                    throw new DocletInvokeException();
+                } else {
+                    return returnValueIfNonExistent;
+                }
+            } catch (SecurityException exc) {
+                messager.error(Messager.NOPOS, "main.doclet_method_not_accessible",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            if (!Modifier.isStatic(meth.getModifiers())) {
+                messager.error(Messager.NOPOS, "main.doclet_method_must_be_static",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            ClassLoader savedCCL =
+                Thread.currentThread().getContextClassLoader();
+            try {
+                if (appClassLoader != null) // will be null if doclet class provided via API
+                    Thread.currentThread().setContextClassLoader(appClassLoader);
+                return meth.invoke(null , params);
+            } catch (IllegalArgumentException | NullPointerException exc) {
+                messager.error(Messager.NOPOS, "main.internal_error_exception_thrown",
+                               docletClassName, methodName, exc.toString());
+                throw new DocletInvokeException();
+            } catch (IllegalAccessException exc) {
+                messager.error(Messager.NOPOS, "main.doclet_method_not_accessible",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            catch (InvocationTargetException exc) {
+                Throwable err = exc.getTargetException();
+                if (apiMode)
+                    throw new ClientCodeException(err);
+                if (err instanceof java.lang.OutOfMemoryError) {
+                    messager.error(Messager.NOPOS, "main.out.of.memory");
+                } else {
+                    messager.error(Messager.NOPOS, "main.exception_thrown",
+                               docletClassName, methodName, exc.toString());
+                    exc.getTargetException().printStackTrace(System.err);
+                }
+                throw new DocletInvokeException();
+            } finally {
+                Thread.currentThread().setContextClassLoader(savedCCL);
+            }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The provided method `invoke` exhibits the Feature Envy smell because it interacts more with data or methods of other classes than with its own. Here’s why:
+
+1. **Dependency on External Classes**: The method heavily relies on external classes such as `docletClass`, `messager`, and others like `appClassLoader`. It accesses their methods (`getMethod`, `error`) and properties, indicating a strong interaction with these classes.
+
+2. **Limited Interaction with Own Class**: There is minimal interaction with the class that contains this method itself. The primary responsibility of the method seems to be invoking another method on an external class (`docletClass`), handling exceptions from such invocations, and managing context class loaders.
+
+3. **Potential for Refactoring**: To address this smell, consider moving this method into a class where `docletClass`, `messager`, or related responsibilities naturally belong. Alternatively, redistribute the responsibilities so that the method aligns more closely with its own class's data and methods.
+
+By refactoring, you can improve cohesion within classes and make the codebase easier to maintain and understand.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The analysis provided by the previous agent correctly identifies the presence of the Feature Envy code smell in the `invoke` method. Here’s a detailed justification for why this assessment is accurate:
+
+1. **Heavy Interaction with External Classes**: The method interacts significantly with external classes such as `docletClass`, `messager`, and manages `appClassLoader`. It uses methods like `getMethod` from `docletClass` and `error` from `messager`, indicating a strong dependency on these classes.
+
+2. **Limited Cohesion with Own Class**: The primary functionality of the method revolves around invoking methods on an external class (`docletClass`) and handling exceptions related to this invocation. There is minimal interaction or manipulation of data that belongs to its own containing class, suggesting low cohesion within its current class context.
+
+3. **Potential Refactoring Strategies**:
+   - **Move Method**: The `invoke` method could be moved to a class where the responsibilities it handles (such as interacting with `docletClass` and handling related exceptions) are more naturally aligned.
+   - **Redistribute Responsibilities**: Alternatively, responsibilities can be redistributed so that the method aligns better with its own class. For example, if there is a class responsible for managing or orchestrating interactions with `docletClass`, this method might belong there.
+
+By addressing these points through refactoring, the code can achieve higher cohesion and separation of concerns, making it more maintainable and understandable. Therefore, the previous agent's detection of Feature Envy in this method is justified.
+
+====================================
+
+FINAL RESULT
+YES
+
+The provided method `invoke` exhibits the Feature Envy smell because it interacts more with data or methods of other classes than with its own. Here’s why:
+
+1. **Dependency on External Classes**: The method heavily relies on external classes such as `docletClass`, `messager`, and others like `appClassLoader`. It accesses their methods (`getMethod`, `error`) and properties, indicating a strong interaction with these classes.
+
+2. **Limited Interaction with Own Class**: There is minimal interaction with the class that contains this method itself. The primary responsibility of the method seems to be invoking another method on an external class (`docletClass`), handling exceptions from such invocations, and managing context class loaders.
+
+3. **Potential for Refactoring**: To address this smell, consider moving this method into a class where `docletClass`, `messager`, or related responsibilities naturally belong. Alternatively, redistribute the responsibilities so that the method aligns more closely with its own class's data and methods.
+
+By refactoring, you can improve cohesion within classes and make the codebase easier to maintain and understand.
+
+========================================================
+
+
+===== Test 2 =====
+
+Code:
+public void resetApplications() {
+        String jobPath = zkRoot + "/jobs";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + "/" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes("UTF-8"));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error("fail to read unprocessed job", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error("fail to read unprocessed jobs", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error("fail to release lock", e);
+            }
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The `resetApplications` method exhibits the Feature Envy code smell because it heavily interacts with the methods and data of another class, likely a `CuratorFramework` or similar object represented by `curator`. The method primarily accesses and manipulates paths using `curator`, checks existence, retrieves, and sets data on these paths. This suggests that the logic is more concerned with the operations related to `curator` than its own responsibilities.
+
+To refactor this code and eliminate Feature Envy:
+- Consider moving `resetApplications` into a class that manages or represents the state of applications, such as an application manager.
+- Alternatively, extract methods from `curator` for specific tasks like checking existence, getting data, setting data, etc., and move these operations to a new class that encapsulates all interactions with `curator`. This way, `resetApplications` can delegate responsibilities more appropriately.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The analysis of the `resetApplications` method exhibiting Feature Envy is accurate. The method primarily interacts with the `curator`, which suggests that its main concern is with operations related to managing paths and data within a ZooKeeper structure or similar system. This indicates that the logic is more aligned with the responsibilities of the class represented by `curator`.
+
+To address this code smell, refactoring should focus on redistributing responsibilities:
+
+1. **Move Method**: Consider moving `resetApplications` to a class responsible for managing application states, such as an `ApplicationManager`. This class would naturally be concerned with resetting applications and interacting with their statuses.
+
+2. **Extract Methods**: Alternatively, create a new class that encapsulates all interactions with the `curator`. For example, you could have methods like `checkAppExists`, `getAppData`, and `resetAppStatus` within this new class. This would allow `resetApplications` to delegate these tasks, making it more cohesive with its own responsibilities.
+
+By doing either of these, the method will align better with the class whose data and operations it primarily concerns itself with, thereby eliminating the Feature Envy smell.
+
+====================================
+
+FINAL RESULT
+YES
+
+The `resetApplications` method exhibits the Feature Envy code smell because it heavily interacts with the methods and data of another class, likely a `CuratorFramework` or similar object represented by `curator`. The method primarily accesses and manipulates paths using `curator`, checks existence, retrieves, and sets data on these paths. This suggests that the logic is more concerned with the operations related to `curator` than its own responsibilities.
+
+To refactor this code and eliminate Feature Envy:
+- Consider moving `resetApplications` into a class that manages or represents the state of applications, such as an application manager.
+- Alternatively, extract methods from `curator` for specific tasks like checking existence, getting data, setting data, etc., and move these operations to a new class that encapsulates all interactions with `curator`. This way, `resetApplications` can delegate responsibilities more appropriately.
+
+========================================================
+
+
+===== Test 3 =====
+
+Code:
+public synchronized void setNotificationRegistration(final String token) {
+        // Get the NotificationRegistrationManager from the platform
+        ConnectedDevicesNotificationRegistrationManager registrationManager = mPlatform.getNotificationRegistrationManager();
+
+        // Create a NotificationRegistration obect to store all notification information
+        ConnectedDevicesNotificationRegistration registration = new ConnectedDevicesNotificationRegistration();
+        registration.setType(ConnectedDevicesNotificationType.FCM);
+        registration.setToken(token);
+        registration.setAppId(Secrets.FCM_SENDER_ID);
+        registration.setAppDisplayName("GraphNotificationsSample");
+
+        Log.i(TAG, "Completing the RomeNotificationReceiver operation with token: " + token);
+
+        // For each prepared account, register for notifications
+        for (final Account account : mAccounts) {
+            registrationManager.registerForAccountAsync(account.getAccount(), registration)
+                    .whenCompleteAsync((Boolean success, Throwable throwable) -> {
+                        if (throwable != null) {
+                            Log.e(TAG, "Exception encountered in registerForAccountAsync", throwable);
+                        } else if (!success) {
+                            Log.e(TAG, "Failed to register account " + account.getAccount().getId() + " for cloud notifications!");
+                        } else {
+                            Log.i(TAG, "Successfully registered account " + account.getAccount().getId() + " for cloud notifications");
+                        }
+                    });
+        }
+
+        // The two cases of receiving a new notification token are:
+        // 1. A notification registration is asked for and now it is available. In this case there is a pending promise that was made
+        //    at the time of requesting the information. It now needs to be completed.
+        // 2. The account is already registered but for whatever reason the registration changes (GCM/FCM gives the app a new token)
+        //
+        // In order to most cleanly handle both cases set the new notification information and then trigger a re registration of all accounts
+        // that are in good standing.
+        RomeNotificationReceiver.setNotificationRegistration(registration);
+
+        // For all the accounts which have been prepared successfully, perform SDK registration
+        for (Account account : mAccounts) {
+            if (account.getRegistrationState() == AccountRegistrationState.IN_APP_CACHE_AND_SDK_CACHE) {
+                account.registerAccountWithSdkAsync();
+            }
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The `setNotificationRegistration` method exhibits the "Feature Envy" code smell because it interacts more with data or methods from other classes than its own. Specifically:
+
+1. It heavily relies on the `ConnectedDevicesNotificationRegistrationManager` to register notifications, indicating that much of its functionality is tied to this external class.
+2. The method uses `RomeNotificationReceiver.setNotificationRegistration(registration)` to handle notification registration, suggesting it depends on another class for completing its task.
+3. It iterates over `mAccounts`, which seems to be part of the current class's state, but then calls methods like `registerForAccountAsync` and `registerAccountWithSdkAsync` on these accounts, indicating reliance on external classes.
+
+To refactor, consider moving this method to a class that naturally owns the registration logic, such as `ConnectedDevicesNotificationRegistrationManager` or a new service class dedicated to handling notification registrations. This would align responsibilities more clearly with the data they manipulate.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The analysis of the `setNotificationRegistration` method exhibiting Feature Envy is well-justified. The method indeed interacts more with data or methods from other classes than those within its own class (`mPlatform`, `ConnectedDevicesNotificationRegistrationManager`, `RomeNotificationReceiver`, and the accounts in `mAccounts`). Here are the key points that support this assessment:
+
+1. **Dependency on External Classes**: 
+   - The method relies heavily on `ConnectedDevicesNotificationRegistrationManager` to register notifications, indicating a significant dependency on external functionality.
+   - It calls `RomeNotificationReceiver.setNotificationRegistration(registration)`, further demonstrating reliance on another class for completing its task.
+
+2. **Interaction with Other Objects**:
+   - While it iterates over `mAccounts`, which is part of the current class's state, the method primarily uses these accounts to call methods like `registerForAccountAsync` and `registerAccountWithSdkAsync`. These interactions suggest that the core logic involves operations on objects managed by other classes.
+
+3. **Responsibility Alignment**:
+   - The method's responsibilities are more aligned with managing notification registration processes, which logically belong to classes like `ConnectedDevicesNotificationRegistrationManager`.
+
+To refactor, consider moving this method to a class that naturally owns the registration logic. This could be the `ConnectedDevicesNotificationRegistrationManager` or a new service class dedicated to handling notification registrations. This would better align responsibilities with the data and methods they manipulate, reducing Feature Envy and improving code maintainability and clarity.
+
+====================================
+
+FINAL RESULT
+YES
+
+The `setNotificationRegistration` method exhibits the "Feature Envy" code smell because it interacts more with data or methods from other classes than its own. Specifically:
+
+1. It heavily relies on the `ConnectedDevicesNotificationRegistrationManager` to register notifications, indicating that much of its functionality is tied to this external class.
+2. The method uses `RomeNotificationReceiver.setNotificationRegistration(registration)` to handle notification registration, suggesting it depends on another class for completing its task.
+3. It iterates over `mAccounts`, which seems to be part of the current class's state, but then calls methods like `registerForAccountAsync` and `registerAccountWithSdkAsync` on these accounts, indicating reliance on external classes.
+
+To refactor, consider moving this method to a class that naturally owns the registration logic, such as `ConnectedDevicesNotificationRegistrationManager` or a new service class dedicated to handling notification registrations. This would align responsibilities more clearly with the data they manipulate.
+
+========================================================
+
+
+===== Test 4 =====
+
+Code:
+public InstrumentationFacility getInstrumentationFacility() {
+    return getRootContext().getInstrumentationFacility();
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The method `getInstrumentationFacility()` exhibits the Feature Envy code smell because it primarily interacts with data from another class (`getRootContext()`) to access its own functionality. The method calls `getRootContext().getInstrumentationFacility()`, indicating that it is more interested in or dependent on the data and methods of the class returned by `getRootContext()` rather than focusing on the logic pertinent to its own containing class. To refactor this, you could move the method closer to where `getRootContext()` is defined or make changes so that responsibilities are better aligned with the classes involved.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The analysis provided correctly identifies the Feature Envy code smell in the method `getInstrumentationFacility()`. The method is primarily concerned with interacting with another class through the call to `getRootContext().getInstrumentationFacility()`, indicating that it relies heavily on data or methods from an external class rather than its own. This dependency suggests that the method's logic is more aligned with the responsibilities of the class returned by `getRootContext()`.
+
+To refactor, you can consider moving the `getInstrumentationFacility()` method to the class where `getRootContext()` is defined or ensure that the current class has a stronger logical connection to why it needs this data. Alternatively, if appropriate, encapsulate the logic within the context of `getRootContext()`, potentially by providing an intermediary method there that directly serves the purpose of accessing the instrumentation facility. This would help in redistributing responsibilities more appropriately between classes and reducing the Feature Envy smell.
+
+====================================
+
+FINAL RESULT
+YES
+
+The method `getInstrumentationFacility()` exhibits the Feature Envy code smell because it primarily interacts with data from another class (`getRootContext()`) to access its own functionality. The method calls `getRootContext().getInstrumentationFacility()`, indicating that it is more interested in or dependent on the data and methods of the class returned by `getRootContext()` rather than focusing on the logic pertinent to its own containing class. To refactor this, you could move the method closer to where `getRootContext()` is defined or make changes so that responsibilities are better aligned with the classes involved.
+
+========================================================
+
+
+===== Test 5 =====
+
+Code:
+private void writeJSON( final Writer pw, final ServiceReference service, final boolean fullDetails, final Locale locale, final String filter )
+            throws IOException
+    {
+        final ServiceReference[] allServices = this.getServices(filter);
+        final String statusLine = getStatusLine( allServices );
+
+        final ServiceReference[] services = ( service != null ) ? new ServiceReference[]
+                { service } : allServices;
+
+                final JSONWriter jw = new JSONWriter( pw );
+
+                jw.object();
+
+                jw.key( "status" );
+                jw.value( statusLine );
+
+                jw.key( "serviceCount" );
+                jw.value( allServices.length );
+
+                jw.key( "data" );
+
+                jw.array();
+
+                for ( int i = 0; i < services.length; i++ )
+                {
+                    serviceInfo( jw, services[i], fullDetails || service != null, locale );
+                }
+
+                jw.endArray();
+
+                jw.endObject();
+
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The method `writeJSON` exhibits the Feature Envy smell because it heavily interacts with data and methods from other classes. It calls `this.getServices(filter)`, which suggests that `getServices` is a method of another class, likely responsible for providing service references. Additionally, it uses `getStatusLine(allServices)` and `serviceInfo(jw, services[i], fullDetails || service != null, locale)`, both of which indicate interactions with methods or data outside its own class. The method seems more interested in the operations related to services rather than focusing on JSON writing itself.
+
+To refactor, consider moving `writeJSON` to a class that encapsulates service-related logic, such as where `getServices` and `serviceInfo` are defined. Alternatively, create helper methods within the current class for handling specific parts of the JSON structure, thereby redistributing responsibilities more appropriately between classes.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The previous analysis correctly identifies that the `writeJSON` method exhibits the Feature Envy code smell. The method primarily interacts with data and methods from other classes rather than focusing on its core responsibility of writing JSON. Here's a breakdown supporting this conclusion:
+
+1. **Interaction with Other Classes:**
+   - The method calls `this.getServices(filter)`, indicating it relies on another class to provide service references.
+   - It uses `getStatusLine(allServices)` and `serviceInfo(jw, services[i], fullDetails || service != null, locale)`, which are likely methods from other classes or involve significant logic outside the JSON writing context.
+
+2. **Focus of Responsibility:**
+   - The core responsibility of `writeJSON` should be to format and write data into a JSON structure.
+   - However, it is more concerned with gathering and processing service-related information, suggesting that its primary interest lies elsewhere.
+
+3. **Refactoring Suggestions:**
+   - Moving `writeJSON` to a class that handles service logic would align the method with the data it primarily manipulates.
+   - Alternatively, creating helper methods within the current class for JSON-specific tasks could help redistribute responsibilities more appropriately.
+
+Overall, the detection of Feature Envy is justified, and the suggested refactoring approach is appropriate.
+
+====================================
+
+FINAL RESULT
+YES
+
+The method `writeJSON` exhibits the Feature Envy smell because it heavily interacts with data and methods from other classes. It calls `this.getServices(filter)`, which suggests that `getServices` is a method of another class, likely responsible for providing service references. Additionally, it uses `getStatusLine(allServices)` and `serviceInfo(jw, services[i], fullDetails || service != null, locale)`, both of which indicate interactions with methods or data outside its own class. The method seems more interested in the operations related to services rather than focusing on JSON writing itself.
+
+To refactor, consider moving `writeJSON` to a class that encapsulates service-related logic, such as where `getServices` and `serviceInfo` are defined. Alternatively, create helper methods within the current class for handling specific parts of the JSON structure, thereby redistributing responsibilities more appropriately between classes.
+
+========================================================
+
+
+===== Test 6 =====
+
+Code:
+public static Predicate<OperatingSystem> isUnix() {
+      return new Predicate<OperatingSystem>() {
+         @Override
+         public boolean apply(OperatingSystem os) {
+            if (os.getFamily() != null) {
+               switch (os.getFamily()) {
+                  case WINDOWS:
+                     return false;
+               }
+            }
+            for (String toMatch : searchStrings(os))
+               if (toMatch != null && toMatch.toLowerCase().indexOf("windows") != -1)
+                  return false;
+            return true;
+         }
+
+         @Override
+         public String toString() {
+            return "isUnix()";
+         }
+      };
+   }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The method `isUnix()` exhibits the Feature Envy code smell because it primarily interacts with the data of the `OperatingSystem` class rather than its own. Specifically:
+
+1. It accesses the `getFamily()` method of the `OperatingSystem` instance to determine if the operating system is not Windows.
+2. It calls another method, `searchStrings(os)`, which likely returns a collection of strings related to the `OperatingSystem`. This indicates further interaction with data from the `OperatingSystem`.
+
+The logic within `isUnix()` is more concerned with examining and processing details about the `OperatingSystem` rather than performing operations intrinsic to its own class. To refactor, you could move this method into the `OperatingSystem` class or create a utility class that deals specifically with operating system characteristics. This would align the method's responsibilities more closely with the data it operates on.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The previous analysis correctly identifies that the `isUnix()` method exhibits the Feature Envy code smell. Here’s why:
+
+1. **Interaction with Another Class**: The `isUnix()` method primarily interacts with the `OperatingSystem` class. It accesses methods like `getFamily()` and relies on another method, presumably `searchStrings(os)`, to gather data about the operating system.
+
+2. **Focus on External Data**: The logic within `isUnix()` is centered around evaluating properties of an `OperatingSystem` instance rather than performing operations intrinsic to its own class or context. This indicates that the method is more interested in the data and behavior of another class.
+
+3. **Refactoring Options**:
+   - **Move Method**: Consider moving the `isUnix()` logic into the `OperatingSystem` class as a method, such as `isUnix()`, which would make it more cohesive with the data it operates on.
+   - **Utility Class**: Alternatively, create a utility or helper class dedicated to operating system characteristics. This class could contain methods like `isUnix(OperatingSystem os)`, encapsulating logic related to operating systems.
+
+By aligning the method with the class whose data it primarily manipulates, you reduce the Feature Envy smell and improve code organization and maintainability.
+
+====================================
+
+FINAL RESULT
+YES
+
+The method `isUnix()` exhibits the Feature Envy code smell because it primarily interacts with the data of the `OperatingSystem` class rather than its own. Specifically:
+
+1. It accesses the `getFamily()` method of the `OperatingSystem` instance to determine if the operating system is not Windows.
+2. It calls another method, `searchStrings(os)`, which likely returns a collection of strings related to the `OperatingSystem`. This indicates further interaction with data from the `OperatingSystem`.
+
+The logic within `isUnix()` is more concerned with examining and processing details about the `OperatingSystem` rather than performing operations intrinsic to its own class. To refactor, you could move this method into the `OperatingSystem` class or create a utility class that deals specifically with operating system characteristics. This would align the method's responsibilities more closely with the data it operates on.
+
+========================================================
+
+
+===== Test 7 =====
+
+Code:
+public static org.apache.phoenix.coprocessor.generated.MetaDataProtos.CreateFunctionRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return PARSER.parseFrom(input, extensionRegistry);
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+
+The provided method `parseFrom` is a static method that belongs to an unspecified class. The method primarily interacts with the `PARSER`, which is likely a member of its own class or closely related, rather than interacting more frequently with data or methods from another class. There's no indication in the snippet that this method accesses or manipulates fields or methods from another class more than it does those within its own context (e.g., accessing a `PARSER`). Therefore, there is no evidence of Feature Envy in this code segment.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The previous analysis correctly identifies that there is no Feature Envy smell in the provided code snippet. The method `parseFrom` is a static utility method designed to parse data using a `PARSER`, which is likely defined within the same class or closely associated with it. This setup is common for methods that serve as helpers or utilities, especially when dealing with protocol buffers.
+
+Key points supporting this conclusion:
+
+1. **Static Method Context**: The method is static and does not depend on instance variables of its containing class. It operates independently using provided inputs.
+
+2. **Interaction with PARSER**: The method interacts primarily with the `PARSER`, which is a typical pattern for parsing methods in classes that handle data serialization/deserialization. This interaction suggests that `PARSER` is either part of the same class or closely related, not an indication of Feature Envy.
+
+3. **Lack of External Class Interaction**: There is no evidence from the snippet that this method accesses or manipulates fields or methods from another class more than it does those within its own context. The primary operation is parsing input data using a parser, which is a common pattern and not indicative of Feature Envy.
+
+4. **Purpose and Design**: The design appears to be intentional for utility purposes, focusing on parsing functionality without unnecessary dependencies on other classes.
+
+Overall, the method's responsibilities are appropriately aligned with its class context, and there is no indication of excessive interaction with another class's data or methods that would suggest a Feature Envy smell.
+
+====================================
+
+FINAL RESULT
+NO
+
+The provided method `parseFrom` is a static method that belongs to an unspecified class. The method primarily interacts with the `PARSER`, which is likely a member of its own class or closely related, rather than interacting more frequently with data or methods from another class. There's no indication in the snippet that this method accesses or manipulates fields or methods from another class more than it does those within its own context (e.g., accessing a `PARSER`). Therefore, there is no evidence of Feature Envy in this code segment.
+
+========================================================
+
+
+===== Test 8 =====
+
+Code:
+public void resetApplications() {
+        String jobPath = zkRoot + "/jobs";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + "/" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes("UTF-8"));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error("fail to read unprocessed job", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error("fail to read unprocessed jobs", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error("fail to release lock", e);
+            }
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The `resetApplications` method exhibits the Feature Envy code smell because it primarily interacts with the data and methods of another class (`curator`). The method accesses various functionalities provided by the `curator` object, such as acquiring locks, checking for child nodes, reading data from paths, and setting data. These interactions suggest that the method is more interested in the responsibilities of the `curator` class than its own containing class.
+
+To refactor this code and address the Feature Envy smell, you could consider moving the `resetApplications` method to a new or existing class where the primary responsibility lies with managing operations related to `curator`. Alternatively, you could redistribute responsibilities by creating helper methods within the `curator`-related class that encapsulate specific tasks performed in `resetApplications`, thereby reducing direct interaction between `resetApplications` and the `curator`.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The analysis of the `resetApplications` method as exhibiting Feature Envy is correct. The method primarily interacts with the `curator` object by accessing its methods for acquiring locks, checking child nodes, reading data from paths, and setting data. This indicates that the method's main concern lies with manipulating the state and behavior of the `curator`, rather than focusing on responsibilities within its own class.
+
+To refactor this code and address the Feature Envy smell:
+
+1. **Move Method**: Consider moving the `resetApplications` method to a new or existing class dedicated to handling operations related to `curator`. This would make sense if there is already a class that manages interactions with `curator`.
+
+2. **Redistribute Responsibilities**: Alternatively, create helper methods within the `curator`-related class (or another appropriate class) that encapsulate specific tasks performed in `resetApplications`. For example:
+   - A method to acquire and release locks.
+   - A method to reset application statuses.
+
+By doing so, you can reduce direct interaction between `resetApplications` and the `curator`, thereby aligning responsibilities more appropriately with each class's domain. This refactoring will make the codebase cleaner, easier to maintain, and adhere better to principles like Single Responsibility and Encapsulation.
+
+====================================
+
+FINAL RESULT
+YES
+
+The `resetApplications` method exhibits the Feature Envy code smell because it primarily interacts with the data and methods of another class (`curator`). The method accesses various functionalities provided by the `curator` object, such as acquiring locks, checking for child nodes, reading data from paths, and setting data. These interactions suggest that the method is more interested in the responsibilities of the `curator` class than its own containing class.
+
+To refactor this code and address the Feature Envy smell, you could consider moving the `resetApplications` method to a new or existing class where the primary responsibility lies with managing operations related to `curator`. Alternatively, you could redistribute responsibilities by creating helper methods within the `curator`-related class that encapsulate specific tasks performed in `resetApplications`, thereby reducing direct interaction between `resetApplications` and the `curator`.
+
+========================================================
+
+
+===== Test 9 =====
+
+Code:
+private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println("Listing volumes referenced in zookeeper");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println("\tVolume : " + volume);
+
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The `listZookeeper` method exhibits the Feature Envy code smell because it primarily interacts with methods from the `MetadataTableUtil` class (`getTableURI`, `getRootLogEntries`) and operates on data structures like `TreeSet<String>` that are manipulated using these external methods. The method could be refactored by moving it to or creating a new method in the `MetadataTableUtil` class, where the logic related to retrieving and processing metadata is more naturally aligned. This would make the code more cohesive and reduce dependency on another class for its primary operations.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The previous detection of a Feature Envy code smell in the `listZookeeper` method is correct and well-justified. Here are the reasons why:
+
+1. **Interaction with Another Class**: The `listZookeeper` method primarily interacts with methods from the `MetadataTableUtil` class, such as `getTableURI`, `getRootLogEntries`, and indirectly through `getLogURIs`. This indicates that the logic of `listZookeeper` is heavily dependent on another class's functionality.
+
+2. **Data Dependency**: The method operates on data structures like `TreeSet<String>` that are manipulated using methods from `MetadataTableUtil`. This suggests that the core responsibility of processing these volumes is more aligned with what `MetadataTableUtil` handles, rather than being a standalone operation in its current location.
+
+3. **Cohesion and Responsibility**: By moving `listZookeeper` to or creating a similar method within `MetadataTableUtil`, you can improve cohesion by keeping related functionalities together. This would also redistribute responsibilities more appropriately between classes, aligning the operations with the class that owns the data and methods they primarily interact with.
+
+Refactoring in this way would make the codebase cleaner and reduce unnecessary dependencies on external classes for core logic execution.
+
+====================================
+
+FINAL RESULT
+YES
+
+The `listZookeeper` method exhibits the Feature Envy code smell because it primarily interacts with methods from the `MetadataTableUtil` class (`getTableURI`, `getRootLogEntries`) and operates on data structures like `TreeSet<String>` that are manipulated using these external methods. The method could be refactored by moving it to or creating a new method in the `MetadataTableUtil` class, where the logic related to retrieving and processing metadata is more naturally aligned. This would make the code more cohesive and reduce dependency on another class for its primary operations.
+
+========================================================
+
+
+===== Test 10 =====
+
+Code:
+@Override
+  protected void securityConfEdited() {
+    // Need to call explicitly since we will not get notified of changes to local security.json
+    cores.securityNodeChanged();
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+
+The method `securityConfEdited` is interacting more frequently with the data or methods of another class (`cores`) than with those of its own class. This indicates Feature Envy because it relies heavily on an external class's method (`securityNodeChanged`). To refactor, consider moving this method to the class where `securityNodeChanged` resides or adjusting responsibilities so that the current class handles more related logic internally.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+The previous analysis correctly identifies a Feature Envy code smell in the `securityConfEdited` method. This method is primarily concerned with calling `cores.securityNodeChanged()`, which indicates that its main functionality revolves around interacting with another class (`cores`). The method does not appear to have significant responsibilities or interactions within its own class, making it more closely aligned with the logic of the `cores` class.
+
+To refactor this code smell, you could consider moving the `securityConfEdited` method to the `cores` class where `securityNodeChanged()` is defined. This would make the method's purpose and interaction clearer by placing it within the context of the class that contains the primary data or behavior it depends on. Alternatively, you might redistribute responsibilities such that the current class handles more related logic internally, thereby reducing its dependency on the external class.
+
+Overall, the detection of Feature Envy is justified in this case.
+
+====================================
+
+FINAL RESULT
+YES
+
+The method `securityConfEdited` is interacting more frequently with the data or methods of another class (`cores`) than with those of its own class. This indicates Feature Envy because it relies heavily on an external class's method (`securityNodeChanged`). To refactor, consider moving this method to the class where `securityNodeChanged` resides or adjusting responsibilities so that the current class handles more related logic internally.
+
+========================================================
+

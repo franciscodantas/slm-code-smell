@@ -1,0 +1,176 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+6909,Phi-4,2026-07-10 18:38:47,blob,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-objectstorage/bmc-objectstorage-generated/src/main/java/com/oracle/bmc/objectstorage/responses/UpdateNamespaceMetadataResponse.java/#L30-L42,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(UpdateNamespaceMetadataResponse o) {
+            opcClientRequestId(o.getOpcClientRequestId());
+            opcRequestId(o.getOpcRequestId());
+            namespaceMetadata(o.getNamespaceMetadata());
+
+            return this;
+        }
+    }",13
+6076,Phi-4,2026-07-10 18:38:47,blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Symbol.java/#L2101-L2125,Completer,"    public static interface Completer {
+
+        /** Dummy completer to be used when the symbol has been completed or
+         * does not need completion.
+         */
+        public final static Completer NULL_COMPLETER = new Completer() {
+            public void complete(Symbol sym) { }
+            public boolean isTerminal() { return true; }
+        };
+
+        void complete(Symbol sym) throws CompletionFailure;
+
+        /** Returns true if this completer is <em>terminal</em>. A terminal
+         * completer is used as a place holder when the symbol is completed.
+         * Calling complete on a terminal completer will not affect the symbol.
+         *
+         * The dummy NULL_COMPLETER and the GraphDependencies completer are
+         * examples of terminal completers.
+         *
+         * @return true iff this completer is terminal
+         */
+        default boolean isTerminal() {
+            return false;
+        }
+    }",25
+3377,Phi-4,2026-07-10 18:38:47,blob,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-common/src/main/java/org/apache/asterix/common/config/BuildProperties.java/#L24-L34,BuildProperties,"public class BuildProperties extends AbstractProperties {
+
+    public BuildProperties(PropertiesAccessor accessor) {
+        super(accessor);
+    }
+
+    public Map<String, String> getAllProps() {
+        return accessor.getBuildProperties();
+    }
+
+}",11
+10915,Phi-4,2026-07-10 18:38:47,blob,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/client/idrepo/ui/src/main/java/org/apache/syncope/client/ui/commons/wizards/AjaxWizard.java/#L344-L367,NewItemFinishEvent,"    public static class NewItemFinishEvent<T extends Serializable> extends NewItemEvent<T> {
+
+        private static final String EVENT_DESCRIPTION = ""finish"";
+
+        private Serializable result;
+
+        public NewItemFinishEvent(final T item, final AjaxRequestTarget target) {
+            super(item, target);
+        }
+
+        @Override
+        public String getEventDescription() {
+            return NewItemFinishEvent.EVENT_DESCRIPTION;
+        }
+
+        public NewItemFinishEvent<T> setResult(final Serializable result) {
+            this.result = result;
+            return this;
+        }
+
+        public Serializable getResult() {
+            return result;
+        }
+    }",24
+2932,Phi-4,2026-07-10 18:38:47,blob,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/lucene/facet/src/java/org/apache/lucene/facet/taxonomy/directory/DirectoryTaxonomyWriter.java/#L830-L857,OrdinalMap,"  public static interface OrdinalMap {
+    /**
+     * Set the size of the map. This MUST be called before addMapping().
+     * It is assumed (but not verified) that addMapping() will then be
+     * called exactly 'size' times, with different origOrdinals between 0
+     * and size-1.  
+     */
+    public void setSize(int size) throws IOException;
+
+    /** Record a mapping. */
+    public void addMapping(int origOrdinal, int newOrdinal) throws IOException;
+
+    /**
+     * Call addDone() to say that all addMapping() have been done.
+     * In some implementations this might free some resources. 
+     */
+    public void addDone() throws IOException;
+
+    /**
+     * Return the map from the taxonomy's original (consecutive) ordinals
+     * to the new taxonomy's ordinals. If the map has to be read from disk
+     * and ordered appropriately, it is done when getMap() is called.
+     * getMap() should only be called once, and only when the map is actually
+     * needed. Calling it will also free all resources that the map might
+     * be holding (such as temporary disk space), other than the returned int[].
+     */
+    public int[] getMap() throws IOException;
+  }",28
+3136,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:apache/qpid-jms.git,https://github.com/apache/qpid-jms/blob/59f62b111687072fad3302fb4c6f91a389b4c0e6/qpid-jms-client/src/main/java/org/apache/qpid/jms/provider/ProviderFutureFactory.java/#L105-L127,ConservativeProviderFutureFactory,"    private static class ConservativeProviderFutureFactory extends ProviderFutureFactory {
+
+        @Override
+        public ProviderFuture createFuture() {
+            return new ConservativeProviderFuture();
+        }
+
+        @Override
+        public ProviderFuture createFuture(ProviderSynchronization synchronization) {
+            return new ConservativeProviderFuture(synchronization);
+        }
+
+        @Override
+        public ProviderFuture createUnfailableFuture() {
+            return new ConservativeProviderFuture() {
+
+                @Override
+                public void onFailure(Throwable t) {
+                    this.onSuccess();
+                }
+            };
+        }
+    }",23
+3811,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:Microsoft/EmbeddedSocial-Android-SDK.git,https://github.com/Microsoft/EmbeddedSocial-Android-SDK/blob/a507d791f19e53cee5a421309a6afbf9c37e00f7/EmbeddedSocialClient/sdk/src/main/java/com/microsoft/embeddedsocial/server/model/activity/ActivityFeedRequest.java/#L16-L31,ActivityFeedRequest,"public class ActivityFeedRequest extends FeedUserRequest {
+
+    @Override
+    public ActivityFeedResponse send() throws NetworkRequestException {
+        ServiceResponse<FeedResponseActivityView> serviceResponse;
+        try {
+            serviceResponse =
+                    MY_FOLLOWING.getActivities(authorization, getCursor(), getBatchSize());
+        } catch (ServiceException|IOException e) {
+            throw new NetworkRequestException(e.getMessage());
+        }
+        checkResponseCode(serviceResponse);
+
+        return new ActivityFeedResponse(serviceResponse.getBody());
+    }
+}",16
+8359,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/harness/src/main/java/org/apache/beam/fn/harness/WindowMergingFnRunner.java/#L110-L118,NonMergingWindowFnRunner,"  private static class NonMergingWindowFnRunner<T, W extends BoundedWindow>
+      extends WindowMergingFnRunner<T, W> {
+    @Override
+    KV<T, KV<Iterable<W>, Iterable<KV<W, Iterable<W>>>>> mergeWindows(
+        KV<T, Iterable<W>> windowsToMerge) {
+      return KV.of(
+          windowsToMerge.getKey(), KV.of(windowsToMerge.getValue(), Collections.emptyList()));
+    }
+  }",9
+4044,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:apache/incubator-gobblin.git,https://github.com/apache/incubator-gobblin/blob/b0d130757669a5fed7c368d44f23f8a9c0d3ed4a/gobblin-utility/src/main/java/org/apache/gobblin/util/ProxiedFileSystemCache.java/#L222-L243,CreateProxiedFileSystemFromProperties,"  @AllArgsConstructor
+  private static class CreateProxiedFileSystemFromProperties implements Callable<FileSystem> {
+    @NonNull
+    private final String userNameToProxyAs;
+    @NonNull
+    private final Properties properties;
+    @NonNull
+    private final URI uri;
+    @NonNull
+    private final Configuration configuration;
+    private final FileSystem referenceFS;
+
+    @Override
+    public FileSystem call() throws Exception {
+      FileSystem fs = ProxiedFileSystemUtils.createProxiedFileSystem(this.userNameToProxyAs, this.properties, this.uri,
+          this.configuration);
+      if (this.referenceFS != null) {
+        return decorateFilesystemFromReferenceFS(fs, this.referenceFS);
+      }
+      return fs;
+    }
+  }",22
+1574,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:vmware/admiral.git,https://github.com/vmware/admiral/blob/e02d0e77f65d0ee3541a378110ecd4233bdb6664/request/src/main/java/com/vmware/admiral/request/notification/NotificationsService.java/#L52-L55,NotificationsAggregatorState,"    public static class NotificationsAggregatorState {
+        public long recentEventLogsCount;
+        public long activeRequestsCount;
+    }",4

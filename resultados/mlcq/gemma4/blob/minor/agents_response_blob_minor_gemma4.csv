@@ -1,0 +1,1103 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?,2° - Detection,2° - Evaluation,2° - Detected smell?,2° - Evaluator agrees?
+5736,gemma4,2026-07-10,Blob,Java,git@github.com:apache/cloudstack.git,https://github.com/apache/cloudstack/blob/8d3feb100aab4a45b31a789f444038b892161eec/engine/schema/src/main/java/com/cloud/vm/dao/VMInstanceDao.java/#L34-L155,VMInstanceDao,"public interface VMInstanceDao extends GenericDao<VMInstanceVO, Long>, StateDao<State, VirtualMachine.Event, VirtualMachine> {
+    /**
+     * What are the vms running on this host?
+     * @param hostId host.
+     * @return list of VMInstanceVO running on that host.
+     */
+    List<VMInstanceVO> listByHostId(long hostId);
+
+    /**
+     * List VMs by zone ID
+     * @param zoneId
+     * @return list of VMInstanceVO in the specified zone
+     */
+    List<VMInstanceVO> listByZoneId(long zoneId);
+
+    /**
+     * List VMs by pod ID
+     * @param podId
+     * @return list of VMInstanceVO in the specified pod
+     */
+    List<VMInstanceVO> listByPodId(long podId);
+
+    /**
+     * Lists non-expunged VMs by  templateId
+     * @param templateId
+     * @return list of VMInstanceVO deployed from the specified template, that are not expunged
+     */
+    public List<VMInstanceVO> listNonExpungedByTemplate(long templateId);
+
+
+    /**
+     * Lists non-expunged VMs by zone ID and templateId
+     * @param zoneId
+     * @return list of VMInstanceVO in the specified zone, deployed from the specified template, that are not expunged
+     */
+    public List<VMInstanceVO> listNonExpungedByZoneAndTemplate(long zoneId, long templateId);
+
+    /**
+     * Find vm instance with names like.
+     *
+     * @param name name that fits SQL like.
+     * @return list of VMInstanceVO
+     */
+    List<VMInstanceVO> findVMInstancesLike(String name);
+
+    List<VMInstanceVO> findVMInTransition(Date time, State... states);
+
+    List<VMInstanceVO> listByHostAndState(long hostId, State... states);
+
+    List<VMInstanceVO> listByTypes(VirtualMachine.Type... types);
+
+    VMInstanceVO findByIdTypes(long id, VirtualMachine.Type... types);
+
+    VMInstanceVO findVMByInstanceName(String name);
+
+    VMInstanceVO findVMByHostName(String hostName);
+
+    void updateProxyId(long id, Long proxyId, Date time);
+
+    List<VMInstanceVO> listByHostIdTypes(long hostid, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> listUpByHostIdTypes(long hostid, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> listByZoneIdAndType(long zoneId, VirtualMachine.Type type);
+
+    List<VMInstanceVO> listUpByHostId(Long hostId);
+
+    List<VMInstanceVO> listByLastHostId(Long hostId);
+
+    List<VMInstanceVO> listByTypeAndState(VirtualMachine.Type type, State state);
+
+    List<VMInstanceVO> listByAccountId(long accountId);
+
+    public List<Long> findIdsOfAllocatedVirtualRoutersForAccount(long accountId);
+
+    List<VMInstanceVO> listByClusterId(long clusterId);  // this does not pull up VMs which are starting
+
+    List<VMInstanceVO> listLHByClusterId(long clusterId);  // get all the VMs even starting one on this cluster
+
+    List<VMInstanceVO> listVmsMigratingFromHost(Long hostId);
+
+    public Long countActiveByHostId(long hostId);
+
+    Pair<List<Long>, Map<Long, Double>> listClusterIdsInZoneByVmCount(long zoneId, long accountId);
+
+    Pair<List<Long>, Map<Long, Double>> listClusterIdsInPodByVmCount(long podId, long accountId);
+
+    Pair<List<Long>, Map<Long, Double>> listPodIdsInZoneByVmCount(long dataCenterId, long accountId);
+
+    List<Long> listHostIdsByVmCount(long dcId, Long podId, Long clusterId, long accountId);
+
+    Long countRunningByAccount(long accountId);
+
+    Long countByZoneAndState(long zoneId, State state);
+
+    List<VMInstanceVO> listNonRemovedVmsByTypeAndNetwork(long networkId, VirtualMachine.Type... types);
+
+    /**
+     * @param networkId
+     * @param types
+     * @return
+     */
+    List<String> listDistinctHostNames(long networkId, VirtualMachine.Type... types);
+
+    List<VMInstanceVO> findByHostInStates(Long hostId, State... states);
+
+    List<VMInstanceVO> listStartingWithNoHostId();
+
+    boolean updatePowerState(long instanceId, long powerHostId, VirtualMachine.PowerState powerState);
+
+    void resetVmPowerStateTracking(long instanceId);
+
+    void resetHostPowerStateTracking(long hostId);
+
+    HashMap<String, Long> countVgpuVMs(Long dcId, Long podId, Long clusterId);
+
+    VMInstanceVO findVMByHostNameInZone(String hostName, long zoneId);
+
+    boolean isPowerStateUpToDate(long instanceId);
+
+    List<VMInstanceVO> listNonMigratingVmsByHostEqualsLastHost(long hostId);
+}",122,"YES
+The code exhibits the ""Blob"" code smell because the `VMInstanceDao` interface attempts to handle far too many disparate responsibilities, resulting in an excessive collection of methods that cover almost every possible query permutation and business operation related to Virtual Machine Instances (VMs).
+
+Instead of being a focused data access contract for one specific aspect of VM management, it acts as a monolithic repository covering:
+
+1.  **Basic Retrieval/Filtering:** Simple lookups by ID or name (`findVMByHostName`, `findByIdTypes`).
+2.  **Location-Based Queries:** Filtering by Host, Zone, Pod, Cluster (e.g., `listByHostId`, `listByZoneId`, `listByClusterId`).
+3.  **State/Lifecycle Management:** Tracking transitions and states (`findVMInTransition`, `updatePowerState`, `resetVmPowerStateTracking`).
+4.  **Advanced Aggregation/Reporting:** Calculating metrics across multiple dimensions (e.g., `listClusterIdsInZoneByVmCount`, `countActiveByHostId`).
+5.  **Highly Specific Business Logic:** Operations like finding migrating VMs (`listVmsMigratingFromHost`) or handling proxy IDs (`updateProxyId`).
+
+This lack of cohesion means that if the underlying business logic for VM location querying changes, or if the reporting requirements change (e.g., adding a new type of metric calculation), this single interface must be modified.
+
+**Refactoring Recommendation:**
+The class should be split into several smaller, highly cohesive interfaces/DAOs:
+
+1.  `VmInstanceQueryDao`: Handles general filtering and retrieval based on location, state, and type (e.g., `listByHostId`, `listByZoneId`).
+2.  `VmInstanceMetricsDao`: Handles counting and aggregation operations (e.g., `countActiveByHostId`, `listClusterIdsInZoneByVmCount`).
+3.  `VmLifecycleDao`: Handles state transitions, power management, and migration tracking (e.g., `updateProxyId`, `resetVmPowerStateTracking`, `isPowerStateUpToDate`).","YES
+The code exhibits the ""Blob"" code smell because the `VMInstanceDao` interface attempts to handle far too many disparate responsibilities, resulting in an excessive collection of methods that cover almost every possible query permutation and business operation related to Virtual Machine Instances (VMs).
+
+Instead of being a focused data access contract for one specific aspect of VM management, it acts as a monolithic repository covering:
+
+1.  **Basic Retrieval/Filtering:** Simple lookups by ID or name (`findVMByHostName`, `findByIdTypes`).
+2.  **Location-Based Queries:** Filtering by Host, Zone, Pod, Cluster (e.g., `listByHostId`, `listByZoneId`, `listByClusterId`).
+3.  **State/Lifecycle Management:** Tracking transitions and states (`findVMInTransition`, `updatePowerState`, `resetVmPowerStateTracking`).
+4.  **Advanced Aggregation/Reporting:** Calculating metrics across multiple dimensions (e.g., `listClusterIdsInZoneByVmCount`, `countActiveByHostId`).
+5.  **Highly Specific Business Logic:** Operations like finding migrating VMs (`listVmsMigratingFromHost`) or handling proxy IDs (`updateProxyId`).
+
+This lack of cohesion means that if the underlying business logic for VM location querying changes, or if the reporting requirements change (e.g., adding a new type of metric calculation), this single interface must be modified.
+
+**Refactoring Recommendation:**
+The class should be split into several smaller, highly cohesive interfaces/DAOs:
+
+1.  `VmInstanceQueryDao`: Handles general filtering and retrieval based on location, state, and type (e.g., `listByHostId`, `listByZoneId`).
+2.  `VmInstanceMetricsDao`: Handles counting and aggregation operations (e.g., `countActiveByHostId`, `listClusterIdsInZoneByVmCount`).
+3.  `VmLifecycleDao`: Handles state transitions, power management, and migration tracking (e.g., `updateProxyId`, `resetVmPowerStateTracking`, `isPowerStateUpToDate`).",YES,YES,YES,,,,
+6552,gemma4,2026-07-10,Blob,Java,git@github.com:apache/storm.git,https://github.com/apache/storm/blob/dc56e32f3dcdd9396a827a85029d60ed97474786/storm-client/src/jvm/org/apache/storm/generated/Nimbus.java/#L6217-L6283,setBlobMeta,"    public static class setBlobMeta<I extends AsyncIface> extends org.apache.storm.thrift.AsyncProcessFunction<I, setBlobMeta_args, Void> {
+      public setBlobMeta() {
+        super(""setBlobMeta"");
+      }
+
+      public setBlobMeta_args getEmptyArgsInstance() {
+        return new setBlobMeta_args();
+      }
+
+      public org.apache.storm.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.storm.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.storm.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.storm.thrift.async.AsyncMethodCallback<Void>() { 
+          public void onComplete(Void o) {
+            setBlobMeta_result result = new setBlobMeta_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.storm.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.storm.thrift.transport.TTransportException e) {
+              _LOGGER.error(""TTransportException writing to internal frame buffer"", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", e);
+              onError(e);
+            }
+          }
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.storm.thrift.protocol.TMessageType.REPLY;
+            org.apache.storm.thrift.TSerializable msg;
+            setBlobMeta_result result = new setBlobMeta_result();
+            if (e instanceof AuthorizationException) {
+              result.aze = (AuthorizationException) e;
+              result.set_aze_isSet(true);
+              msg = result;
+            } else if (e instanceof KeyNotFoundException) {
+              result.knf = (KeyNotFoundException) e;
+              result.set_knf_isSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.storm.thrift.transport.TTransportException) {
+              _LOGGER.error(""TTransportException inside handler"", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.storm.thrift.TApplicationException) {
+              _LOGGER.error(""TApplicationException inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.storm.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error(""Exception inside handler"", e);
+              msgType = org.apache.storm.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.storm.thrift.TApplicationException(org.apache.storm.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error(""Exception writing to internal frame buffer"", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      protected boolean isOneway() {
+        return false;
+      }
+
+      public void start(I iface, setBlobMeta_args args, org.apache.storm.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.storm.thrift.TException {
+        iface.setBlobMeta(args.key, args.meta,resultHandler);
+      }
+    }",67,"YES
+The code exhibits the Blob code smell because it is responsible for too many disparate concerns, specifically mixing core business logic execution with complex framework boilerplate and exhaustive communication protocol handling.
+
+1.  **Framework Integration/Setup:** It extends `AsyncProcessFunction` and provides basic setup methods (`getEmptyArgsInstance`, `isOneway`).
+2.  **Core Business Logic Wrapper:** The `start()` method acts as the entry point, calling the actual service logic (`iface.setBlobMeta(...)`).
+3.  **Success Handling (Serialization):** The `onComplete` method is responsible for constructing and sending a successful result object (`setBlobMeta_result`) back to the caller via the Thrift framework.
+4.  **Complex Error Handling/Protocol Mapping:** The `onError()` method is excessively large and complex. It acts as a centralized dispatcher that must:
+    *   Detect multiple, specific external exception types (e.g., `AuthorizationException`, `KeyNotFoundException`, `TApplicationException`).
+    *   Map these disparate exceptions into appropriate structured Thrift response objects or error message types.
+    *   Handle transport-level exceptions (`TTransportException`) separately.
+
+The class is doing far more than just executing the business logic; it manages the entire lifecycle of asynchronous communication, including success serialization and exhaustive, multi-path exception mapping, which should be extracted into dedicated handler classes (e.g., a `ThriftResultHandler` or an `AsyncResponseProcessor`).","YES
+The code exhibits the Blob code smell because it is responsible for too many disparate concerns, specifically mixing core business logic execution with complex framework boilerplate and exhaustive communication protocol handling.
+
+1.  **Framework Integration/Setup:** It extends `AsyncProcessFunction` and provides basic setup methods (`getEmptyArgsInstance`, `isOneway`).
+2.  **Core Business Logic Wrapper:** The `start()` method acts as the entry point, calling the actual service logic (`iface.setBlobMeta(...)`).
+3.  **Success Handling (Serialization):** The `onComplete` method is responsible for constructing and sending a successful result object (`setBlobMeta_result`) back to the caller via the Thrift framework.
+4.  **Complex Error Handling/Protocol Mapping:** The `onError()` method is excessively large and complex. It acts as a centralized dispatcher that must:
+    *   Detect multiple, specific external exception types (e.g., `AuthorizationException`, `KeyNotFoundException`, `TApplicationException`).
+    *   Map these disparate exceptions into appropriate structured Thrift response objects or error message types.
+    *   Handle transport-level exceptions (`TTransportException`) separately.
+
+The class is doing far more than just executing the business logic; it manages the entire lifecycle of asynchronous communication, including success serialization and exhaustive, multi-path exception mapping, which should be extracted into dedicated handler classes (e.g., a `ThriftResultHandler` or an `AsyncResponseProcessor`).",YES,YES,YES,,,,
+3872,gemma4,2026-07-10,Blob,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-common/src/main/java/org/apache/hadoop/hive/metastore/utils/LogUtils.java/#L37-L149,LogUtils,"public class LogUtils {
+
+  private static final String HIVE_L4J = ""metastore-log4j2.properties"";
+  private static final Logger l4j = LoggerFactory.getLogger(LogUtils.class);
+
+  @SuppressWarnings(""serial"")
+  public static class LogInitializationException extends Exception {
+    LogInitializationException(String msg) {
+      super(msg);
+    }
+  }
+
+  /**
+   * This is an exception that can be passed to logger just for printing the stacktrace.
+   */
+  public static class StackTraceLogger extends Exception {
+    public StackTraceLogger(final String msg) {
+      super(msg);
+    }
+  }
+
+  /**
+   * Initialize log4j.
+   *
+   * @return an message suitable for display to the user
+   * @throws LogInitializationException if log4j fails to initialize correctly
+   */
+  public static String initHiveLog4j(Configuration conf)
+    throws LogInitializationException {
+    return initHiveLog4jCommon(conf, MetastoreConf.ConfVars.LOG4J_FILE);
+  }
+
+  private static String initHiveLog4jCommon(Configuration conf, ConfVars confVarName)
+    throws LogInitializationException {
+    if (MetastoreConf.getVar(conf, confVarName).equals("""")) {
+      // if log4j configuration file not set, or could not found, use default setting
+      return initHiveLog4jDefault(conf, """", confVarName);
+    } else {
+      // if log4j configuration file found successfully, use HiveConf property value
+      String log4jFileName = MetastoreConf.getVar(conf, confVarName);
+      File log4jConfigFile = new File(log4jFileName);
+      boolean fileExists = log4jConfigFile.exists();
+      if (!fileExists) {
+        // if property specified file not found in local file system
+        // use default setting
+        return initHiveLog4jDefault(
+          conf, ""Not able to find conf file: "" + log4jConfigFile, confVarName);
+      } else {
+        // property speficied file found in local file system
+        // use the specified file
+        final boolean async = checkAndSetAsyncLogging(conf);
+        // required for MDC based routing appender so that child threads can inherit the MDC context
+        System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"");
+        Configurator.initialize(null, log4jFileName);
+        logConfigLocation();
+        return ""Logging initialized using configuration in "" + log4jConfigFile + "" Async: "" + async;
+      }
+    }
+  }
+
+  private static boolean checkAndSetAsyncLogging(final Configuration conf) {
+    final boolean asyncLogging = MetastoreConf.getBoolVar(conf, ConfVars.ASYNC_LOG_ENABLED);
+    if (asyncLogging) {
+      System.setProperty(""Log4jContextSelector"",
+          ""org.apache.logging.log4j.core.async.AsyncLoggerContextSelector"");
+      // default is ClassLoaderContextSelector which is created during automatic logging
+      // initialization in a static initialization block.
+      // Changing ContextSelector at runtime requires creating new context factory which will
+      // internally create new context selector based on system property.
+      LogManager.setFactory(new Log4jContextFactory());
+    }
+    return asyncLogging;
+  }
+
+  private static String initHiveLog4jDefault(Configuration conf, String logMessage, ConfVars confVarName)
+    throws LogInitializationException {
+    URL hive_l4j = null;
+    switch (confVarName) {
+      case LOG4J_FILE:
+        hive_l4j = LogUtils.class.getClassLoader().getResource(HIVE_L4J);
+        break;
+      default:
+        break;
+    }
+    if (hive_l4j != null) {
+      final boolean async = checkAndSetAsyncLogging(conf);
+      System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"");
+      Configurator.initialize(null, hive_l4j.toString());
+      logConfigLocation();
+      return (logMessage + ""\n"" + ""Logging initialized using configuration in "" + hive_l4j +
+          "" Async: "" + async);
+    } else {
+      throw new LogInitializationException(
+        logMessage + ""Unable to initialize logging using ""
+        + LogUtils.HIVE_L4J + "", not found on CLASSPATH!"");
+    }
+  }
+
+  private static void logConfigLocation() throws LogInitializationException {
+    // Log a warning if hive-default.xml is found on the classpath
+    if (MetastoreConf.getHiveDefaultLocation() != null) {
+      l4j.warn(""DEPRECATED: Ignoring hive-default.xml found on the CLASSPATH at ""
+        + MetastoreConf.getHiveDefaultLocation().getPath());
+    }
+    // Look for hive-site.xml on the CLASSPATH and log its location if found.
+    if (MetastoreConf.getHiveSiteLocation() == null) {
+      l4j.warn(""hive-site.xml not found on CLASSPATH"");
+    } else {
+      l4j.debug(""Using hive-site.xml found on CLASSPATH at ""
+        + MetastoreConf.getHiveSiteLocation().getPath());
+    }
+  }
+}",113,"YES
+
+The provided code exhibits the Blob smell because the `LogUtils` class attempts to handle too many distinct responsibilities related to complex, multi-stage log configuration and environment setup. It is essentially a monolithic utility class responsible for:
+
+1.  **Configuration Management Logic:** Determining *how* logging should be initialized (checking if properties are set, checking file existence).
+2.  **Environment Setup/System Property Manipulation:** Directly manipulating global system state (`System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"")` and setting the `Log4jContextSelector`). This is a side effect that belongs outside of simple utility methods.
+3.  **Logging Initialization Core Logic:** Calling external configuration libraries (`Configurator.initialize`) based on various inputs (local file path vs. classpath resource).
+4.  **Status Reporting/Warning Logging:** Performing checks for other Hadoop components' configurations (e.g., checking `hive-default.xml` and `hive-site.xml` locations) and logging warnings or debug messages about those findings (`logConfigLocation`).
+
+These responsibilities are highly disparate: some involve file system I/O, some involve complex application context setting (async logging), some involve classpath resource resolution, and others involve reporting on the state of other unrelated configuration files within the Hadoop ecosystem.
+
+**Refactoring Suggestions:**
+
+1.  **`LogInitializer` or `LoggingConfigurator`:** A dedicated class responsible solely for determining the correct log path and calling `Configurator.initialize()`. This would handle the core setup logic (combining `initHiveLog4j`, `initHiveLog4jCommon`, and `initHiveLog4jDefault`).
+2.  **`LoggingEnvironmentSetup`:** A helper class responsible only for checking and setting system properties required by Log4j (like handling asynchronous logging via `checkAndSetAsyncLogging`).
+3.  **`HadoopConfigChecker`:** A separate utility or service dedicated to inspecting the environment for other necessary Hadoop/Hive configuration files (`logConfigLocation`).
+
+By splitting these concerns, each resulting class would have a single, cohesive purpose, greatly improving maintainability and testability.","YES
+
+The provided code exhibits the Blob smell because the `LogUtils` class attempts to handle too many distinct responsibilities related to complex, multi-stage log configuration and environment setup. It is essentially a monolithic utility class responsible for:
+
+1.  **Configuration Management Logic:** Determining *how* logging should be initialized (checking if properties are set, checking file existence).
+2.  **Environment Setup/System Property Manipulation:** Directly manipulating global system state (`System.setProperty(DefaultThreadContextMap.INHERITABLE_MAP, ""true"")` and setting the `Log4jContextSelector`). This is a side effect that belongs outside of simple utility methods.
+3.  **Logging Initialization Core Logic:** Calling external configuration libraries (`Configurator.initialize`) based on various inputs (local file path vs. classpath resource).
+4.  **Status Reporting/Warning Logging:** Performing checks for other Hadoop components' configurations (e.g., checking `hive-default.xml` and `hive-site.xml` locations) and logging warnings or debug messages about those findings (`logConfigLocation`).
+
+These responsibilities are highly disparate: some involve file system I/O, some involve complex application context setting (async logging), some involve classpath resource resolution, and others involve reporting on the state of other unrelated configuration files within the Hadoop ecosystem.
+
+**Refactoring Suggestions:**
+
+1.  **`LogInitializer` or `LoggingConfigurator`:** A dedicated class responsible solely for determining the correct log path and calling `Configurator.initialize()`. This would handle the core setup logic (combining `initHiveLog4j`, `initHiveLog4jCommon`, and `initHiveLog4jDefault`).
+2.  **`LoggingEnvironmentSetup`:** A helper class responsible only for checking and setting system properties required by Log4j (like handling asynchronous logging via `checkAndSetAsyncLogging`).
+3.  **`HadoopConfigChecker`:** A separate utility or service dedicated to inspecting the environment for other necessary Hadoop/Hive configuration files (`logConfigLocation`).
+
+By splitting these concerns, each resulting class would have a single, cohesive purpose, greatly improving maintainability and testability.",YES,YES,YES,,,,
+7807,gemma4,2026-07-10,Blob,Java,git@github.com:eclipse/ditto.git,https://github.com/eclipse/ditto/blob/7fec826b94f3711f6c6ef6be1685b60bd1a8ccb5/services/connectivity/messaging/src/main/java/org/eclipse/ditto/services/connectivity/messaging/validation/ConnectionValidator.java/#L39-L125,ConnectionValidator,"@Immutable
+public final class ConnectionValidator {
+
+    private final Map<ConnectionType, AbstractProtocolValidator> specMap;
+    private final QueryFilterCriteriaFactory queryFilterCriteriaFactory;
+
+    private ConnectionValidator(final AbstractProtocolValidator... connectionSpecs) {
+        final Map<ConnectionType, AbstractProtocolValidator> specMap = Arrays.stream(connectionSpecs)
+                .collect(Collectors.toMap(AbstractProtocolValidator::type, Function.identity()));
+        this.specMap = Collections.unmodifiableMap(specMap);
+
+        final CriteriaFactory criteriaFactory = new CriteriaFactoryImpl();
+        final ThingsFieldExpressionFactory fieldExpressionFactory =
+                new ModelBasedThingsFieldExpressionFactory();
+        queryFilterCriteriaFactory = new QueryFilterCriteriaFactory(criteriaFactory, fieldExpressionFactory);
+    }
+
+    /**
+     * Create a connection validator from connection specs.
+     *
+     * @param connectionSpecs specs of supported connection types.
+     * @return a connection validator.
+     */
+    public static ConnectionValidator of(final AbstractProtocolValidator... connectionSpecs) {
+        return new ConnectionValidator(connectionSpecs);
+    }
+
+    /**
+     * Check a connection for errors and throw them.
+     *
+     * @param connection the connection to validate.
+     * @param dittoHeaders headers of the command that triggered the connection validation.
+     * @throws org.eclipse.ditto.model.base.exceptions.DittoRuntimeException if the connection has errors.
+     * @throws java.lang.IllegalStateException if the connection type is not known.
+     */
+    void validate(final Connection connection, final DittoHeaders dittoHeaders) {
+        final AbstractProtocolValidator spec = specMap.get(connection.getConnectionType());
+        validateSourceAndTargetAddressesAreNonempty(connection, dittoHeaders);
+        validateFormatOfCertificates(connection, dittoHeaders);
+        if (spec != null) {
+            // throw error at validation site for clarity of stack trace
+            spec.validate(connection, dittoHeaders);
+        } else {
+            throw new IllegalStateException(""Unknown connection type: "" + connection);
+        }
+    }
+
+    private void validateSourceAndTargetAddressesAreNonempty(final Connection connection,
+            final DittoHeaders dittoHeaders) {
+
+        connection.getSources().forEach(source -> {
+            if (source.getAddresses().isEmpty() || source.getAddresses().contains("""")) {
+                final String location =
+                        String.format(""Source %d of connection <%s>"", source.getIndex(), connection.getId());
+                throw emptyAddressesError(location, dittoHeaders);
+            }
+        });
+
+        connection.getTargets().forEach(target -> {
+            if (target.getAddress().isEmpty()) {
+                final String location = String.format(""Targets of connection <%s>"", connection.getId());
+                throw emptyAddressesError(location, dittoHeaders);
+            }
+            target.getTopics().forEach(topic -> topic.getFilter().ifPresent(filter -> {
+                // will throw an InvalidRqlExpressionException if the RQL expression was not valid:
+                queryFilterCriteriaFactory.filterCriteria(filter, dittoHeaders);
+            }));
+        });
+    }
+
+    private static void validateFormatOfCertificates(final Connection connection, final DittoHeaders dittoHeaders) {
+        final Optional<String> trustedCertificates = connection.getTrustedCertificates();
+        final Optional<Credentials> credentials = connection.getCredentials();
+        // check if there are certificates to check
+        if (trustedCertificates.isPresent() || credentials.isPresent()) {
+            credentials.orElseGet(ClientCertificateCredentials::empty)
+                    .accept(SSLContextCreator.fromConnection(connection, dittoHeaders));
+        }
+    }
+
+    private static DittoRuntimeException emptyAddressesError(final String location, final DittoHeaders dittoHeaders) {
+        final String message = location + "": addresses may not be empty."";
+        return ConnectionConfigurationInvalidException.newBuilder(message)
+                .dittoHeaders(dittoHeaders)
+                .build();
+    }
+}",87,"YES
+The `ConnectionValidator` class exhibits the Blob code smell because it is responsible for coordinating and executing too many disparate validation concerns, leading to low cohesion.
+
+1. **Multiple Responsibilities:** The class's primary method, `validate`, orchestrates several distinct validation steps:
+    *   Validating source and target addresses (`validateSourceAndTargetAddressesAreNonempty`). This handles structural data integrity (emptiness checks).
+    *   Validating certificate formats (`validateFormatOfCertificates`). This handles security/credentials logic.
+    *   Executing protocol-specific validations using specialized validators stored in `specMap` (e.g., validating connection specs like Kafka, RabbitMQ, etc.).
+
+2. **Internal Coupling and Logic:** The class mixes general structural validation (address checks) with complex domain-specific logic (certificate handling via `SSLContextCreator`, RQL expression validation via `queryFilterCriteriaFactory`). These concerns should ideally be separated into dedicated validators or services.
+
+3. **Coupling to Dependencies:** It manages initialization for a complex dependency (`QueryFilterCriteriaFactory`) which itself requires multiple dependencies (`CriteriaFactoryImpl`, `ModelBasedThingsFieldExpressionFactory`), further bloating its construction and internal state management.
+
+**Refactoring Suggestion (How it should be split):**
+1.  **`ConnectionValidator` (Coordinator/Facade):** Should remain, but primarily act as a facade that delegates validation to specialized components. Its role is coordination, not implementation of rules.
+2.  **`AddressValidator`:** A dedicated class responsible solely for checking if source and target addresses are non-empty and valid.
+3.  **`CertificateValidator`:** A dedicated static or instance method/class focused only on validating the format and presence of trusted certificates and credentials.
+4.  **Protocol Validators (Existing):** These are already separated (`AbstractProtocolValidator`) and should remain as they are, but the main validator delegates to them cleanly.
+
+By splitting these concerns, each resulting class will have a single, cohesive responsibility, greatly improving maintainability and testability.","YES
+The `ConnectionValidator` class exhibits the Blob code smell because it is responsible for coordinating and executing too many disparate validation concerns, leading to low cohesion.
+
+1. **Multiple Responsibilities:** The class's primary method, `validate`, orchestrates several distinct validation steps:
+    *   Validating source and target addresses (`validateSourceAndTargetAddressesAreNonempty`). This handles structural data integrity (emptiness checks).
+    *   Validating certificate formats (`validateFormatOfCertificates`). This handles security/credentials logic.
+    *   Executing protocol-specific validations using specialized validators stored in `specMap` (e.g., validating connection specs like Kafka, RabbitMQ, etc.).
+
+2. **Internal Coupling and Logic:** The class mixes general structural validation (address checks) with complex domain-specific logic (certificate handling via `SSLContextCreator`, RQL expression validation via `queryFilterCriteriaFactory`). These concerns should ideally be separated into dedicated validators or services.
+
+3. **Coupling to Dependencies:** It manages initialization for a complex dependency (`QueryFilterCriteriaFactory`) which itself requires multiple dependencies (`CriteriaFactoryImpl`, `ModelBasedThingsFieldExpressionFactory`), further bloating its construction and internal state management.
+
+**Refactoring Suggestion (How it should be split):**
+1.  **`ConnectionValidator` (Coordinator/Facade):** Should remain, but primarily act as a facade that delegates validation to specialized components. Its role is coordination, not implementation of rules.
+2.  **`AddressValidator`:** A dedicated class responsible solely for checking if source and target addresses are non-empty and valid.
+3.  **`CertificateValidator`:** A dedicated static or instance method/class focused only on validating the format and presence of trusted certificates and credentials.
+4.  **Protocol Validators (Existing):** These are already separated (`AbstractProtocolValidator`) and should remain as they are, but the main validator delegates to them cleanly.
+
+By splitting these concerns, each resulting class will have a single, cohesive responsibility, greatly improving maintainability and testability.",YES,YES,YES,,,,
+10322,gemma4,2026-07-10,Blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/demo/share/jfc/J2Ddemo/java2d/demos/Transforms/TransformAnim.java/#L386-L518,DemoControls,"    static final class DemoControls extends CustomControls implements ActionListener, ChangeListener {
+
+        TransformAnim demo;
+        JSlider shapeSlider, stringSlider, imageSlider;
+        Font font = new Font(Font.SERIF, Font.BOLD, 10);
+        JToolBar toolbar;
+        ButtonBorder buttonBorder = new ButtonBorder();
+
+        @SuppressWarnings(""LeakingThisInConstructor"")
+        public DemoControls(TransformAnim demo) {
+            super(demo.name);
+            this.demo = demo;
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            add(Box.createVerticalStrut(5));
+
+            JToolBar bar = new JToolBar(SwingConstants.VERTICAL);
+            bar.setFloatable(false);
+            shapeSlider = new JSlider(SwingConstants.HORIZONTAL,0,20,demo.numShapes);
+            shapeSlider.addChangeListener(this);
+            TitledBorder tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numShapes) + "" Shapes"");
+            shapeSlider.setBorder(tb);
+            shapeSlider.setOpaque(true);
+            shapeSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(shapeSlider);
+            bar.addSeparator();
+
+            stringSlider = new JSlider(SwingConstants.HORIZONTAL,0,10,demo.numStrings);
+            stringSlider.addChangeListener(this);
+            tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numStrings) + "" Strings"");
+            stringSlider.setBorder(tb);
+            stringSlider.setOpaque(true);
+            stringSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(stringSlider);
+            bar.addSeparator();
+
+            imageSlider = new JSlider(SwingConstants.HORIZONTAL,0,10,demo.numImages);
+            imageSlider.addChangeListener(this);
+            tb = new TitledBorder(new EtchedBorder());
+            tb.setTitleFont(font);
+            tb.setTitle(String.valueOf(demo.numImages) + "" Images"");
+            imageSlider.setBorder(tb);
+            imageSlider.setOpaque(true);
+            imageSlider.setPreferredSize(new Dimension(80,44));
+            bar.add(imageSlider);
+            bar.addSeparator();
+            add(bar);
+
+            toolbar = new JToolBar();
+            toolbar.setFloatable(false);
+            addButton(""T"", ""translate"", demo.doTranslate);
+            addButton(""R"", ""rotate"", demo.doRotate);
+            addButton(""SC"", ""scale"", demo.doScale);
+            addButton(""SH"", ""shear"", demo.doShear);
+            add(toolbar);
+        }
+
+
+        public void addButton(String s, String tt, boolean state) {
+            JToggleButton b = (JToggleButton) toolbar.add(new JToggleButton(s));
+            b.setFont(font);
+            b.setSelected(state);
+            b.setToolTipText(tt);
+            b.setFocusPainted(false);
+            b.setBorder(buttonBorder);
+            b.addActionListener(this);
+        }
+
+
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            JToggleButton b = (JToggleButton) e.getSource();
+            if (b.getText().equals(""T"")) {
+                demo.doTranslate = b.isSelected();
+            } else if (b.getText().equals(""R"")) {
+                demo.doRotate = b.isSelected();
+            } else if (b.getText().equals(""SC"")) {
+                demo.doScale = b.isSelected();
+            } else if (b.getText().equals(""SH"")) {
+                demo.doShear = b.isSelected();
+            }
+            if (!demo.animating.running()) {
+                demo.repaint();
+            }
+        }
+
+
+        @Override
+        public void stateChanged(ChangeEvent e) {
+            JSlider slider = (JSlider) e.getSource();
+            int value = slider.getValue();
+            TitledBorder tb = (TitledBorder) slider.getBorder();
+            if (slider.equals(shapeSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Shapes"");
+                demo.setShapes(value);
+            } else if (slider.equals(stringSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Strings"");
+                demo.setStrings(value);
+            } else if (slider.equals(imageSlider)) {
+                tb.setTitle(String.valueOf(value) + "" Images"");
+                demo.setImages(value);
+            }
+            if (!demo.animating.running()) {
+                demo.repaint();
+            }
+            slider.repaint();
+        }
+
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(80,38);
+        }
+
+
+        @Override
+        @SuppressWarnings(""SleepWhileHoldingLock"")
+        public void run() {
+            Thread me = Thread.currentThread();
+            while (thread == me) {
+                for (int i = 1; i < toolbar.getComponentCount(); i++) {
+                    try {
+                        Thread.sleep(4444);
+                    } catch (InterruptedException e) { return; }
+                    ((AbstractButton) toolbar.getComponentAtIndex(i)).doClick();
+                }
+            }
+            thread = null;
+        }
+    } // End DemoControls",133,"YES
+The provided code exhibits the Blob code smell.
+
+**Explanation:**
+
+The `DemoControls` class is highly responsible for too many disparate tasks, violating the Single Responsibility Principle (SRP). It attempts to manage everything related to the demonstration's user interface and control logic within a single unit.
+
+Its responsibilities include:
+
+1.  **UI Initialization and Layout Management:** Configuring and setting up all widgets (sliders, toolbars, buttons) in the constructor.
+2.  **Event Handling/Command Dispatching:** Implementing complex logic in `actionPerformed` to map button clicks to specific methods on the underlying `demo` object.
+3.  **Parameter Synchronization:** Implementing logic in `stateChanged` to read slider values, update UI titles (the border text), and synchronize those values with the `demo` model.
+4.  **Background Task Management:** Containing a dedicated thread method (`run`) for periodic button clicking/polling.
+
+Because these responsibilities are mixed, any change—such as adding a new control type, changing how parameter synchronization works, or altering the background polling frequency—requires modifying this single large class.
+
+**How to Refactor (Suggested Approach):**
+
+1.  **Separate UI Components:** Create dedicated classes for groups of controls. For example:
+    *   `SliderPanel`: A class responsible only for initializing and managing a set of parameter sliders, handling the `ChangeListener` logic internally.
+    *   `ToolBarController`: A class responsible only for initializing the action buttons and dispatching events to the core model (`demo`).
+2.  **Separate Logic:** Extract the background polling logic into its own service or executor thread component.
+3.  **Composition:** The main `DemoControls` class should then become a simple composition root, assembling these smaller, cohesive components (e.g., `new DemoControls(sliderPanel, toolbarController)`).","YES
+The provided code exhibits the Blob code smell.
+
+**Explanation:**
+
+The `DemoControls` class is highly responsible for too many disparate tasks, violating the Single Responsibility Principle (SRP). It attempts to manage everything related to the demonstration's user interface and control logic within a single unit.
+
+Its responsibilities include:
+
+1.  **UI Initialization and Layout Management:** Configuring and setting up all widgets (sliders, toolbars, buttons) in the constructor.
+2.  **Event Handling/Command Dispatching:** Implementing complex logic in `actionPerformed` to map button clicks to specific methods on the underlying `demo` object.
+3.  **Parameter Synchronization:** Implementing logic in `stateChanged` to read slider values, update UI titles (the border text), and synchronize those values with the `demo` model.
+4.  **Background Task Management:** Containing a dedicated thread method (`run`) for periodic button clicking/polling.
+
+Because these responsibilities are mixed, any change—such as adding a new control type, changing how parameter synchronization works, or altering the background polling frequency—requires modifying this single large class.
+
+**How to Refactor (Suggested Approach):**
+
+1.  **Separate UI Components:** Create dedicated classes for groups of controls. For example:
+    *   `SliderPanel`: A class responsible only for initializing and managing a set of parameter sliders, handling the `ChangeListener` logic internally.
+    *   `ToolBarController`: A class responsible only for initializing the action buttons and dispatching events to the core model (`demo`).
+2.  **Separate Logic:** Extract the background polling logic into its own service or executor thread component.
+3.  **Composition:** The main `DemoControls` class should then become a simple composition root, assembling these smaller, cohesive components (e.g., `new DemoControls(sliderPanel, toolbarController)`).",YES,YES,YES,,,,
+14453,gemma4,2026-07-10,Blob,Java,git@github.com:apache/ignite.git,https://github.com/apache/ignite/blob/7a7c407ea41477aae8508bfe871b4e9a67e1b277/modules/web/src/main/java/org/apache/ignite/startup/servlet/ServletContextListenerStartup.java/#L95-L189,ServletContextListenerStartup,"public class ServletContextListenerStartup implements ServletContextListener {
+    /** Configuration file path parameter name. */
+    public static final String IGNITE_CFG_FILE_PATH_PARAM = ""IgniteConfigurationFilePath"";
+
+    /** Names of started Ignite instances. */
+    private final Collection<String> igniteInstanceNames = new ArrayList<>();
+
+    /** {@inheritDoc} */
+    @Override public void contextInitialized(ServletContextEvent evt) {
+        ServletContext ctx = evt.getServletContext();
+
+        String cfgFile = ctx.getInitParameter(IGNITE_CFG_FILE_PATH_PARAM);
+
+        Collection<IgniteConfiguration> cfgs;
+        GridSpringResourceContext rsrcCtx = null;
+
+        if (cfgFile != null) {
+            URL cfgUrl = null;
+
+            try {
+                cfgUrl = evt.getServletContext().getResource(""/META-INF/"" + cfgFile);
+            }
+            catch (MalformedURLException ignored) {
+                // Ignore, we still need to try with IGNITE_HOME.
+            }
+
+            if (cfgUrl == null)
+                // Try with IGNITE_HOME and with context class loader.
+                cfgUrl = U.resolveIgniteUrl(cfgFile);
+
+            if (cfgUrl == null)
+                throw new IgniteException(""Failed to find Spring configuration file (path provided should be "" +
+                    ""either absolute, relative to IGNITE_HOME, or relative to META-INF folder): "" + cfgFile);
+
+            IgniteBiTuple<Collection<IgniteConfiguration>, ? extends GridSpringResourceContext> t;
+
+            try {
+                t = IgnitionEx.loadConfigurations(cfgUrl);
+            }
+            catch (IgniteCheckedException e) {
+                throw new IgniteException(""Failed to load Ignite configuration."", e);
+            }
+
+            cfgs = t.get1();
+            rsrcCtx  = t.get2();
+
+            if (cfgs.isEmpty())
+                throw new IgniteException(""Can't find grid factory configuration in: "" + cfgUrl);
+        }
+        else
+            cfgs = Collections.<IgniteConfiguration>singleton(new IgniteConfiguration());
+
+        try {
+            assert !cfgs.isEmpty();
+
+            for (IgniteConfiguration cfg : cfgs) {
+                assert cfg != null;
+
+                Ignite ignite;
+
+                synchronized (ServletContextListenerStartup.class) {
+                    try {
+                        ignite = G.ignite(cfg.getIgniteInstanceName());
+                    }
+                    catch (IgniteIllegalStateException ignored) {
+                        ignite = IgnitionEx.start(new IgniteConfiguration(cfg), rsrcCtx);
+                    }
+                }
+
+                // Check if grid is not null - started properly.
+                if (ignite != null)
+                    igniteInstanceNames.add(ignite.name());
+            }
+        }
+        catch (IgniteCheckedException e) {
+            // Stop started grids only.
+            for (String name : igniteInstanceNames)
+                G.stop(name, true);
+
+            throw new IgniteException(""Failed to start Ignite."", e);
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override public void contextDestroyed(ServletContextEvent evt) {
+        // Stop started grids only.
+        for (String name: igniteInstanceNames)
+            G.stop(name, true);
+    }
+
+    /** {@inheritDoc} */
+    @Override public String toString() {
+        return S.toString(ServletContextListenerStartup.class, this);
+    }
+}",95,"YES
+The code exhibits the Blob code smell because it takes on too many distinct and unrelated responsibilities, violating the Single Responsibility Principle (SRP).
+
+1. **Configuration Reading/Resource Resolution:** It reads configuration paths from the `ServletContext` and handles complex URL resolution logic (`cfgUrl = U.resolveIgniteUrl(cfgFile)`).
+2. **External System Interaction (Loading):** It is responsible for loading and parsing multiple, complex external configurations using specialized libraries (`IgnitionEx.loadConfigurations`).
+3. **Business Logic/Orchestration:** It contains the core business logic for initializing and starting potentially multiple distributed systems (Ignite grids), including handling initialization failures and fallbacks.
+4. **State Management & Cleanup:** It manages the state of started instances (`igniteInstanceNames`) and is responsible for the complex cleanup process in `contextDestroyed`.
+
+Instead of being a simple listener, this class acts as a configuration reader, resource resolver, factory orchestrator, and lifecycle manager all rolled into one. To refactor, responsibilities should be split:
+*   A dedicated **Configuration Loader** class should handle reading paths and resolving URLs.
+*   An **Ignite Factory/Initializer** class should take the list of configurations and manage the startup process (the core business logic).
+*   The `ServletContextListenerStartup` could then become a simple coordinator that delegates these tasks.","YES
+The code exhibits the Blob code smell because it takes on too many distinct and unrelated responsibilities, violating the Single Responsibility Principle (SRP).
+
+1. **Configuration Reading/Resource Resolution:** It reads configuration paths from the `ServletContext` and handles complex URL resolution logic (`cfgUrl = U.resolveIgniteUrl(cfgFile)`).
+2. **External System Interaction (Loading):** It is responsible for loading and parsing multiple, complex external configurations using specialized libraries (`IgnitionEx.loadConfigurations`).
+3. **Business Logic/Orchestration:** It contains the core business logic for initializing and starting potentially multiple distributed systems (Ignite grids), including handling initialization failures and fallbacks.
+4. **State Management & Cleanup:** It manages the state of started instances (`igniteInstanceNames`) and is responsible for the complex cleanup process in `contextDestroyed`.
+
+Instead of being a simple listener, this class acts as a configuration reader, resource resolver, factory orchestrator, and lifecycle manager all rolled into one. To refactor, responsibilities should be split:
+*   A dedicated **Configuration Loader** class should handle reading paths and resolving URLs.
+*   An **Ignite Factory/Initializer** class should take the list of configurations and manage the startup process (the core business logic).
+*   The `ServletContextListenerStartup` could then become a simple coordinator that delegates these tasks.",YES,YES,YES,,,,
+6797,gemma4,2026-07-10,Blob,Java,git@github.com:eclipse/xtext-eclipse.git,https://github.com/eclipse/xtext-eclipse/blob/0c7546b6aaf3644a77fc68eef9f3da368cbbeabd/org.eclipse.xtext.ui.tests/src-gen/org/eclipse/xtext/ui/tests/editor/contentassist/ide/contentassist/antlr/internal/InternalBug304681TestLanguageParser.java/#L20062-L20120,DFA28,"    class DFA28 extends DFA {
+
+        public DFA28(BaseRecognizer recognizer) {
+            this.recognizer = recognizer;
+            this.decisionNumber = 28;
+            this.eot = dfa_9;
+            this.eof = dfa_21;
+            this.min = dfa_10;
+            this.max = dfa_11;
+            this.accept = dfa_12;
+            this.special = dfa_13;
+            this.transition = dfa_14;
+        }
+        public String getDescription() {
+            return ""4005:2: ( rule__Object__UnorderedGroup_5__5 )?"";
+        }
+        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA28_0 = input.LA(1);
+
+                         
+                        int index28_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( LA28_0 == 19 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 0) ) {s = 1;}
+
+                        else if ( LA28_0 == 20 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 1) ) {s = 2;}
+
+                        else if ( LA28_0 == 21 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 2) ) {s = 3;}
+
+                        else if ( LA28_0 == 33 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 3) ) {s = 4;}
+
+                        else if ( LA28_0 == 26 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 5;}
+
+                        else if ( LA28_0 == 27 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 4) ) {s = 6;}
+
+                        else if ( LA28_0 == 22 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 5) ) {s = 7;}
+
+                        else if ( LA28_0 == 24 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 6) ) {s = 8;}
+
+                        else if ( LA28_0 == 25 && getUnorderedGroupHelper().canSelect(grammarAccess.getObjectAccess().getUnorderedGroup_5(), 7) ) {s = 9;}
+
+                        else if ( (LA28_0==EOF||LA28_0==17) ) {s = 10;}
+
+                         
+                        input.seek(index28_0);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 28, _s, input);
+            error(nvae);
+            throw nvae;
+        }
+    }",59,"YES
+The provided code exhibits the Blob code smell because although it maintains high conceptual cohesion (it only deals with State 28 transitions), its implementation structure is monolithic and violates the Single Responsibility Principle (SRP) due to the sheer size and complexity of its core method.
+
+**Explanation:**
+
+1.  **Monolithic Method Concentration:** The `specialStateTransition` method is excessively large and complex. It contains a single, giant `switch` statement that handles *every* possible transition path for State 28. This function acts as an all-encompassing dispatcher for the state machine segment.
+2.  **High Coupling and Low Cohesion (Internal):** Within this single method, dozens of lines of intricate logic are interwoven—including multiple lookahead checks (`input.LA(1)`), specific helper calls (`getUnorderedGroupHelper().canSelect(...)`), manual input manipulation (`input.rewind()`, `input.seek()`), and complex branching. Any change to a single transition path (e.g., the one triggered by `LA28_0 == 25`) requires modifying this massive block, increasing the risk of introducing bugs into unrelated, functional transitions nearby.
+3.  **Violation of SRP:** The class is responsible for not just *containing* State 28's definition, but also for executing and managing all its complex transition logic. This concentration of highly specific decision-making logic makes the class brittle and unmaintainable—the defining characteristic of a Blob structure in this context.
+
+**Refactoring Strategy:**
+The responsibility should be factored out by extracting specialized handlers. Instead of one giant `switch` statement, dedicated classes or methods (perhaps using a Strategy pattern) should handle groups of related transitions based on the lookahead token or the grammar rule being matched. This would distribute the complex decision-making logic into smaller, more cohesive units.","NO
+The class `DFA28` appears highly specialized; its primary responsibility is defining the transition logic for a single state (State 28) within a larger DFA structure. Although the method `specialStateTransition` is very long and complex, containing a large switch statement and intricate lookahead checks, this complexity relates entirely to one cohesive domain: state machine traversal rules. A ""Blob"" smell occurs when a class mixes unrelated responsibilities (e.g., mixing database logic with UI rendering). Since all fields and methods are dedicated solely to managing the transition rules for State 28, it maintains high cohesion and does not exhibit the Blob code smell.","NO
+
+The previous agent correctly identifies that the class is conceptually focused on one domain (State 28 transitions), which suggests high *conceptual* cohesion. However, it fundamentally misunderstands how the Blob smell manifests in practice. The problem here is not mixing unrelated responsibilities (like DB logic with UI rendering); the problem is **over-concentration of complex, highly specific business logic** into a single, monolithic method.
+
+The class violates the Single Responsibility Principle (SRP) and exhibits structural characteristics that make it behave like a Blob:
+
+1.  **Monolithic Method:** The `specialStateTransition` method is massive. It handles every possible transition path for State 28 using one giant `switch` statement. This single method contains dozens of lines of complex, interwoven logic involving multiple lookahead checks (`input.LA(1)`), specific helper calls (`getUnorderedGroupHelper().canSelect(...)`), and intricate state management (rewinding the input).
+2.  **Tight Coupling:** Any change to a single transition path requires modifying this enormous method, increasing the risk of breaking unrelated transitions within the same function body.
+
+While the *fields* are all related to State 28, the *logic* is so large and complex that it must be factored out. The class is acting as a centralized dispatcher for an entire state machine segment, which leads to poor maintainability—the primary practical concern of the Blob smell.
+
+### Suggested Correction/Refactoring:
+
+Instead of keeping all transition logic in one massive `switch` statement within this single class, the responsibilities should be factored out based on the *type* of transition or the specific grammar rule being checked.
+
+1.  **Extract Transition Logic:** For highly complex states like State 28, consider creating dedicated helper classes (or using a Strategy pattern) for groups of related transitions. If `LA28_0 == 19` requires a unique set of checks, those checks should ideally live in a dedicated component responsible only for the ""Rule A"" transition path.
+2.  **Decouple State Logic:** The DFA framework itself should manage the dispatching. This class should ideally be a simple container or factory that delegates to specialized handlers rather than containing the entire execution logic.
+
+By keeping all the complex, branching decision-making in one place, the code becomes brittle and violates SRP, making it functionally equivalent to a Blob structure despite its conceptual focus.",NO,NO,"YES
+The provided code exhibits the Blob code smell because although it maintains high conceptual cohesion (it only deals with State 28 transitions), its implementation structure is monolithic and violates the Single Responsibility Principle (SRP) due to the sheer size and complexity of its core method.
+
+**Explanation:**
+
+1.  **Monolithic Method Concentration:** The `specialStateTransition` method is excessively large and complex. It contains a single, giant `switch` statement that handles *every* possible transition path for State 28. This function acts as an all-encompassing dispatcher for the state machine segment.
+2.  **High Coupling and Low Cohesion (Internal):** Within this single method, dozens of lines of intricate logic are interwoven—including multiple lookahead checks (`input.LA(1)`), specific helper calls (`getUnorderedGroupHelper().canSelect(...)`), manual input manipulation (`input.rewind()`, `input.seek()`), and complex branching. Any change to a single transition path (e.g., the one triggered by `LA28_0 == 25`) requires modifying this massive block, increasing the risk of introducing bugs into unrelated, functional transitions nearby.
+3.  **Violation of SRP:** The class is responsible for not just *containing* State 28's definition, but also for executing and managing all its complex transition logic. This concentration of highly specific decision-making logic makes the class brittle and unmaintainable—the defining characteristic of a Blob structure in this context.
+
+**Refactoring Strategy:**
+The responsibility should be factored out by extracting specialized handlers. Instead of one giant `switch` statement, dedicated classes or methods (perhaps using a Strategy pattern) should handle groups of related transitions based on the lookahead token or the grammar rule being matched. This would distribute the complex decision-making logic into smaller, more cohesive units.",YES,YES,YES
+15032,gemma4,2026-07-10,Blob,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/contrib/dataimporthandler/src/java/org/apache/solr/handler/dataimport/LogTransformer.java/#L35-L67,LogTransformer,"public class LogTransformer extends Transformer {
+  private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+
+  @Override
+  public Object transformRow(Map<String, Object> row, Context ctx) {
+    String expr = ctx.getEntityAttribute(LOG_TEMPLATE);
+    String level = ctx.replaceTokens(ctx.getEntityAttribute(LOG_LEVEL));
+
+    if (expr == null || level == null) return row;
+
+    if (""info"".equals(level)) {
+      if (log.isInfoEnabled())
+        log.info(ctx.replaceTokens(expr));
+    } else if (""trace"".equals(level)) {
+      if (log.isTraceEnabled())
+        log.trace(ctx.replaceTokens(expr));
+    } else if (""warn"".equals(level)) {
+      if (log.isWarnEnabled())
+        log.warn(ctx.replaceTokens(expr));
+    } else if (""error"".equals(level)) {
+      if (log.isErrorEnabled())
+        log.error(ctx.replaceTokens(expr));
+    } else if (""debug"".equals(level)) {
+      if (log.isDebugEnabled())
+        log.debug(ctx.replaceTokens(expr));
+    }
+
+    return row;
+  }
+
+  public static final String LOG_TEMPLATE = ""logTemplate"";
+  public static final String LOG_LEVEL = ""logLevel"";
+}",33,"YES
+The code exhibits the Blob smell because the `transformRow` method is responsible for too many disparate logging responsibilities and contains a large, complex block of conditional logic solely dedicated to handling different log levels.
+
+1.  **Multiple Responsibilities:** The class acts as both a data transformer (inheriting from `Transformer`) and a sophisticated logger dispatcher/handler.
+2.  **Violation of OCP/SRP:** The extensive `if-else if` chain for checking ""info"", ""trace"", ""warn"", ""error"", and ""debug"" is highly repetitive. If the application introduces a new logging level (e.g., ""critical""), this method must be modified, violating the Open/Closed Principle.
+3.  **Complexity:** The concentration of logic—retrieving context data, performing null checks, checking logger enablement status, token replacement, and calling specific logging methods—makes the method overly large and difficult to maintain.
+
+**Refactoring Suggestion:** Extract the logging dispatching logic into a separate service (e.g., `LoggingService`). The `LogTransformer` would then simply delegate the logging task to this new service, significantly reducing its complexity and improving cohesion.","YES
+The code exhibits the Blob smell because the `transformRow` method is responsible for too many disparate logging responsibilities and contains a large, complex block of conditional logic solely dedicated to handling different log levels.
+
+1.  **Multiple Responsibilities:** The class acts as both a data transformer (inheriting from `Transformer`) and a sophisticated logger dispatcher/handler.
+2.  **Violation of OCP/SRP:** The extensive `if-else if` chain for checking ""info"", ""trace"", ""warn"", ""error"", and ""debug"" is highly repetitive. If the application introduces a new logging level (e.g., ""critical""), this method must be modified, violating the Open/Closed Principle.
+3.  **Complexity:** The concentration of logic—retrieving context data, performing null checks, checking logger enablement status, token replacement, and calling specific logging methods—makes the method overly large and difficult to maintain.
+
+**Refactoring Suggestion:** Extract the logging dispatching logic into a separate service (e.g., `LoggingService`). The `LogTransformer` would then simply delegate the logging task to this new service, significantly reducing its complexity and improving cohesion.",YES,YES,YES,,,,
+15171,gemma4,2026-07-10,Blob,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-common/src/gen/thrift/gen-javabean/org/apache/hadoop/hive/metastore/api/ThriftHiveMetastore.java/#L233896-L233981,drop_wm_pool_resultStandardScheme,"    private static class drop_wm_pool_resultStandardScheme extends StandardScheme<drop_wm_pool_result> {
+
+      public void read(org.apache.thrift.protocol.TProtocol iprot, drop_wm_pool_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new WMDropPoolResponse();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // O1
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o1 = new NoSuchObjectException();
+                struct.o1.read(iprot);
+                struct.setO1IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // O2
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o2 = new InvalidOperationException();
+                struct.o2.read(iprot);
+                struct.setO2IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // O3
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.o3 = new MetaException();
+                struct.o3.read(iprot);
+                struct.setO3IsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+        struct.validate();
+      }
+
+      public void write(org.apache.thrift.protocol.TProtocol oprot, drop_wm_pool_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o1 != null) {
+          oprot.writeFieldBegin(O1_FIELD_DESC);
+          struct.o1.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o2 != null) {
+          oprot.writeFieldBegin(O2_FIELD_DESC);
+          struct.o2.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.o3 != null) {
+          oprot.writeFieldBegin(O3_FIELD_DESC);
+          struct.o3.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }",86,"NO
+The code does not exhibit the Blob smell. The class `drop_wm_pool_resultStandardScheme` has a single, highly cohesive responsibility: implementing the specific logic for serializing (`write`) and deserializing (`read`) the data structure `drop_wm_pool_result` according to the Apache Thrift protocol. It does not mix unrelated business logic or manage an excessive number of disparate responsibilities; its entire existence is dedicated to defining the schema's persistence contract.","NO
+The code does not exhibit the Blob smell. The class `drop_wm_pool_resultStandardScheme` has a single, highly cohesive responsibility: implementing the specific logic for serializing (`write`) and deserializing (`read`) the data structure `drop_wm_pool_result` according to the Apache Thrift protocol. It does not mix unrelated business logic or manage an excessive number of disparate responsibilities; its entire existence is dedicated to defining the schema's persistence contract.",YES,NO,YES,,,,
+14677,gemma4,2026-07-10,Blob,Java,git@github.com:spring-projects/spring-social.git,https://github.com/spring-projects/spring-social/blob/b2715375f0ee98cda5e2e29728e51943822f938c/spring-social-web/src/main/java/org/springframework/social/connect/web/GenericConnectionStatusView.java/#L91-L138,GenericConnectionStatusHtmlCreator,"	public static class GenericConnectionStatusHtmlCreator {
+		public static String generateConnectionViewHtml(String providerDisplayName, String providerId, UserProfile profile) {
+			String escProviderDisplayName = escape(providerDisplayName);
+			StringBuilder builder = new StringBuilder();
+			if (profile == null) {
+				builder.append(""<h3>Connect to "" + escProviderDisplayName + ""</h3>"");
+				builder.append(""<form action=\""/connect/"");
+				
+				try {
+					String escProviderId = UriUtils.encodePath(providerId, ""UTF-8"");
+					builder.append(escProviderId);
+				} catch (UnsupportedEncodingException e) { /* Default to UTF-8...should be fine.*/ }
+
+				builder.append(""\"" method=\""POST\"">"");
+				builder.append(""<div class=\""formInfo\"">"");
+				builder.append(""<p>You aren't connected to "");
+				builder.append(escProviderDisplayName);
+				builder.append("" yet. Click the button to connect with your "");
+				builder.append(escProviderDisplayName);
+				builder.append("" account.</p>"");
+				builder.append(""</div>"");
+				builder.append(""<p><button type=\""submit\"">Connect to "");
+				builder.append(escProviderDisplayName);
+				builder.append(""</button></p>"");
+				builder.append(""</form>"");
+			} else {
+				String escProfileName = escape(profile.getName());
+				builder.append(""<h3>Connected to "");
+				builder.append(escProviderDisplayName);
+				builder.append(""</h3>"");
+				builder.append(""<p>Hello, "");
+				builder.append(escProfileName);
+				builder.append(""!</p><p>You are now connected to "");
+				builder.append(escProviderDisplayName);
+				String username = profile.getUsername();
+				if (username !=null) {
+					builder.append("" as "");
+					builder.append(escape(username));
+				}
+				builder.append("".</p>"");
+			}
+			return builder.toString();
+		}
+		
+		private static String escape(String in) {
+			return htmlEscape(in).replaceAll(""\\{"", ""&#123;"").replaceAll(""\\}"", ""&#125;"");
+		}
+	}",48,"YES
+The code exhibits the Blob code smell because the `GenericConnectionStatusHtmlCreator` class takes on too many responsibilities within a single static method (`generateConnectionViewHtml`). This method is responsible for handling two fundamentally different concerns: 1) generating the HTML structure for an *unconnected state* (which involves building a complex form element with actions and button logic), and 2) generating the HTML structure for a *successfully connected status message* (displaying profile details). By mixing these two distinct responsibilities into one large method, the class becomes bloated. If either the connection form layout or the success message format needs updating, this single class must be modified, violating the Single Responsibility Principle.
+
+To refactor, the class should be split:
+1.  A dedicated `ConnectionFormHtmlGenerator` class responsible only for generating the HTML when a user is not connected (the form).
+2.  A separate `ConnectedStatusHtmlGenerator` class responsible only for displaying the status message and profile details when the connection is successful.","YES
+The code exhibits the Blob code smell because the `GenericConnectionStatusHtmlCreator` class takes on too many responsibilities within a single static method (`generateConnectionViewHtml`). This method is responsible for handling two fundamentally different concerns: 1) generating the HTML structure for an *unconnected state* (which involves building a complex form element with actions and button logic), and 2) generating the HTML structure for a *successfully connected status message* (displaying profile details). By mixing these two distinct responsibilities into one large method, the class becomes bloated. If either the connection form layout or the success message format needs updating, this single class must be modified, violating the Single Responsibility Principle.
+
+To refactor, the class should be split:
+1.  A dedicated `ConnectionFormHtmlGenerator` class responsible only for generating the HTML when a user is not connected (the form).
+2.  A separate `ConnectedStatusHtmlGenerator` class responsible only for displaying the status message and profile details when the connection is successful.",YES,YES,YES,,,,

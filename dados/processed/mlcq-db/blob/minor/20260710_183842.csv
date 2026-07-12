@@ -1,0 +1,163 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+4239,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/extensions/sql/src/main/java/org/apache/beam/sdk/extensions/sql/impl/rel/BeamIntersectRel.java/#L37-L52,BeamIntersectRel,"public class BeamIntersectRel extends Intersect implements BeamRelNode {
+  public BeamIntersectRel(
+      RelOptCluster cluster, RelTraitSet traits, List<RelNode> inputs, boolean all) {
+    super(cluster, traits, inputs, all);
+  }
+
+  @Override
+  public SetOp copy(RelTraitSet traitSet, List<RelNode> inputs, boolean all) {
+    return new BeamIntersectRel(getCluster(), traitSet, inputs, all);
+  }
+
+  @Override
+  public PTransform<PCollectionList<Row>, PCollection<Row>> buildPTransform() {
+    return new BeamSetOperatorRelBase(this, BeamSetOperatorRelBase.OpType.INTERSECT, all);
+  }
+}",16
+1159,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-core/src/main/java/com/oracle/bmc/core/responses/ListBootVolumeAttachmentsResponse.java/#L33-L45,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(ListBootVolumeAttachmentsResponse o) {
+            opcNextPage(o.getOpcNextPage());
+            opcRequestId(o.getOpcRequestId());
+            items(o.getItems());
+
+            return this;
+        }
+    }",13
+1529,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:spring-projects/spring-loaded.git,https://github.com/spring-projects/spring-loaded/blob/d6555bf5b0b62aef92be79f5f2fbe00426ebee36/testdata/src/main/java/invokespecial/C.java/#L3-L20,C,"public class C extends B {
+
+	public int getInt() {
+		return super.getInt();
+	}
+
+	public String toString(boolean b, String s) {
+		return super.toString(b, s);
+	}
+
+	public String run1() {
+		return Integer.toString(getInt());
+	}
+
+	public String run2() {
+		return toString(false, ""abc"");
+	}
+}",18
+9489,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:spring-projects/spring-session.git,https://github.com/spring-projects/spring-session/blob/a5a3bc5d0b57d396882199dfbf8cb560a355ca1e/samples/boot/websocket/src/main/java/sample/config/WebSocketSecurityConfig.java/#L26-L39,WebSocketSecurityConfig,"@Configuration
+public class WebSocketSecurityConfig
+		extends AbstractSecurityWebSocketMessageBrokerConfigurer {
+
+	// @formatter:off
+	@Override
+	protected void configureInbound(MessageSecurityMetadataSourceRegistry messages) {
+		messages
+			.simpMessageDestMatchers(""/queue/**"", ""/topic/**"").denyAll()
+			.simpSubscribeDestMatchers(""/queue/**/*-user*"", ""/topic/**/*-user*"").denyAll()
+			.anyMessage().authenticated();
+	}
+	// @formatter:on
+}",14
+10577,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:spring-projects/eclipse-integration-commons.git,https://github.com/spring-projects/eclipse-integration-commons/blob/22a559aedc8a0b98792e893a00d510b914849ca4/org.springsource.ide.eclipse.commons.tests/src/org/springsource/ide/eclipse/commons/tests/DownloadManagerTests.java/#L34-L52,TestContent,"	public class TestContent {
+		public final boolean isError;
+
+		public final String data;
+
+		public TestContent(boolean isError, String data) {
+			this.isError = isError;
+			this.data = data;
+		}
+		
+		@Override
+		public String toString() {
+			if (isError) {
+				return ""Error(""+data+"")"";
+			} else {
+				return data;
+			}
+		}
+	}",19
+10159,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:Esri/geoportal-server-harvester.git,https://github.com/Esri/geoportal-server-harvester/blob/b8c69260e3d6ec10df6514c201219e690cfba048/geoportal-commons/geoportal-commons-geometry/src/main/java/com/esri/geoportal/geoportal/commons/geometry/GeometryService.java/#L201-L217,MultiPointList,"  private static class MultiPointList extends AbstractList<Point> {
+    private final MultiPoint mp;
+
+    public MultiPointList(MultiPoint mp) {
+      this.mp = mp;
+    }
+
+    @Override
+    public Point get(int index) {
+      return mp.getPoint(index);
+    }
+
+    @Override
+    public int size() {
+      return mp.getPointCount();
+    }
+  }",17
+2050,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:apache/cloudstack.git,https://github.com/apache/cloudstack/blob/8d3feb100aab4a45b31a789f444038b892161eec/plugins/dedicated-resources/src/main/java/org/apache/cloudstack/dedicated/DedicatedService.java/#L35-L63,DedicatedService,"public interface DedicatedService extends PluggableService {
+
+    DedicatePodResponse createDedicatePodResponse(DedicatedResources resource);
+
+    DedicateClusterResponse createDedicateClusterResponse(DedicatedResources resource);
+
+    DedicateHostResponse createDedicateHostResponse(DedicatedResources resource);
+
+    Pair<List<? extends DedicatedResourceVO>, Integer> listDedicatedPods(ListDedicatedPodsCmd cmd);
+
+    Pair<List<? extends DedicatedResourceVO>, Integer> listDedicatedHosts(ListDedicatedHostsCmd cmd);
+
+    Pair<List<? extends DedicatedResourceVO>, Integer> listDedicatedClusters(ListDedicatedClustersCmd cmd);
+
+    boolean releaseDedicatedResource(Long zoneId, Long podId, Long clusterId, Long hostId);
+
+    DedicateZoneResponse createDedicateZoneResponse(DedicatedResources resource);
+
+    Pair<List<? extends DedicatedResourceVO>, Integer> listDedicatedZones(ListDedicatedZonesCmd cmd);
+
+    List<DedicatedResourceVO> dedicateZone(Long zoneId, Long domainId, String accountName);
+
+    List<DedicatedResourceVO> dedicatePod(Long podId, Long domainId, String accountName);
+
+    List<DedicatedResourceVO> dedicateCluster(Long clusterId, Long domainId, String accountName);
+
+    List<DedicatedResourceVO> dedicateHost(Long hostId, Long domainId, String accountName);
+
+}",29
+10165,Phi-4,2026-07-10 18:38:49,blob,Java,git@github.com:google/error-prone-javac.git,https://github.com/google/error-prone-javac/blob/a53d069bbdb2c60232ed3811c19b65e41c3e60e0/src/jdk.compiler/share/classes/com/sun/tools/sjavac/server/SysInfo.java/#L45-L56,SysInfo,"public class SysInfo implements Serializable {
+
+    static final long serialVersionUID = -3096346807579L;
+
+    public int numCores;
+    public long maxMemory;
+
+    public SysInfo(int nc, long mm) {
+        numCores = nc;
+        maxMemory = mm;
+    }
+}",12
+10711,Phi-4,2026-07-10 18:38:50,blob,Java,git@github.com:apache/jackrabbit-oak.git,https://github.com/apache/jackrabbit-oak/blob/fa85f54a065e01c0a1cb8c03af74194fdf521ddd/oak-jcr/src/main/java/org/apache/jackrabbit/oak/jcr/xml/ImporterImpl.java/#L548-L571,Reference,"    private static final class Reference {
+
+        private final Tree tree;
+        private final PropertyState property;
+
+        private Reference(Tree tree, String propertyName) {
+            this.tree = tree;
+            this.property = tree.getProperty(propertyName);
+        }
+
+        private boolean isMultiple() {
+            return property.isArray();
+        }
+
+        private void setProperty(String newValue) {
+            PropertyState prop = PropertyStates.createProperty(property.getName(), newValue, property.getType().tag());
+            tree.setProperty(prop);
+        }
+
+        private void setProperty(Iterable<String> newValues) {
+            PropertyState prop = PropertyStates.createProperty(property.getName(), newValues, property.getType());
+            tree.setProperty(prop);
+        }
+    }",24

@@ -1,0 +1,21 @@
+code_smell_name = "Magic Number"
+code_smell_definition = """
+The Magic Number code smell occurs when a method or class contains numeric literals directly in the code.
+How to refactor?
+Extract and initialize all magic numbers into constants or local variables with descriptive names.
+"""
+
+code_smell_name = "Exception Handling"
+code_smell_definition = """
+The Exception Handling code smell occurs when a method contains either a throw statement or at least a catch clause.
+How to refactor?
+Use specific exception types and avoid unnecessary catch or throw statements.
+"""
+
+code_smell_name = "Conditional Logic"
+code_smell_definition = """
+The Complex Conditional Logic code smell occurs when a method contains one or more control statements
+(i.e if, switch, conditional expression, for, foreach and while statement).
+How to refactor?
+Extract complex conditions into dedicated methods and reduce nested control statements.
+"""

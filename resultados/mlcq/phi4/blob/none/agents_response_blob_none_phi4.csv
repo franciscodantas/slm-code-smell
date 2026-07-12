@@ -1,0 +1,671 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+6909,phi4,2026-07-11,Blob,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-objectstorage/bmc-objectstorage-generated/src/main/java/com/oracle/bmc/objectstorage/responses/UpdateNamespaceMetadataResponse.java/#L30-L42,Builder,"    public static class Builder {
+        /**
+         * Copy method to populate the builder with values from the given instance.
+         * @return this builder instance
+         */
+        public Builder copy(UpdateNamespaceMetadataResponse o) {
+            opcClientRequestId(o.getOpcClientRequestId());
+            opcRequestId(o.getOpcRequestId());
+            namespaceMetadata(o.getNamespaceMetadata());
+
+            return this;
+        }
+    }",13,"NO
+
+The provided `Builder` class is focused solely on constructing or modifying instances of another class (presumably `UpdateNamespaceMetadataResponse`). It has a specific responsibility: to copy data from an instance of that class into itself. The class does not contain excessive fields, nor does it encapsulate unrelated logic beyond its intended purpose of copying values. Therefore, it doesn't exhibit the Blob code smell as it maintains cohesion and is narrowly focused on its task.","NO
+
+The provided `Builder` class is focused solely on constructing or modifying instances of another class (presumably `UpdateNamespaceMetadataResponse`). It has a specific responsibility: to copy data from an instance of that class into itself. The class does not contain excessive fields, nor does it encapsulate unrelated logic beyond its intended purpose of copying values. Therefore, it doesn't exhibit the Blob code smell as it maintains cohesion and is narrowly focused on its task.","YES
+
+The analysis provided by the previous agent is correct. The `Builder` class in question has a specific responsibility: copying data from an instance of another class (`UpdateNamespaceMetadataResponse`) into itself. This single responsibility aligns with good design principles and does not exhibit characteristics of the Blob code smell, which typically involves a class having too many responsibilities, excessive fields, or unrelated logic.
+
+The `Builder` class is focused on its task of copying values, making it cohesive and narrowly scoped. There are no indications that the class is handling multiple responsibilities or has unnecessary complexity. Therefore, there's no need for refactoring in this context, as the class does not demonstrate the Blob code smell.",NO,YES
+3834,phi4,2026-07-11,Blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.management/share/classes/sun/management/counter/perf/PerfStringCounter.java/#L33-L90,PerfStringCounter,"public class PerfStringCounter extends PerfByteArrayCounter
+    implements StringCounter {
+
+    private static Charset defaultCharset = Charset.defaultCharset();
+    PerfStringCounter(String name, Variability v,
+                      int flags, ByteBuffer bb) {
+        this(name, v, flags, bb.limit(), bb);
+    }
+
+    PerfStringCounter(String name, Variability v, int flags,
+                      int maxLength, ByteBuffer bb) {
+
+        super(name, Units.STRING, v, flags, maxLength, bb);
+    }
+
+    // override isVector and getVectorLength in ByteArrayCounter
+    public boolean isVector() {
+        return false;
+    }
+
+    public int getVectorLength() {
+        return 0;
+    }
+
+    public Object getValue() {
+        return stringValue();
+    }
+
+    public String stringValue() {
+
+        String str = """";
+        byte[] b = byteArrayValue();
+
+        if (b == null || b.length <= 1) {
+            return str;
+        }
+
+        int i;
+        for (i = 0; i < b.length && b[i] != (byte)0; i++);
+
+        // convert byte array to string, using all bytes up to, but
+        // not including the first null byte.
+        return new String(b , 0, i, defaultCharset);
+    }
+
+    /**
+     * Serialize as a snapshot object.
+     */
+    protected Object writeReplace() throws java.io.ObjectStreamException {
+        return new StringCounterSnapshot(getName(),
+                                         getUnits(),
+                                         getVariability(),
+                                         getFlags(),
+                                         stringValue());
+    }
+
+    private static final long serialVersionUID = 6802913433363692452L;
+}",58,"YES
+
+The `PerfStringCounter` class exhibits the Blob code smell because it has taken on multiple responsibilities that could be distributed among smaller, more cohesive classes. Here are some reasons why:
+
+1. **Multiple Responsibilities**: The class extends `PerfByteArrayCounter`, implements `StringCounter`, and also handles string conversion logic. It is managing both byte array operations and string-specific functionality.
+
+2. **Complex Logic for String Conversion**: The method `stringValue()` contains logic to convert a byte array into a string, including handling null bytes. This logic could be separated into its own utility class or method.
+
+3. **Serialization Logic**: The method `writeReplace()` handles serialization by creating a snapshot object. Serialization is typically a separate concern and could be managed by another component or utility.
+
+4. **Inheritance and Interface Implementation**: By extending one class and implementing an interface, the class is handling multiple inheritance hierarchies which can lead to complexity and reduced cohesion.
+
+Refactoring would involve splitting these responsibilities into smaller classes, such as separating string conversion logic, serialization concerns, and byte array operations into distinct components.","YES
+
+The `PerfStringCounter` class exhibits the Blob code smell because it has taken on multiple responsibilities that could be distributed among smaller, more cohesive classes. Here are some reasons why:
+
+1. **Multiple Responsibilities**: The class extends `PerfByteArrayCounter`, implements `StringCounter`, and also handles string conversion logic. It is managing both byte array operations and string-specific functionality.
+
+2. **Complex Logic for String Conversion**: The method `stringValue()` contains logic to convert a byte array into a string, including handling null bytes. This logic could be separated into its own utility class or method.
+
+3. **Serialization Logic**: The method `writeReplace()` handles serialization by creating a snapshot object. Serialization is typically a separate concern and could be managed by another component or utility.
+
+4. **Inheritance and Interface Implementation**: By extending one class and implementing an interface, the class is handling multiple inheritance hierarchies which can lead to complexity and reduced cohesion.
+
+Refactoring would involve splitting these responsibilities into smaller classes, such as separating string conversion logic, serialization concerns, and byte array operations into distinct components.","YES
+
+The previous analysis correctly identifies that the `PerfStringCounter` class exhibits the Blob code smell. Here’s a breakdown of why this assessment is justified:
+
+1. **Multiple Responsibilities**: The class indeed manages several distinct responsibilities:
+   - It extends `PerfByteArrayCounter`, indicating it inherits byte array handling logic.
+   - It implements `StringCounter`, suggesting additional string-specific functionalities.
+   - It includes its own logic for converting byte arrays to strings, which adds another layer of responsibility.
+
+2. **Complex Logic for String Conversion**: The method `stringValue()` encapsulates logic that could be abstracted away into a utility class or service dedicated to handling string conversions from byte arrays. This would make the code more modular and easier to maintain.
+
+3. **Serialization Logic**: The presence of `writeReplace()` indicates that the class is also responsible for its own serialization, which typically should be handled by another component focused on object serialization concerns. This separation can improve clarity and reduce coupling between serialization logic and business logic.
+
+4. **Inheritance and Interface Implementation**: By extending a class and implementing an interface simultaneously, the `PerfStringCounter` class becomes more complex and harder to understand or modify without affecting multiple parts of the system. This complexity often signals that responsibilities should be distributed among smaller classes.
+
+To refactor this code smell, consider the following steps:
+
+- **Extract String Conversion Logic**: Create a utility class or service responsible for converting byte arrays into strings. This would involve moving the `stringValue()` logic out of `PerfStringCounter`.
+
+- **Separate Serialization Concerns**: Implement serialization logic in a separate serializer class or use existing frameworks that handle object serialization, reducing the need for custom methods like `writeReplace()`.
+
+- **Refactor Inheritance and Interface Implementation**: Evaluate whether all responsibilities inherited from `PerfByteArrayCounter` and required by `StringCounter` are necessary. If not, consider creating more focused classes that only implement what is needed.
+
+By addressing these areas, the class can be refactored into smaller, cohesive components with clearer, single-responsibility boundaries.",YES,YES
+6076,phi4,2026-07-11,Blob,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/jdk.compiler/share/classes/com/sun/tools/javac/code/Symbol.java/#L2101-L2125,Completer,"    public static interface Completer {
+
+        /** Dummy completer to be used when the symbol has been completed or
+         * does not need completion.
+         */
+        public final static Completer NULL_COMPLETER = new Completer() {
+            public void complete(Symbol sym) { }
+            public boolean isTerminal() { return true; }
+        };
+
+        void complete(Symbol sym) throws CompletionFailure;
+
+        /** Returns true if this completer is <em>terminal</em>. A terminal
+         * completer is used as a place holder when the symbol is completed.
+         * Calling complete on a terminal completer will not affect the symbol.
+         *
+         * The dummy NULL_COMPLETER and the GraphDependencies completer are
+         * examples of terminal completers.
+         *
+         * @return true iff this completer is terminal
+         */
+        default boolean isTerminal() {
+            return false;
+        }
+    }",25,"NO
+
+The provided interface `Completer` does not exhibit the Blob code smell. It is an interface with a clear responsibility: to define a contract for completing symbols. The interface has only two methods (`complete` and `isTerminal`) and a single static final instance (`NULL_COMPLETER`). There are no fields or complex logic within the interface itself, which would suggest it is taking on too many responsibilities. Interfaces in Java typically serve as contracts without implementation details, making them unlikely candidates for the Blob smell.","NO
+
+The provided interface `Completer` does not exhibit the Blob code smell. It is an interface with a clear responsibility: to define a contract for completing symbols. The interface has only two methods (`complete` and `isTerminal`) and a single static final instance (`NULL_COMPLETER`). There are no fields or complex logic within the interface itself, which would suggest it is taking on too many responsibilities. Interfaces in Java typically serve as contracts without implementation details, making them unlikely candidates for the Blob smell.","YES
+
+The previous analysis correctly identifies that the `Completer` interface does not exhibit the Blob code smell. The Blob code smell typically involves a class (or interface) taking on too many responsibilities, often characterized by having numerous fields or complex logic. In this case:
+
+1. **Responsibility**: The `Completer` interface has a clear and focused responsibility: defining a contract for completing symbols.
+
+2. **Methods**: It contains only two methods (`complete` and `isTerminal`) and one static final instance (`NULL_COMPLETER`). This is minimal and appropriate for an interface, which serves as a contract rather than containing implementation details.
+
+3. **Fields and Logic**: There are no fields or complex logic within the interface itself. Interfaces in Java are meant to define method signatures without implementing them, so they naturally avoid the Blob smell by design.
+
+4. **Design Intent**: The presence of `NULL_COMPLETER` as a static final instance is a common pattern for providing default behavior and does not indicate excessive responsibilities or complexity.
+
+Overall, the interface maintains simplicity and clarity in its purpose, aligning with good design principles and avoiding the Blob code smell.",NO,YES
+6823,phi4,2026-07-11,Blob,Java,git@github.com:apache/fineract.git,https://github.com/apache/fineract/blob/210e380df3ca5c74c8c2fa09e7fe1cffdb87e20a/fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/data/DatatableData.java/#L26-L63,DatatableData,"public class DatatableData {
+
+    @SuppressWarnings(""unused"")
+    private final String applicationTableName;
+    @SuppressWarnings(""unused"")
+    private final String registeredTableName;
+    @SuppressWarnings(""unused"")
+    private final List<ResultsetColumnHeaderData> columnHeaderData;
+
+
+    public static DatatableData create(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        return new DatatableData(applicationTableName, registeredTableName, columnHeaderData);
+    }
+
+    private DatatableData(final String applicationTableName, final String registeredTableName,
+            final List<ResultsetColumnHeaderData> columnHeaderData) {
+        this.applicationTableName = applicationTableName;
+        this.registeredTableName = registeredTableName;
+        this.columnHeaderData = columnHeaderData;
+
+    }
+
+    public boolean hasColumn(final String columnName){
+
+        for(ResultsetColumnHeaderData c : this.columnHeaderData){
+
+            if(c.getColumnName().equals(columnName)) return true;
+        }
+
+        return false;
+    }
+
+    public String getRegisteredTableName(){
+        return registeredTableName;
+    }
+    
+}",38,"YES
+
+The `DatatableData` class exhibits the Blob code smell because it is taking on too many responsibilities. It manages information about table names (`applicationTableName`, `registeredTableName`) as well as column header data (`columnHeaderData`). The class also includes logic for checking if a column exists and retrieving the registered table name, which are behaviors that could be separated into more cohesive classes.
+
+To refactor:
+1. **Table Metadata**: Create a separate class to handle metadata about tables (e.g., `TableName` or `TableMetadata`) with fields like `applicationTableName` and `registeredTableName`.
+2. **Column Management**: Introduce another class responsible for managing column headers (e.g., `ColumnHeaderManager`), which can encapsulate the list of columns and provide methods to check if a column exists.
+3. **DatatableData Refactor**: The `DatatableData` could then focus on coordinating these separate responsibilities, possibly by holding references to instances of the new classes rather than managing all data directly.
+
+This refactoring will lead to smaller, more cohesive classes with clearly defined responsibilities.","YES
+
+The `DatatableData` class exhibits the Blob code smell because it is taking on too many responsibilities. It manages information about table names (`applicationTableName`, `registeredTableName`) as well as column header data (`columnHeaderData`). The class also includes logic for checking if a column exists and retrieving the registered table name, which are behaviors that could be separated into more cohesive classes.
+
+To refactor:
+1. **Table Metadata**: Create a separate class to handle metadata about tables (e.g., `TableName` or `TableMetadata`) with fields like `applicationTableName` and `registeredTableName`.
+2. **Column Management**: Introduce another class responsible for managing column headers (e.g., `ColumnHeaderManager`), which can encapsulate the list of columns and provide methods to check if a column exists.
+3. **DatatableData Refactor**: The `DatatableData` could then focus on coordinating these separate responsibilities, possibly by holding references to instances of the new classes rather than managing all data directly.
+
+This refactoring will lead to smaller, more cohesive classes with clearly defined responsibilities.","YES
+
+The previous analysis correctly identifies that the `DatatableData` class exhibits the Blob code smell due to its handling of multiple responsibilities. Here’s a breakdown supporting this assessment:
+
+1. **Multiple Responsibilities**: The class manages both table name metadata (`applicationTableName`, `registeredTableName`) and column header data (`columnHeaderData`). This mix of concerns indicates that it is doing more than one thing, which aligns with the Blob code smell.
+
+2. **Encapsulation of Logic**: The class also contains logic for checking if a column exists (`hasColumn` method) and retrieving the registered table name (`getRegisteredTableName` method). These behaviors suggest additional responsibilities that could be better managed by separate classes.
+
+3. **Proposed Refactoring**:
+   - **Table Metadata Class**: Creating a separate class like `TableMetadata` to encapsulate table-related information would allow for cleaner separation of concerns and make the code more modular.
+   - **Column Header Management Class**: Introducing a class such as `ColumnHeaderManager` to handle column header data and related operations (like checking if a column exists) would further isolate responsibilities, making each class more cohesive.
+   - **DatatableData Refactor**: By refactoring `DatatableData` to coordinate these separate classes rather than directly managing all the data, it would adhere better to the Single Responsibility Principle, resulting in cleaner and more maintainable code.
+
+Overall, the analysis is justified, and the suggested refactor aligns well with best practices for addressing the Blob code smell.",YES,YES
+3377,phi4,2026-07-11,Blob,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-common/src/main/java/org/apache/asterix/common/config/BuildProperties.java/#L24-L34,BuildProperties,"public class BuildProperties extends AbstractProperties {
+
+    public BuildProperties(PropertiesAccessor accessor) {
+        super(accessor);
+    }
+
+    public Map<String, String> getAllProps() {
+        return accessor.getBuildProperties();
+    }
+
+}",11,"NO
+
+The provided `BuildProperties` class does not exhibit the Blob code smell. It appears to have a single responsibility: managing build properties by extending an `AbstractProperties` class and utilizing a `PropertiesAccessor`. The class is concise, with only one method (`getAllProps`) that delegates its functionality to the `accessor`, which suggests it's focused on accessing properties rather than containing excessive logic or fields. There are no signs of unrelated responsibilities being bundled together within this class.","NO
+
+The provided `BuildProperties` class does not exhibit the Blob code smell. It appears to have a single responsibility: managing build properties by extending an `AbstractProperties` class and utilizing a `PropertiesAccessor`. The class is concise, with only one method (`getAllProps`) that delegates its functionality to the `accessor`, which suggests it's focused on accessing properties rather than containing excessive logic or fields. There are no signs of unrelated responsibilities being bundled together within this class.","YES
+
+The previous analysis correctly identifies that the `BuildProperties` class does not exhibit the Blob code smell. Here’s why:
+
+1. **Single Responsibility**: The class focuses solely on managing build properties by extending an `AbstractProperties` class and utilizing a `PropertiesAccessor`. It doesn't take on multiple responsibilities or contain unrelated logic.
+
+2. **Conciseness**: The class is concise, with only one method (`getAllProps`) that simply delegates its functionality to the `accessor`. This indicates a clear focus and lack of excessive complexity.
+
+3. **Delegation**: The use of delegation (via `accessor.getBuildProperties()`) suggests that the logic for accessing properties is handled elsewhere, keeping this class focused on its specific role.
+
+4. **No Excessive Fields or Logic**: There are no additional fields or complex logic within the class itself, which would be indicative of a Blob smell.
+
+Overall, the class maintains cohesion and adheres to the single responsibility principle, making it well-structured for its intended purpose.",NO,YES
+11107,phi4,2026-07-11,Blob,Java,git@github.com:apache/flink.git,https://github.com/apache/flink/blob/8068c8775ad067d75828e6360e7e0994348da9b9/flink-libraries/flink-gelly/src/main/java/org/apache/flink/graph/library/Summarization.java/#L214-L268,SuppressWarnings,"	@SuppressWarnings(""serial"")
+	public static final class VertexGroupItem<K, VGV> extends Tuple4<K, K, Either<VGV, NullValue>, Long> {
+
+		private final Either.Right<VGV, NullValue> nullValue = new Either.Right<>(NullValue.getInstance());
+
+		public VertexGroupItem() {
+			reset();
+		}
+
+		public K getVertexId() {
+			return f0;
+		}
+
+		public void setVertexId(K vertexId) {
+			f0 = vertexId;
+		}
+
+		public K getGroupRepresentativeId() {
+			return f1;
+		}
+
+		public void setGroupRepresentativeId(K groupRepresentativeId) {
+			f1 = groupRepresentativeId;
+		}
+
+		public VGV getVertexGroupValue() {
+			return f2.isLeft() ? f2.left() : null;
+		}
+
+		public void setVertexGroupValue(VGV vertexGroupValue) {
+			if (vertexGroupValue == null) {
+				f2 = nullValue;
+			} else {
+				f2 = new Either.Left<>(vertexGroupValue);
+			}
+		}
+
+		public Long getVertexGroupCount() {
+			return f3;
+		}
+
+		public void setVertexGroupCount(Long vertexGroupCount) {
+			f3 = vertexGroupCount;
+		}
+
+		/**
+		 * Resets the fields to initial values. This is necessary if the tuples are reused and not all fields were modified.
+		 */
+		public void reset() {
+			f0 = null;
+			f1 = null;
+			f2 = nullValue;
+			f3 = 0L;
+		}
+	}",55,"YES
+
+The provided `VertexGroupItem` class exhibits the Blob code smell because it handles multiple responsibilities that could be distributed across smaller, more cohesive classes. Here's a breakdown of why this is considered a Blob:
+
+1. **Multiple Responsibilities**: The class manages several distinct pieces of data related to vertex groups: 
+   - Vertex ID (`f0`)
+   - Group Representative ID (`f1`)
+   - Vertex Group Value (`f2`), which uses an `Either` type to handle nullable values
+   - Vertex Group Count (`f3`)
+
+2. **Complex Logic**: The class contains logic for handling nullable values using the `Either` type, which adds complexity and intertwines data management with conditional logic.
+
+3. **Lack of Cohesion**: Each field represents a different aspect of vertex grouping, suggesting that these could be logically separated into distinct classes or structures.
+
+To refactor this Blob, consider splitting it into smaller classes:
+
+- A class for managing Vertex IDs.
+- A class for handling Group Representative IDs.
+- A separate class or utility for managing nullable values (`Either` logic).
+- A class specifically for counting vertices in a group.
+
+This separation would improve cohesion and make each component easier to understand, maintain, and test.","YES
+
+The provided `VertexGroupItem` class exhibits the Blob code smell because it handles multiple responsibilities that could be distributed across smaller, more cohesive classes. Here's a breakdown of why this is considered a Blob:
+
+1. **Multiple Responsibilities**: The class manages several distinct pieces of data related to vertex groups: 
+   - Vertex ID (`f0`)
+   - Group Representative ID (`f1`)
+   - Vertex Group Value (`f2`), which uses an `Either` type to handle nullable values
+   - Vertex Group Count (`f3`)
+
+2. **Complex Logic**: The class contains logic for handling nullable values using the `Either` type, which adds complexity and intertwines data management with conditional logic.
+
+3. **Lack of Cohesion**: Each field represents a different aspect of vertex grouping, suggesting that these could be logically separated into distinct classes or structures.
+
+To refactor this Blob, consider splitting it into smaller classes:
+
+- A class for managing Vertex IDs.
+- A class for handling Group Representative IDs.
+- A separate class or utility for managing nullable values (`Either` logic).
+- A class specifically for counting vertices in a group.
+
+This separation would improve cohesion and make each component easier to understand, maintain, and test.","YES
+
+The previous analysis correctly identifies that the `VertexGroupItem` class exhibits characteristics of the Blob code smell. Here's a detailed justification:
+
+1. **Multiple Responsibilities**: The class indeed manages several distinct responsibilities:
+   - It stores and provides access to a Vertex ID (`f0`).
+   - It handles a Group Representative ID (`f1`).
+   - It deals with a nullable Vertex Group Value using an `Either` type (`f2`), which adds complexity.
+   - It maintains a count of vertices in the group (`f3`).
+
+2. **Complex Logic**: The use of the `Either` type to manage nullable values introduces additional logic that intertwines data management with conditional checks, making the class more complex than it needs to be for its primary purpose.
+
+3. **Lack of Cohesion**: Each field represents a different aspect or responsibility related to vertex grouping. This suggests that these responsibilities could be logically separated into distinct classes or structures, each focusing on a single concern.
+
+To refactor this Blob, you can consider the following approach:
+
+- Create a `VertexId` class to encapsulate operations and data related to vertex IDs.
+- Create a `GroupRepresentativeId` class for handling group representative IDs.
+- Use a utility or wrapper class specifically for managing nullable values with the `Either` type, which could be reused across different parts of the application where nullable logic is needed.
+- Introduce a `VertexGroupCount` class to handle operations related to counting vertices in a group.
+
+By splitting these responsibilities into smaller, cohesive classes, you improve maintainability, readability, and testability. Each class will have a clear responsibility, making it easier to understand and modify without affecting unrelated parts of the codebase. This refactoring aligns with best practices for object-oriented design by promoting single responsibility and cohesion.",YES,YES
+10915,phi4,2026-07-11,Blob,Java,git@github.com:apache/syncope.git,https://github.com/apache/syncope/blob/114c412afbfba24ffb4fbc804e5308a823a16a78/client/idrepo/ui/src/main/java/org/apache/syncope/client/ui/commons/wizards/AjaxWizard.java/#L344-L367,NewItemFinishEvent,"    public static class NewItemFinishEvent<T extends Serializable> extends NewItemEvent<T> {
+
+        private static final String EVENT_DESCRIPTION = ""finish"";
+
+        private Serializable result;
+
+        public NewItemFinishEvent(final T item, final AjaxRequestTarget target) {
+            super(item, target);
+        }
+
+        @Override
+        public String getEventDescription() {
+            return NewItemFinishEvent.EVENT_DESCRIPTION;
+        }
+
+        public NewItemFinishEvent<T> setResult(final Serializable result) {
+            this.result = result;
+            return this;
+        }
+
+        public Serializable getResult() {
+            return result;
+        }
+    }",24,"YES
+
+The `NewItemFinishEvent` class exhibits the Blob code smell because it is responsible for both extending another event class (`NewItemEvent<T>`) and managing additional state (the `result` field). This class combines responsibilities related to event handling with specific logic for finishing an item, which could be separated into smaller classes. For example, the responsibility of handling the result could be moved to a separate class or service, while this class focuses solely on representing the finish event itself.","YES
+
+The `NewItemFinishEvent` class exhibits the Blob code smell because it is responsible for both extending another event class (`NewItemEvent<T>`) and managing additional state (the `result` field). This class combines responsibilities related to event handling with specific logic for finishing an item, which could be separated into smaller classes. For example, the responsibility of handling the result could be moved to a separate class or service, while this class focuses solely on representing the finish event itself.","YES
+
+The previous analysis correctly identifies that `NewItemFinishEvent` exhibits characteristics of the Blob code smell. Here’s why:
+
+1. **Multiple Responsibilities**: The class extends `NewItemEvent<T>` and manages an additional state (`result`). This indicates it is handling more than one responsibility—event representation and result management.
+
+2. **Potential for Refactoring**:
+   - **Separation of Concerns**: By separating the logic related to managing the `result` into a different class or service, we can adhere better to the Single Responsibility Principle.
+   - **Cohesion**: The class could be refactored into smaller classes with more focused responsibilities. For example, one class could handle event-specific data and behavior, while another manages result-related logic.
+
+3. **Refactoring Approach**:
+   - Create a separate `ResultHandler` class or service to manage the `result`.
+   - Keep `NewItemFinishEvent` focused on representing the specific finish event without managing additional state like `result`.
+
+This refactoring would lead to cleaner, more maintainable code with each class having a clear and distinct responsibility.",YES,YES
+1852,phi4,2026-07-11,Blob,Java,git@github.com:apache/camel.git,https://github.com/apache/camel/blob/8a85a70643c4d6eec2d3abddeea44ecb06c2f486/components/camel-yammer/src/main/java/org/apache/camel/component/yammer/model/Realtime.java/#L22-L60,JsonIgnoreProperties,"@JsonIgnoreProperties(ignoreUnknown = true)
+public class Realtime {
+
+    private String uri;
+    @JsonProperty(""channel_id"")
+    private String channelId;
+    @JsonProperty(""authentication_token"")
+    private String authenticationToken;
+
+    public String getUri() {
+        return uri;
+    }
+
+    public void setUri(String uri) {
+        this.uri = uri;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public String getAuthenticationToken() {
+        return authenticationToken;
+    }
+
+    public void setAuthenticationToken(String authenticationToken) {
+        this.authenticationToken = authenticationToken;
+    }
+
+    @Override
+    public String toString() {
+        return ""Realtime [uri="" + uri + "", channelId="" + channelId + "", authenticationToken="" + authenticationToken + ""]"";
+    }
+
+}",39,"YES
+
+The `Realtime` class exhibits the Blob code smell because it is responsible for managing three distinct pieces of information: a URI, a channel ID, and an authentication token. These responsibilities are loosely related but could be more effectively managed by separating them into smaller classes. For example:
+
+1. **UriInfo**: A class dedicated to handling the URI-related logic.
+2. **ChannelInfo**: A class for managing channel-specific details like `channelId`.
+3. **AuthToken**: A class focused on authentication token management.
+
+By splitting these responsibilities, each class becomes more cohesive and easier to maintain or extend independently.","YES
+
+The `Realtime` class exhibits the Blob code smell because it is responsible for managing three distinct pieces of information: a URI, a channel ID, and an authentication token. These responsibilities are loosely related but could be more effectively managed by separating them into smaller classes. For example:
+
+1. **UriInfo**: A class dedicated to handling the URI-related logic.
+2. **ChannelInfo**: A class for managing channel-specific details like `channelId`.
+3. **AuthToken**: A class focused on authentication token management.
+
+By splitting these responsibilities, each class becomes more cohesive and easier to maintain or extend independently.","YES
+
+The previous analysis correctly identifies that the `Realtime` class exhibits characteristics of the Blob code smell. The class is handling three distinct pieces of information: a URI, a channel ID, and an authentication token, which can be considered separate responsibilities. While these elements are related in the context of real-time communication or data streaming, they could be more effectively managed by separating them into smaller, cohesive classes.
+
+Here's why this refactoring makes sense:
+
+1. **Single Responsibility Principle**: Each class should have only one reason to change. By splitting `Realtime` into separate classes like `UriInfo`, `ChannelInfo`, and `AuthToken`, each class focuses on a single responsibility, making the code easier to understand and maintain.
+
+2. **Cohesion**: Smaller classes are more cohesive when they encapsulate related data and behavior. For example, `UriInfo` would exclusively handle URI-related logic, while `ChannelInfo` manages channel-specific details, and `AuthToken` deals with authentication tokens.
+
+3. **Maintainability and Extensibility**: With responsibilities distributed across different classes, changes to one aspect (e.g., how URIs are handled) can be made independently of others, reducing the risk of introducing bugs in unrelated parts of the code.
+
+4. **Reusability**: Smaller classes can potentially be reused in other contexts where only a specific piece of functionality is needed, such as URI handling or authentication token management.
+
+In conclusion, the previous agent's analysis and suggestion to refactor the `Realtime` class into smaller, more cohesive classes are justified and align with best practices for software design.",YES,YES
+7705,phi4,2026-07-11,Blob,Java,git@github.com:apache/incubator-gobblin.git,https://github.com/apache/incubator-gobblin/blob/b0d130757669a5fed7c368d44f23f8a9c0d3ed4a/gobblin-core/src/main/java/org/apache/gobblin/source/workunit/MultiWorkUnitWeightedQueue.java/#L97-L140,WeightedMultiWorkUnit,"  private static class WeightedMultiWorkUnit extends MultiWorkUnit implements Comparable<WeightedMultiWorkUnit> {
+
+    private long weight = 0l;
+
+    /**
+     * Add a new single workUnit to the current workUnits list. Update the weight by adding the weight of the new workUnit.
+     *
+     * @param weight the weight of the newWorkUnit.
+     * @param newWorkUnit the new work unit.
+     */
+    private void addWorkUnit(long weight, WorkUnit newWorkUnit) {
+      this.addWorkUnit(newWorkUnit);
+      this.weight += weight;
+    }
+
+    /**
+     * Compare with the other weightedMultiWorkUnit based on weight.
+     */
+    @Override
+    public int compareTo(WeightedMultiWorkUnit weightedMultiWorkUnit) {
+      return Longs.compare(this.weight, weightedMultiWorkUnit.getWeight());
+    }
+
+    @Override
+    public int hashCode() {
+      final int prime = 31;
+      int result = 1;
+      result = prime * result + (int) (this.weight ^ (this.weight >>> 32));
+      return result;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+      if (!(obj instanceof WeightedMultiWorkUnit)) {
+        return false;
+      }
+      WeightedMultiWorkUnit weightedMultiWorkUnit = (WeightedMultiWorkUnit) obj;
+      return this.weight == weightedMultiWorkUnit.getWeight();
+    }
+
+    public long getWeight() {
+      return this.weight;
+    }
+  }",44,"YES
+
+The `WeightedMultiWorkUnit` class exhibits the Blob code smell because:
+
+1. **Multiple Responsibilities**: It extends `MultiWorkUnit`, inherits its responsibilities, and adds additional logic related to managing weights. This combination of inherited functionality and new features suggests that it is handling more than one responsibility.
+
+2. **Complex Logic**: The class includes methods for adding work units with weight management (`addWorkUnit`), comparison based on weight (`compareTo`), and overrides for `hashCode` and `equals`. These functionalities are interrelated but could be logically separated into different classes or responsibilities.
+
+3. **Cohesion Issues**: The class combines the concept of a multi-work unit with the additional attribute of weight, which might not naturally belong together. This lack of cohesion suggests that splitting the class could improve clarity and maintainability.
+
+To refactor, consider separating concerns by creating distinct classes for managing work units and handling weights, possibly through composition or delegation.","YES
+
+The `WeightedMultiWorkUnit` class exhibits the Blob code smell because:
+
+1. **Multiple Responsibilities**: It extends `MultiWorkUnit`, inherits its responsibilities, and adds additional logic related to managing weights. This combination of inherited functionality and new features suggests that it is handling more than one responsibility.
+
+2. **Complex Logic**: The class includes methods for adding work units with weight management (`addWorkUnit`), comparison based on weight (`compareTo`), and overrides for `hashCode` and `equals`. These functionalities are interrelated but could be logically separated into different classes or responsibilities.
+
+3. **Cohesion Issues**: The class combines the concept of a multi-work unit with the additional attribute of weight, which might not naturally belong together. This lack of cohesion suggests that splitting the class could improve clarity and maintainability.
+
+To refactor, consider separating concerns by creating distinct classes for managing work units and handling weights, possibly through composition or delegation.","YES
+
+The analysis provided by the previous agent correctly identifies that the `WeightedMultiWorkUnit` class exhibits characteristics of the Blob code smell. Here are the key points supporting this conclusion:
+
+1. **Multiple Responsibilities**: The class indeed combines responsibilities from its superclass `MultiWorkUnit` with additional logic related to weight management. This dual role indicates that it is handling more than one responsibility, which is a hallmark of the Blob code smell.
+
+2. **Complex Logic**: The class includes several methods (`addWorkUnit`, `compareTo`, `hashCode`, and `equals`) that handle different aspects of its functionality. These could be logically separated into distinct classes or responsibilities to improve clarity and maintainability.
+
+3. **Cohesion Issues**: By combining the concept of a multi-work unit with weight management, the class lacks cohesion. The responsibilities related to work units and weights do not naturally belong together in one class, suggesting that splitting them would enhance the design.
+
+To refactor, consider creating separate classes for managing work units and handling weights. For example, you could have a `WorkUnitManager` class responsible for adding and managing work units and a `WeightedEntity` class or interface to handle weight-related logic. This separation can be achieved through composition or delegation, allowing each class to focus on a single responsibility.
+
+Overall, the previous agent's detection of the Blob code smell is justified, and their suggested approach to refactoring aligns with best practices for improving software design.",YES,YES
+14038,phi4,2026-07-11,Blob,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-hadoop-queue/src/main/java/org/apache/eagle/hadoop/queue/model/scheduler/SchedulerInfo.java/#L24-L83,JsonSerialize,"@JsonSerialize(include = JsonSerialize.Inclusion.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class SchedulerInfo {
+    private String type;
+    private double capacity;
+    private double usedCapacity;
+    private double maxCapacity;
+    private String queueName;
+    private Queues queues;
+
+    public Queues getQueues() {
+        return queues;
+    }
+
+    public void setQueues(Queues queues) {
+        this.queues = queues;
+    }
+
+
+    public double getUsedCapacity() {
+        return usedCapacity;
+    }
+
+    public void setUsedCapacity(double usedCapacity) {
+        this.usedCapacity = usedCapacity;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public double getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(double capacity) {
+        this.capacity = capacity;
+    }
+
+    public double getMaxCapacity() {
+        return maxCapacity;
+    }
+
+    public void setMaxCapacity(double maxCapacity) {
+        this.maxCapacity = maxCapacity;
+    }
+
+    public String getQueueName() {
+        return queueName;
+    }
+
+    public void setQueueName(String queueName) {
+        this.queueName = queueName;
+    }
+
+}",60,"YES
+
+The `SchedulerInfo` class exhibits characteristics of the Blob code smell. It is responsible for holding various attributes related to scheduling, such as type, capacity metrics (capacity, usedCapacity, maxCapacity), queueName, and queues. The presence of multiple fields that are conceptually distinct suggests that this class has taken on too many responsibilities.
+
+- **Conceptual Distinction**: The attributes like `type`, `queueName`, and `queues` pertain to the identity and organization of the scheduler, while `capacity`, `usedCapacity`, and `maxCapacity` relate to resource management. These are separate concerns that could be handled by different classes.
+  
+- **Lack of Cohesion**: The class mixes information about both scheduling queues and capacity metrics without a clear single responsibility, indicating low cohesion.
+
+To refactor this, consider splitting the responsibilities into smaller classes:
+
+1. **SchedulerIdentity**: Handle attributes related to the scheduler's identity (`type`, `queueName`).
+2. **SchedulerCapacity**: Manage resource-related data (`capacity`, `usedCapacity`, `maxCapacity`).
+3. **QueuesInfo**: Encapsulate information about queues.
+
+This separation will improve maintainability, readability, and adherence to the Single Responsibility Principle (SRP).","YES
+
+The `SchedulerInfo` class exhibits characteristics of the Blob code smell. It is responsible for holding various attributes related to scheduling, such as type, capacity metrics (capacity, usedCapacity, maxCapacity), queueName, and queues. The presence of multiple fields that are conceptually distinct suggests that this class has taken on too many responsibilities.
+
+- **Conceptual Distinction**: The attributes like `type`, `queueName`, and `queues` pertain to the identity and organization of the scheduler, while `capacity`, `usedCapacity`, and `maxCapacity` relate to resource management. These are separate concerns that could be handled by different classes.
+  
+- **Lack of Cohesion**: The class mixes information about both scheduling queues and capacity metrics without a clear single responsibility, indicating low cohesion.
+
+To refactor this, consider splitting the responsibilities into smaller classes:
+
+1. **SchedulerIdentity**: Handle attributes related to the scheduler's identity (`type`, `queueName`).
+2. **SchedulerCapacity**: Manage resource-related data (`capacity`, `usedCapacity`, `maxCapacity`).
+3. **QueuesInfo**: Encapsulate information about queues.
+
+This separation will improve maintainability, readability, and adherence to the Single Responsibility Principle (SRP).","YES
+
+The analysis provided correctly identifies that the `SchedulerInfo` class exhibits characteristics of the Blob code smell. The class indeed has taken on multiple responsibilities by combining attributes related to both the identity/organization of the scheduler and its resource management aspects into a single class.
+
+- **Conceptual Distinction**: The detection rightly notes that there are distinct concepts within the class: scheduling-related attributes (`type`, `queueName`, `queues`) and capacity-related metrics (`capacity`, `usedCapacity`, `maxCapacity`). These should logically be handled by separate classes to reflect their different responsibilities.
+
+- **Lack of Cohesion**: The current design mixes unrelated concerns, which is a hallmark of low cohesion. This can lead to difficulties in maintaining the code as it grows because changes in one area might inadvertently affect others.
+
+The proposed refactoring approach aligns well with best practices:
+
+1. **SchedulerIdentity Class**: Focuses on attributes related to the scheduler's identity and organization.
+2. **SchedulerCapacity Class**: Manages capacity-related data, ensuring that all resource management logic is encapsulated here.
+3. **QueuesInfo Class**: Handles details specific to queues, separating it from other responsibilities.
+
+This refactoring will enhance maintainability, readability, and adherence to the Single Responsibility Principle (SRP), making each class more focused and easier to manage independently. Overall, the detection by the previous agent is correct and justified.",YES,YES

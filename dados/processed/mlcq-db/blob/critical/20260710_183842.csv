@@ -1,0 +1,16 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+10719,Phi-4,2026-07-10 18:38:48,blob,Java,git@github.com:apache/openejb.git,https://github.com/apache/openejb/blob/f10c077ade927d73bdbd9ed4cc28b79f58a1cd66/openejb/container/openejb-core/src/main/java/org/apache/openejb/cdi/CurrentCreationalContext.java/#L24-L38,CurrentCreationalContext,"public final class CurrentCreationalContext<T> {
+    private final ThreadLocal<CreationalContext<T>> creationalContext = new ThreadLocal<CreationalContext<T>>();
+
+    public CreationalContext<T> get() {
+        return creationalContext.get();
+    }
+
+    public void set(CreationalContext<T> value) {
+        creationalContext.set(value);
+    }
+
+    public void remove() {
+        creationalContext.remove();
+    }
+}",15

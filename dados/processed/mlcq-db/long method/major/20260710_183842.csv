@@ -1,0 +1,151 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+11226,Phi-4,2026-07-10 18:38:46,long method,Java,git@github.com:apache/vxquery.git,https://github.com/apache/vxquery/blob/5d1175d2cb04a54ba751295f2ac67daec38bf723/vxquery-core/src/main/java/org/apache/vxquery/runtime/functions/type/SequenceTypeMatcher.java/#L156-L184,matchesAllInstances,"    public boolean matchesAllInstances(SequenceType testST) {
+        Quantifier stq = sequenceType.getQuantifier();
+        ItemType it = sequenceType.getItemType();
+        if (stq.isSubQuantifier(testST.getQuantifier())) {
+            if (it instanceof AnyItemType) {
+                return true;
+            } else if (it.isAtomicType() && testST.getItemType().isAtomicType()) {
+                AtomicType ait = (AtomicType) it;
+                AtomicType testIT = (AtomicType) testST.getItemType();
+                if (BuiltinTypeRegistry.INSTANCE.isBuiltinTypeId(testIT.getTypeId())) {
+                    SchemaType vType = BuiltinTypeRegistry.INSTANCE.getSchemaTypeById(testIT.getTypeId());
+                    while (vType != null && vType.getTypeId() != ait.getTypeId()) {
+                        vType = vType.getBaseType();
+                    }
+                    return vType != null;
+                }
+            } else if (it instanceof NodeType && testST.getItemType() instanceof NodeType) {
+                NodeType nt = (NodeType) it;
+                NodeKind kind = nt.getNodeKind();
+                NodeType testNT = (NodeType) testST.getItemType();
+                NodeKind testKind = testNT.getNodeKind();
+                if (kind == NodeKind.ANY || kind == testKind) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    }",29
+5727,Phi-4,2026-07-10 18:38:46,long method,Java,git@github.com:eclipse/kapua.git,https://github.com/eclipse/kapua/blob/11e610c657f7e473b52882833e33a2261bd3d67d/console/module/device/src/main/java/org/eclipse/kapua/app/console/module/device/client/device/bundles/DeviceTabBundles.java/#L111-L132,onRender,"    @Override
+    protected void onRender(Element parent, int index) {
+        super.onRender(parent, index);
+        setLayout(new FitLayout());
+        setBorders(false);
+
+        // init components
+        initToolBar();
+        initGrid();
+
+        ContentPanel devicesBundlesPanel = new ContentPanel();
+        devicesBundlesPanel.setBorders(false);
+        devicesBundlesPanel.setBodyBorder(true);
+        devicesBundlesPanel.setHeaderVisible(false);
+        devicesBundlesPanel.setLayout(new FitLayout());
+        devicesBundlesPanel.setScrollMode(Scroll.AUTO);
+        devicesBundlesPanel.setTopComponent(toolBar);
+        devicesBundlesPanel.add(grid);
+
+        add(devicesBundlesPanel);
+        initialized = true;
+    }",22
+9276,Phi-4,2026-07-10 18:38:46,long method,Java,git@github.com:apache/incubator-hudi.git,https://github.com/apache/incubator-hudi/blob/194d904c99ebd013af55eac7509e3e79193dce77/hoodie-client/src/main/java/com/uber/hoodie/HoodieWriteClient.java/#L928-L957,finishRestore,"  private void finishRestore(final Timer.Context context, Map<String, List<HoodieRollbackStat>> commitToStats,
+      List<String> commitsToRollback, final String startRestoreTime, final String restoreToInstant) throws IOException {
+    HoodieTable<T> table = HoodieTable.getHoodieTable(
+        new HoodieTableMetaClient(jsc.hadoopConfiguration(), config.getBasePath(), true), config, jsc);
+    Optional<Long> durationInMs = Optional.empty();
+    Long numFilesDeleted = 0L;
+    for (Map.Entry<String, List<HoodieRollbackStat>> commitToStat : commitToStats.entrySet()) {
+      List<HoodieRollbackStat> stats = commitToStat.getValue();
+      numFilesDeleted = stats.stream().mapToLong(stat -> stat.getSuccessDeleteFiles().size())
+          .sum();
+    }
+    if (context != null) {
+      durationInMs = Optional.of(metrics.getDurationInMs(context.stop()));
+      metrics.updateRollbackMetrics(durationInMs.get(), numFilesDeleted);
+    }
+    HoodieRestoreMetadata restoreMetadata = AvroUtils
+        .convertRestoreMetadata(startRestoreTime, durationInMs, commitsToRollback, commitToStats);
+    table.getActiveTimeline().saveAsComplete(
+        new HoodieInstant(true, HoodieTimeline.RESTORE_ACTION, startRestoreTime),
+        AvroUtils.serializeRestoreMetadata(restoreMetadata));
+    logger.info(""Commits "" + commitsToRollback + "" rollback is complete. Restored dataset to "" + restoreToInstant);
+
+    if (!table.getActiveTimeline().getCleanerTimeline().empty()) {
+      logger.info(""Cleaning up older restore meta files"");
+      // Cleanup of older cleaner meta files
+      // TODO - make the commit archival generic and archive rollback metadata
+      FSUtils.deleteOlderRollbackMetaFiles(fs, table.getMetaClient().getMetaPath(),
+          table.getActiveTimeline().getRestoreTimeline().getInstants());
+    }
+  }",30
+3102,Phi-4,2026-07-10 18:38:46,long method,Java,git@github.com:yandex/graphouse.git,https://github.com/yandex/graphouse/blob/7ba79dd830b7d4a631a15cb8b49f1e8e6ff30fea/src/main/java/ru/yandex/market/graphouse/retention/ClickHouseRetentionProvider.java/#L51-L62,getIntArray,"    private static int[] getIntArray(String string) {
+        if (string.equals(""[]"")) {
+            return new int[]{};
+        }
+        string = string.substring(1, string.length() - 1);
+        String[] splits = string.split("","");
+        int[] array = new int[splits.length];
+        for (int i = 0; i < splits.length; i++) {
+            array[i] = Integer.parseInt(splits[i]);
+        }
+        return array;
+    }",12
+4247,Phi-4,2026-07-10 18:38:47,long method,Java,git@github.com:eclipse/xtext-extras.git,https://github.com/eclipse/xtext-extras/blob/5634c291880cd46fe2f8e9a47e48ef88b85e8bda/org.eclipse.xtext.common.types/src/org/eclipse/xtext/common/types/access/reflect/ReflectionTypeFactory.java/#L618-L646,createField,"	protected JvmField createField(Field field) {
+		JvmField result;
+		int modifiers = field.getModifiers();
+		if (!field.isEnumConstant()) {
+			result = TypesFactory.eINSTANCE.createJvmField();
+		} else
+			result = TypesFactory.eINSTANCE.createJvmEnumerationLiteral();
+		String fieldName = field.getName();
+		result.internalSetIdentifier(field.getDeclaringClass().getName() + ""."" + fieldName);
+		result.setSimpleName(fieldName);
+		result.setFinal(Modifier.isFinal(modifiers));
+		result.setStatic(Modifier.isStatic(modifiers));
+		result.setTransient(Modifier.isTransient(modifiers));
+		result.setVolatile(Modifier.isVolatile(modifiers));
+		setVisibility(result, modifiers);
+		Type fieldType = null;
+		try {
+			fieldType = field.getGenericType();
+		} catch (GenericSignatureFormatError error) {
+			logSignatureFormatError(field.getDeclaringClass());
+			fieldType = field.getType();
+		} catch (MalformedParameterizedTypeException error) {
+			logSignatureFormatError(field.getDeclaringClass());
+			fieldType = field.getType();
+		}
+		result.setType(createTypeReference(fieldType));
+		createAnnotationValues(field, result);
+		return result;
+	}",29
+10900,Phi-4,2026-07-10 18:38:47,long method,Java,git@github.com:apache/incubator-batchee.git,https://github.com/apache/incubator-batchee/blob/d4ad6b76d3013a7eb74fbe062aeac305215d6a36/jbatch/src/main/java/org/apache/batchee/container/impl/controller/chunk/ChunkStepController.java/#L1015-L1042,positionWriterAtCheckpoint,"    private void positionWriterAtCheckpoint() {
+        writerChkptDK = new CheckpointDataKey(jobExecutionImpl.getJobInstance().getInstanceId(), step.getId(), CheckpointType.WRITER);
+
+        CheckpointData writerData = persistenceManagerService.getCheckpointData(writerChkptDK);
+        try {
+            // check for data in backing store
+            if (writerData != null) {
+                byte[] writertoken = writerData.getRestartToken();
+                TCCLObjectInputStream writerOIS;
+                try {
+                    writerProxy.open((Serializable) dataRepresentationService.toJavaRepresentation(writertoken));
+                } catch (Exception ex) {
+                    // is this what I should be throwing here?
+                    throw new BatchContainerServiceException(""Cannot read the checkpoint data for ["" + step.getId() + ""]"", ex);
+                }
+            } else {
+                // no chkpt data exists in the backing store
+                writerData = null;
+                try {
+                    writerProxy.open(null);
+                } catch (Exception ex) {
+                    throw new BatchContainerServiceException(""Cannot open the step ["" + step.getId() + ""]"", ex);
+                }
+            }
+        } catch (ClassCastException e) {
+            throw new IllegalStateException(""Expected CheckpointData but found"" + writerData);
+        }
+    }",28

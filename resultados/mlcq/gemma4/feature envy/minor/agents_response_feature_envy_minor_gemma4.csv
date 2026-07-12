@@ -1,0 +1,468 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?,2° - Detection,2° - Evaluation,2° - Detected smell?,2° - Evaluator agrees?,3° - Detection,3° - Evaluation,3° - Detected smell?,3° - Evaluator agrees?
+4102,gemma4,2026-07-10,Feature Envy,Java,git@github.com:google/error-prone-javac.git,https://github.com/google/error-prone-javac/blob/a53d069bbdb2c60232ed3811c19b65e41c3e60e0/src/jdk.javadoc/share/classes/com/sun/tools/javadoc/main/DocletInvoker.java/#L303-L357,invoke,"    private Object invoke(String methodName, Object returnValueIfNonExistent,
+                          Class<?>[] paramTypes, Object[] params)
+        throws DocletInvokeException {
+            Method meth;
+            try {
+                meth = docletClass.getMethod(methodName, paramTypes);
+            } catch (NoSuchMethodException exc) {
+                if (returnValueIfNonExistent == null) {
+                    messager.error(Messager.NOPOS, ""main.doclet_method_not_found"",
+                                   docletClassName, methodName);
+                    throw new DocletInvokeException();
+                } else {
+                    return returnValueIfNonExistent;
+                }
+            } catch (SecurityException exc) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_not_accessible"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            if (!Modifier.isStatic(meth.getModifiers())) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_must_be_static"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            ClassLoader savedCCL =
+                Thread.currentThread().getContextClassLoader();
+            try {
+                if (appClassLoader != null) // will be null if doclet class provided via API
+                    Thread.currentThread().setContextClassLoader(appClassLoader);
+                return meth.invoke(null , params);
+            } catch (IllegalArgumentException | NullPointerException exc) {
+                messager.error(Messager.NOPOS, ""main.internal_error_exception_thrown"",
+                               docletClassName, methodName, exc.toString());
+                throw new DocletInvokeException();
+            } catch (IllegalAccessException exc) {
+                messager.error(Messager.NOPOS, ""main.doclet_method_not_accessible"",
+                               docletClassName, methodName);
+                throw new DocletInvokeException();
+            }
+            catch (InvocationTargetException exc) {
+                Throwable err = exc.getTargetException();
+                if (apiMode)
+                    throw new ClientCodeException(err);
+                if (err instanceof java.lang.OutOfMemoryError) {
+                    messager.error(Messager.NOPOS, ""main.out.of.memory"");
+                } else {
+                    messager.error(Messager.NOPOS, ""main.exception_thrown"",
+                               docletClassName, methodName, exc.toString());
+                    exc.getTargetException().printStackTrace(System.err);
+                }
+                throw new DocletInvokeException();
+            } finally {
+                Thread.currentThread().setContextClassLoader(savedCCL);
+            }
+    }",55,"NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts too frequently with the data or methods of another class that should logically own that behavior. This method is highly technical and infrastructural; its primary interactions are with Java reflection mechanisms (`docletClass.getMethod`, `meth.invoke`), standard utility APIs (like thread context class loaders), and logging/error reporting utilities (`messager`). These interactions are necessary for the function's core purpose (invoking methods via reflection and handling associated errors) and do not demonstrate an inappropriate reliance on the internal state or domain logic of a separate business entity that should encapsulate that behavior.","NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts too frequently with the data or methods of another class that should logically own that behavior. This method is highly technical and infrastructural; its primary interactions are with Java reflection mechanisms (`docletClass.getMethod`, `meth.invoke`), standard utility APIs (like thread context class loaders), and logging/error reporting utilities (`messager`). These interactions are necessary for the function's core purpose (invoking methods via reflection and handling associated errors) and do not demonstrate an inappropriate reliance on the internal state or domain logic of a separate business entity that should encapsulate that behavior.",YES,NO,YES,,,,,,,,
+10396,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-jpm-spark-history/src/main/java/org/apache/eagle/jpm/spark/history/status/JobHistoryZKStateManager.java/#L103-L133,resetApplications,"    public void resetApplications() {
+        String jobPath = zkRoot + ""/jobs"";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + ""/"" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes(""UTF-8""));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error(""fail to read unprocessed job"", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error(""fail to read unprocessed jobs"", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error(""fail to release lock"", e);
+            }
+        }
+    }",31,"YES
+The code exhibits Feature Envy because the `resetApplications()` method, while intended as an orchestrator, contains complex business logic that is highly coupled to the state management and data interaction rules of a single domain entity (the application job represented by `path`).
+
+Instead of simply coordinating external calls, the method encapsulates the entire lifecycle logic for processing one job's status:
+1. Checking existence (`curator.checkExists().forPath(path)`).
+2. Reading the current state/status (`new String(curator.getData().forPath(path))`).
+3. Applying a business rule (checking if status is not `INIT`).
+4. Writing the new state (`curator.setData().forPath(path, ...)`).
+
+This sequence of actions—the specific logic for determining and setting an application's initial state—is a cohesive responsibility that belongs to a dedicated service or domain object responsible for managing job states (e.g., `ApplicationStateService`). By embedding this multi-step interaction pattern within the main loop, the orchestrator class is too intimately involved in the internal mechanics of the resource it is supposed to be merely coordinating. This high degree of coupling suggests that the method ""envies"" the encapsulation and behavior management that should reside on the job state itself.","NO
+The code does not contain the Feature Envy smell.
+
+Feature Envy occurs when a method uses data or methods of another class more than its own. In this case, the `resetApplications` method is acting as an orchestrator. While it interacts heavily with the external dependency (`curator`, the Zookeeper client), these interactions are necessary because the *responsibility* of coordinating the multi-step process (list children -> check existence -> read status -> write new status) inherently requires calling multiple low-level API methods provided by the `curator` object. The method is not secretly implementing business logic that belongs to a different domain or class; rather, it is executing a defined coordination workflow using an external service interface.","NO.
+
+The previous agent's analysis is incorrect because it confuses necessary interaction with an external service dependency (`CuratorClient`) with the actual violation of the Feature Envy smell. While it is true that `curator` is a required external interface, the problem here is not merely the *use* of the API, but the **encapsulation and location of the business logic**.
+
+The method `resetApplications()` acts as an orchestrator, which is fine. However, the complex, multi-step process executed inside the loop—the entire logic block responsible for checking existence, reading the status, determining if a change is needed, and writing the new status—is highly coupled to both the specific external API calls *and* the application's state management rules.
+
+This chunk of code:
+1. Takes inputs (a path).
+2. Executes complex logic based on those inputs (check existence, read data, compare status).
+3. Performs side effects (write new data).
+
+This entire block represents a single cohesive business responsibility: **""Resetting the state of one application.""**
+
+By leaving this logic inside `resetApplications()`, the method is forced to know too much about the internal mechanics of Zookeeper interaction *and* the rules for application state transitions. This high degree of coupled, encapsulated behavior (the specific sequence of API calls and conditional checks) should be extracted into a dedicated service or helper method that handles the logic for a single resource instance.
+
+### Correction:
+The responsibility for processing a single job's status (`jobPath + ""/"" + appId`) needs to be extracted from the main orchestration loop. This moves the specific business logic away from the general coordination workflow, significantly improving encapsulation and reducing the scope of the ""envy.""
+
+**Refactoring Suggestion:**
+1. Create a helper method (or ideally, a dedicated `ApplicationStateService` class) that accepts the full path (`path`) and handles the entire read/check/write sequence for that single application.
+2. The main `resetApplications()` method then only iterates and calls this encapsulated helper function.
+
+This refactoring moves the detailed data interaction logic into its proper domain boundary, making the calling code cleaner and adhering better to separation of concerns principles, which is the underlying goal when addressing Feature Envy in a service context.",NO,NO,"YES
+The code exhibits Feature Envy because the `resetApplications()` method, while intended as an orchestrator, contains complex business logic that is highly coupled to the state management and data interaction rules of a single domain entity (the application job represented by `path`).
+
+Instead of simply coordinating external calls, the method encapsulates the entire lifecycle logic for processing one job's status:
+1. Checking existence (`curator.checkExists().forPath(path)`).
+2. Reading the current state/status (`new String(curator.getData().forPath(path))`).
+3. Applying a business rule (checking if status is not `INIT`).
+4. Writing the new state (`curator.setData().forPath(path, ...)`).
+
+This sequence of actions—the specific logic for determining and setting an application's initial state—is a cohesive responsibility that belongs to a dedicated service or domain object responsible for managing job states (e.g., `ApplicationStateService`). By embedding this multi-step interaction pattern within the main loop, the orchestrator class is too intimately involved in the internal mechanics of the resource it is supposed to be merely coordinating. This high degree of coupling suggests that the method ""envies"" the encapsulation and behavior management that should reside on the job state itself.",YES,YES,YES,,,,
+14490,gemma4,2026-07-10,Feature Envy,Java,git@github.com:Microsoft/project-rome.git,https://github.com/Microsoft/project-rome/blob/0bcfbd6e1a7e69ec5832740640d7fb9945a1125f/Android/samples/graphnotificationssample/app/src/main/java/com/microsoft/connecteddevices/graphnotifications/ConnectedDevicesManager.java/#L197-L239,setNotificationRegistration,"    public synchronized void setNotificationRegistration(final String token) {
+        // Get the NotificationRegistrationManager from the platform
+        ConnectedDevicesNotificationRegistrationManager registrationManager = mPlatform.getNotificationRegistrationManager();
+
+        // Create a NotificationRegistration obect to store all notification information
+        ConnectedDevicesNotificationRegistration registration = new ConnectedDevicesNotificationRegistration();
+        registration.setType(ConnectedDevicesNotificationType.FCM);
+        registration.setToken(token);
+        registration.setAppId(Secrets.FCM_SENDER_ID);
+        registration.setAppDisplayName(""GraphNotificationsSample"");
+
+        Log.i(TAG, ""Completing the RomeNotificationReceiver operation with token: "" + token);
+
+        // For each prepared account, register for notifications
+        for (final Account account : mAccounts) {
+            registrationManager.registerForAccountAsync(account.getAccount(), registration)
+                    .whenCompleteAsync((Boolean success, Throwable throwable) -> {
+                        if (throwable != null) {
+                            Log.e(TAG, ""Exception encountered in registerForAccountAsync"", throwable);
+                        } else if (!success) {
+                            Log.e(TAG, ""Failed to register account "" + account.getAccount().getId() + "" for cloud notifications!"");
+                        } else {
+                            Log.i(TAG, ""Successfully registered account "" + account.getAccount().getId() + "" for cloud notifications"");
+                        }
+                    });
+        }
+
+        // The two cases of receiving a new notification token are:
+        // 1. A notification registration is asked for and now it is available. In this case there is a pending promise that was made
+        //    at the time of requesting the information. It now needs to be completed.
+        // 2. The account is already registered but for whatever reason the registration changes (GCM/FCM gives the app a new token)
+        //
+        // In order to most cleanly handle both cases set the new notification information and then trigger a re registration of all accounts
+        // that are in good standing.
+        RomeNotificationReceiver.setNotificationRegistration(registration);
+
+        // For all the accounts which have been prepared successfully, perform SDK registration
+        for (Account account : mAccounts) {
+            if (account.getRegistrationState() == AccountRegistrationState.IN_APP_CACHE_AND_SDK_CACHE) {
+                account.registerAccountWithSdkAsync();
+            }
+        }
+    }",43,"YES
+The code exhibits Feature Envy because the method spends significant effort interacting with the functionality of external classes (`ConnectedDevicesNotificationRegistrationManager` and `Account`) rather than solely utilizing the encapsulated data or methods of the class containing `setNotificationRegistration`. The core business logic—registering accounts for notifications and checking/triggering SDK registration based on account state—is delegated to these external types. This suggests that the responsibilities related to ""account management"" and ""notification service interaction"" might belong in a dedicated service layer or manager object, rather than being orchestrated within this method's class scope.","YES
+The code exhibits Feature Envy because the method spends significant effort interacting with the functionality of external classes (`ConnectedDevicesNotificationRegistrationManager` and `Account`) rather than solely utilizing the encapsulated data or methods of the class containing `setNotificationRegistration`. The core business logic—registering accounts for notifications and checking/triggering SDK registration based on account state—is delegated to these external types. This suggests that the responsibilities related to ""account management"" and ""notification service interaction"" might belong in a dedicated service layer or manager object, rather than being orchestrated within this method's class scope.",YES,YES,YES,,,,,,,,
+3714,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/uima-uimaj.git,https://github.com/apache/uima-uimaj/blob/e79c33b5a3e4c25afb407e68e98df1829a68e5a7/uimaj-core/src/main/java/org/apache/uima/impl/ChildUimaContext_impl.java/#L101-L103,getInstrumentationFacility,"  public InstrumentationFacility getInstrumentationFacility() {
+    return getRootContext().getInstrumentationFacility();
+  }",3,"YES
+The code exhibits Feature Envy because the method's entire purpose is to access data (`InstrumentationFacility`) that is owned, managed, and retrieved exclusively by another class (`RootContext`). The responsibility for knowing *how* to obtain this specific piece of context information belongs within `RootContext`. By placing this accessor in an external class, you are creating a structural coupling issue where the method ""envies"" the internal state access mechanism of `RootContext`.
+
+**Refactoring Principle:** The logic for retrieving the facility should reside inside the `RootContext` class itself. If another service needs this information, it should either call the getter directly on `RootContext` (if that is acceptable encapsulation breach) or, ideally, the calling class should be restructured to receive the necessary data object from a higher-level service rather than accessing internal state via an intermediary wrapper.","NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method uses data or methods of another class *more* than its own. In this example, the method is simply performing a direct getter wrapper pattern: it retrieves an external context object (`getRootContext()`) and immediately calls a specific getter on that object. This is standard delegation and does not imply that complex business logic has been misplaced from the `RootContext` class; it merely accesses data exposed by another class.","NO
+The previous agent is incorrect because they are too restrictive in their definition of Feature Envy (FE). While the code snippet is simple delegation, the core principle of FE is about **where the responsibility for accessing data resides**, not merely how complex the business logic is.
+
+**What is wrong:** The agent dismisses the smell by claiming that because the method is a ""direct getter wrapper pattern,"" it does not imply misplaced logic. However, if `InstrumentationFacility` and its retrieval mechanism are fundamentally part of the context managed by `RootContext`, then having this accessor method exist in an external class suggests that the responsibility for providing this specific piece of information has been inappropriately pulled out.
+
+**What to correct:** This code is a textbook example of needing refactoring toward encapsulation, which aligns with the spirit of Feature Envy. The responsibility for knowing how to get the `InstrumentationFacility` should reside within the class that owns or manages that context (`RootContext`).
+
+The ideal correction would be to either:
+1.  **Move the method:** If this class is acting as a proxy/wrapper, it might signal that its responsibilities are too broad. The accessor logic belongs in `RootContext`.
+2.  **Use an interface/Composition:** If the external class *must* expose this getter, then the current structure is acceptable, but if the goal is to improve encapsulation and reduce coupling, the calling class should ideally receive the facility directly from a higher-level service or construct it internally rather than relying on accessing another object's internal state via a specific getter.
+
+By stating that ""standard delegation"" negates FE, the agent misunderstands that FE detects structural coupling issues, regardless of whether the logic is complex or simple. The dependency structure itself is the smell.",NO,NO,"YES
+The code exhibits Feature Envy because the method's entire purpose is to access data (`InstrumentationFacility`) that is owned, managed, and retrieved exclusively by another class (`RootContext`). The responsibility for knowing *how* to obtain this specific piece of context information belongs within `RootContext`. By placing this accessor in an external class, you are creating a structural coupling issue where the method ""envies"" the internal state access mechanism of `RootContext`.
+
+**Refactoring Principle:** The logic for retrieving the facility should reside inside the `RootContext` class itself. If another service needs this information, it should either call the getter directly on `RootContext` (if that is acceptable encapsulation breach) or, ideally, the calling class should be restructured to receive the necessary data object from a higher-level service rather than accessing internal state via an intermediary wrapper.",YES,YES,YES,,,,
+10976,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/felix.git,https://github.com/apache/felix/blob/a132994b250751d4ba3b115ee070ba397d9840ca/webconsole/src/main/java/org/apache/felix/webconsole/internal/core/ServicesServlet.java/#L342-L374,writeJSON,"    private void writeJSON( final Writer pw, final ServiceReference service, final boolean fullDetails, final Locale locale, final String filter )
+            throws IOException
+    {
+        final ServiceReference[] allServices = this.getServices(filter);
+        final String statusLine = getStatusLine( allServices );
+
+        final ServiceReference[] services = ( service != null ) ? new ServiceReference[]
+                { service } : allServices;
+
+                final JSONWriter jw = new JSONWriter( pw );
+
+                jw.object();
+
+                jw.key( ""status"" );
+                jw.value( statusLine );
+
+                jw.key( ""serviceCount"" );
+                jw.value( allServices.length );
+
+                jw.key( ""data"" );
+
+                jw.array();
+
+                for ( int i = 0; i < services.length; i++ )
+                {
+                    serviceInfo( jw, services[i], fullDetails || service != null, locale );
+                }
+
+                jw.endArray();
+
+                jw.endObject();
+
+    }",33,"YES
+The code exhibits Feature Envy. The method `writeJSON` (in its containing class) is responsible for orchestrating the JSON serialization of service data. However, the core logic—specifically within the call to `serviceInfo(jw, services[i], ...)` inside the loop—requires deep knowledge of how a `ServiceReference` object must be formatted and what specific details it contains (e.g., name, version, status). By containing this serialization logic, the class that owns `writeJSON` is interacting more heavily with the internal structure and methods of `ServiceReference` than it should. The responsibility for knowing *how* a service reference translates into its JSON representation belongs naturally to the `ServiceReference` class itself, violating encapsulation and creating an unnecessary dependency on the object's internal details from the calling method.","NO
+The method does not exhibit Feature Envy. The primary logic flow involves using internal methods (`this.getServices`, `getStatusLine`) to gather data, followed by utilizing external utility classes (`JSONWriter`) for formatting/serialization. While it processes instances of `ServiceReference` objects, the core responsibility of determining which services are available and how the status line is generated remains within the class itself (using `this`). The method acts as an orchestrator responsible for combining internal data structures into a final JSON format, rather than repeatedly calling or relying on deep private state/methods of another object to perform its main logic.","NO
+
+The previous agent's analysis is incorrect because it underestimates the coupling introduced by the processing of `ServiceReference` objects within the loop structure. While the method acts as an orchestrator, its core logic relies on repeatedly accessing and extracting data from multiple instances of `ServiceReference`. This repeated interaction with the internal details or methods of another class ($\text{ServiceReference}$) is a classic symptom of Feature Envy.
+
+### What is wrong:
+
+The violation occurs within the loop structure that calls `serviceInfo(jw, services[i], ...)`:
+
+1.  **Hidden Dependency:** Although `serviceInfo` is an internal helper method (`this.serviceInfo`), its implementation must necessarily interact deeply with the state and methods of the passed `ServiceReference` object to extract details (name, version, status, etc.) necessary for JSON serialization.
+2.  **Violation Pattern:** The class containing `writeJSON` ($\text{Class A}$) is exhibiting envy because it needs to know *how* to format or retrieve service-specific data from the $\text{ServiceReference}$ object ($\text{Class B}$). If this extraction logic becomes complex (e.g., checking multiple fields, formatting dates, handling nulls), $\text{Class A}$ is violating encapsulation and becoming overly dependent on $\text{Class B}$'s internal structure.
+
+### What to correct:
+
+The responsibility of knowing *how* a `ServiceReference` should be represented in JSON format belongs to the `ServiceReference` class itself. The goal is to make the `ServiceReference` object responsible for its own serialization details.
+
+**Refactoring Strategy (Move Method/Responsibility):**
+
+1.  **Modify `ServiceReference`:** Add a method to `ServiceReference` that handles its own JSON representation logic, taking the necessary context (like `JSONWriter jw` and `fullDetails`) as arguments.
+    *   *Example:* Change the signature of the helper function call from:
+        ```java
+        serviceInfo(jw, services[i], fullDetails || service != null, locale);
+        ```
+        To something that utilizes a method on the object itself:
+        ```java
+        services[i].writeToJsonDetail(jw, fullDetails || service != null, locale);
+        ```
+
+2.  **Refactor `serviceInfo`:** The logic currently inside `this.serviceInfo(...)` should be moved into the new `writeToJsonDetail()` method within the `ServiceReference` class.
+
+This refactoring ensures that $\text{Class A}$ simply delegates the task of serialization to the object it is processing, thereby eliminating Feature Envy and improving encapsulation.",NO,NO,"YES
+The code exhibits Feature Envy. The method `writeJSON` (in its containing class) is responsible for orchestrating the JSON serialization of service data. However, the core logic—specifically within the call to `serviceInfo(jw, services[i], ...)` inside the loop—requires deep knowledge of how a `ServiceReference` object must be formatted and what specific details it contains (e.g., name, version, status). By containing this serialization logic, the class that owns `writeJSON` is interacting more heavily with the internal structure and methods of `ServiceReference` than it should. The responsibility for knowing *how* a service reference translates into its JSON representation belongs naturally to the `ServiceReference` class itself, violating encapsulation and creating an unnecessary dependency on the object's internal details from the calling method.",YES,YES,YES,,,,
+10778,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/jclouds.git,https://github.com/apache/jclouds/blob/c2670079fabe74f163f43fbade0866469f7a84ec/compute/src/main/java/org/jclouds/compute/predicates/OperatingSystemPredicates.java/#L38-L59,isUnix,"   public static Predicate<OperatingSystem> isUnix() {
+      return new Predicate<OperatingSystem>() {
+         @Override
+         public boolean apply(OperatingSystem os) {
+            if (os.getFamily() != null) {
+               switch (os.getFamily()) {
+                  case WINDOWS:
+                     return false;
+               }
+            }
+            for (String toMatch : searchStrings(os))
+               if (toMatch != null && toMatch.toLowerCase().indexOf(""windows"") != -1)
+                  return false;
+            return true;
+         }
+
+         @Override
+         public String toString() {
+            return ""isUnix()"";
+         }
+      };
+   }",22,"YES
+The code exhibits Feature Envy. The utility method `isUnix()` is designed to determine a fundamental characteristic—whether an operating system instance is Unix-like—of the `OperatingSystem` object (`os`). To do this, it must repeatedly call internal methods and access state of that external object (e.g., `os.getFamily()`, `searchStrings(os)`). This high degree of interaction with another class's internals suggests that the responsibility for determining its own Unix status belongs *to* the `OperatingSystem` class itself, not to an external utility function. The logic is intrinsic to the object being analyzed, violating encapsulation and creating a strong coupling between the utility method and the internal structure of `OperatingSystem`.","NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts more frequently with the data or methods of another class than with those of its own class, suggesting the method should be moved to the class it is analyzing.
+
+In this case, the provided method `isUnix()` returns a `Predicate` whose entire purpose is to analyze an external object (`OperatingSystem os`). The logic inside the anonymous inner class (the `apply(os)` method) solely operates on methods and state derived from the input parameter `os`. Since the function's responsibility *is* to inspect another class's data, this high coupling is expected and necessary for its functionality. It is not misplaced responsibility in the sense of a utility method reaching across unrelated boundaries; rather, it is an external validation mechanism operating on a specific type.","NO
+
+The previous agent's analysis is incorrect because it confuses *necessary coupling* with *misplaced responsibility*. While it is true that the method operates on external data, Feature Envy is not merely about using another class's methods; it is about **ownership of the logic**.
+
+### What is wrong:
+
+1.  **Misunderstanding Ownership:** The core issue here is encapsulation and object responsibility. The predicate `isUnix()` determines a fundamental characteristic—the operating system type—of the `OperatingSystem` object itself. When an external utility method repeatedly accesses and processes internal state or behaviors of a single object (`os`), it strongly suggests that the logic belongs *to* that object.
+2.  **The Smell Persists:** By placing this logic in an external utility class, you are creating a ""god function"" that knows too much about `OperatingSystem`'s internals (e.g., knowing how to call `getFamily()` and iterating through the results of `searchStrings(os)`). The responsibility for answering the question, ""Am I Unix?"" belongs logically to the `OperatingSystem` class itself, not a general utility service that happens to process it.
+
+### What needs correction:
+
+The method should be moved into the `OperatingSystem` class (or into a dedicated factory/builder responsible for creating and validating operating systems) because the logic is an intrinsic property of the object being analyzed.
+
+**Refactoring Suggestion:**
+
+Instead of having an external utility method that returns a predicate, the `OperatingSystem` class should own this validation logic:
+
+1.  Modify the `OperatingSystem` class to include the core logic (or a simplified version of it).
+2.  The calling code then uses this internal method rather than relying on an external service.
+
+**Example conceptual refactoring:**
+
+If we assume the utility class is responsible for creating or validating OS objects, that responsibility should be contained within the `OperatingSystem` object's definition:
+
+```java
+// In OperatingSystem.java
+public class OperatingSystem {
+    // ... existing fields and methods ...
+
+    /** 
+     * Determines if this instance represents a Unix-like operating system.
+     */
+    public boolean isUnix() {
+        if (this.getFamily() != null) {
+           switch (this.getFamily()) {
+              case WINDOWS:
+                 return false;
+           }
+        }
+        for (String toMatch : searchStrings(this)) {
+            if (toMatch != null && toMatch.toLowerCase().indexOf(""windows"") != -1) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+// The calling code now looks much cleaner and respects encapsulation:
+public static Predicate<OperatingSystem> isUnix() {
+    // We can still use a predicate wrapper if the API requires it, 
+    // but the logic source has been moved.
+    return OperatingSystem::isUnix; 
+}
+```
+
+By moving `isUnix()` into `OperatingSystem`, we enforce that the class responsible for defining OS characteristics is also responsible for validating them, resolving the Feature Envy smell.",NO,NO,"YES
+The code exhibits Feature Envy. The utility method `isUnix()` is designed to determine a fundamental characteristic—whether an operating system instance is Unix-like—of the `OperatingSystem` object (`os`). To do this, it must repeatedly call internal methods and access state of that external object (e.g., `os.getFamily()`, `searchStrings(os)`). This high degree of interaction with another class's internals suggests that the responsibility for determining its own Unix status belongs *to* the `OperatingSystem` class itself, not to an external utility function. The logic is intrinsic to the object being analyzed, violating encapsulation and creating a strong coupling between the utility method and the internal structure of `OperatingSystem`.",YES,YES,YES,,,,
+6250,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/coprocessor/generated/MetaDataProtos.java/#L8189-L8194,parseFrom,"    public static org.apache.phoenix.coprocessor.generated.MetaDataProtos.CreateFunctionRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return PARSER.parseFrom(input, extensionRegistry);
+    }",6,"NO
+The code does not exhibit Feature Envy. This method is a static utility function designed solely for deserialization (`parseFrom`). Its logic involves calling a dedicated parser object (`PARSER`) using provided inputs (`input`, `extensionRegistry`). It does not interact with or rely on the internal state, private data, or complex business methods of any class other than those involved in standard serialization/protobuf handling. Therefore, it is not mistakenly ""envying"" another class's features.","NO
+The code does not exhibit Feature Envy. This method is a static utility function designed solely for deserialization (`parseFrom`). Its logic involves calling a dedicated parser object (`PARSER`) using provided inputs (`input`, `extensionRegistry`). It does not interact with or rely on the internal state, private data, or complex business methods of any class other than those involved in standard serialization/protobuf handling. Therefore, it is not mistakenly ""envying"" another class's features.",YES,NO,YES,,,,,,,,
+11270,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/eagle.git,https://github.com/apache/eagle/blob/7ac9421c2c27d12ae88f001866b4444310fcaa3f/eagle-jpm/eagle-jpm-spark-history/src/main/java/org/apache/eagle/jpm/spark/history/status/JobHistoryZKStateManager.java/#L103-L133,resetApplications,"    public void resetApplications() {
+        String jobPath = zkRoot + ""/jobs"";
+        InterProcessLock lock = new InterProcessReadWriteLock(curator,jobPath).writeLock();
+        try {
+            lock.acquire();
+            (curator.getChildren().forPath(jobPath)).forEach(appId -> {
+                String path = jobPath + ""/"" + appId;
+                try {
+                    if (curator.checkExists().forPath(path) != null) {
+                        String status = new String(curator.getData().forPath(path));
+                        if (!ZKStateConstant.AppStatus.INIT.toString().equals(status)) {
+                            curator.setData().forPath(path, ZKStateConstant.AppStatus.INIT.toString().getBytes(""UTF-8""));
+                        }
+                    }
+                } catch (Exception e) {
+                    LOG.error(""fail to read unprocessed job"", e);
+                    throw new RuntimeException(e);
+                }
+            });
+
+        } catch (Exception e) {
+            LOG.error(""fail to read unprocessed jobs"", e);
+            throw new RuntimeException(e);
+        } finally {
+            try {
+                lock.release();
+            } catch (Exception e) {
+                LOG.error(""fail to release lock"", e);
+            }
+        }
+    }",31,"YES
+The code exhibits Feature Envy because the method `resetApplications()` spends almost all its time calling methods (`checkExists()`, `getData()`, `setData()`) and interacting with the state management features provided by an external object, `curator` (an instance of a ZooKeeper Curator client). The business logic—checking if a node exists, reading its status, comparing it to constants, and then writing a new status—is entirely dependent on the API structure and functionality of the `CuratorClient`.
+
+Instead of encapsulating this state management logic within a dedicated service or object that understands the ""Application State"" domain (which would use the `curator` client internally), the current method acts as an overly coupled orchestrator, making it appear to be envious of the functionalities contained within the `curator` object. The responsibility for executing the application reset workflow should ideally belong to a dedicated ApplicationStateManager or Service class that encapsulates the ZK interaction logic, rather than residing in the calling service.","YES
+The code exhibits Feature Envy because the method `resetApplications()` spends almost all its time calling methods (`checkExists()`, `getData()`, `setData()`) and interacting with the state management features provided by an external object, `curator` (an instance of a ZooKeeper Curator client). The business logic—checking if a node exists, reading its status, comparing it to constants, and then writing a new status—is entirely dependent on the API structure and functionality of the `CuratorClient`.
+
+Instead of encapsulating this state management logic within a dedicated service or object that understands the ""Application State"" domain (which would use the `curator` client internally), the current method acts as an overly coupled orchestrator, making it appear to be envious of the functionalities contained within the `curator` object. The responsibility for executing the application reset workflow should ideally belong to a dedicated ApplicationStateManager or Service class that encapsulates the ZK interaction logic, rather than residing in the calling service.",YES,YES,YES,,,,,,,,
+12800,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/accumulo.git,https://github.com/apache/accumulo/blob/f896c98c2356a52dfa2235d2cc02ae556ab17909/server/base/src/main/java/org/apache/accumulo/server/util/ListVolumesUsed.java/#L61-L75,listZookeeper,"  private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println(""Listing volumes referenced in zookeeper"");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println(""\tVolume : "" + volume);
+
+  }",15,"YES
+
+The method `listZookeeper` exhibits a strong indication of Feature Envy, primarily because it acts as an overly complex orchestrator that dictates a workflow spanning multiple external components and utility classes (`MetadataTableUtil`, and implicitly, logic within `getLogURIs`). Although the dependencies are through static utility methods rather than direct instance state access, the core problem remains: **the method's responsibility is too broad.** It does not encapsulate the domain knowledge required to list zookeeper volumes; instead, it stitches together multiple disparate pieces of functionality (getting root directories, fetching log entries, processing logs) from external sources. This high degree of coordination and dependency on multiple external APIs violates cohesion, making the class responsible for this method highly coupled to the internal implementation details of `MetadataTableUtil` and related components.
+
+**Refactoring Recommendation:** This entire workflow should be encapsulated into a dedicated service object (e.g., `ZookeeperVolumeListerService`). This new service would own the responsibility of coordinating data retrieval from all necessary utilities, hiding this complex dependency chain from the calling code.","YES
+The code exhibits Feature Envy because the method's core logic revolves around interacting with two distinct static methods provided by the external utility class `MetadataTableUtil` (specifically, `getRootTabletDir` and `getRootLogEntries`). The entire flow—from gathering tablet data to fetching log entries—is dictated by calling external dependencies rather than utilizing or manipulating internal state or methods of the class where `listZookeeper` resides. This suggests that the responsibility for orchestrating the listing of zookeeper volumes should potentially be moved into a dedicated service layer, or perhaps even encapsulated within a method on the `MetadataTableUtil` class itself if it were designed to handle complex querying logic.","NO
+
+The previous agent's analysis is incorrect because it misapplies the definition of Feature Envy to static method calls.
+
+**What is wrong:**
+Feature Envy describes a situation where a method repeatedly accesses the *state* or *instance methods* of another class, making it appear as if the method ""envies"" those resources. The smell arises when the method's logic is fundamentally tied to the internal workings of an external object (`otherObject.getData()` and `otherObject.calculate()`).
+
+The provided code uses **static utility methods** (`MetadataTableUtil.getRootTabletDir(context)`). While this certainly indicates high coupling and a violation of encapsulation (the class is too dependent on how `MetadataTableUtil` works), the act of calling static methods does not constitute Feature Envy. The method isn't envying the *state* or instance behavior; it is simply calling external, stateless functions.
+
+**What to correct:**
+The actual problem here is **High Coupling** and a violation of the **Single Responsibility Principle (SRP)**—the `listZookeeper` method is acting as an orchestrator that knows too much about how multiple distinct utilities (`MetadataTableUtil`) work together.
+
+While the suggested refactoring (moving it to a dedicated service layer or encapsulating it within `MetadataTableUtil`) is correct advice for improving architecture, the justification must be changed from ""Feature Envy"" to **High Coupling** or simply stating that the method violates SRP by combining multiple external data retrieval steps.",YES,NO,"NO
+
+The code does not exhibit Feature Envy. Feature Envy specifically describes a situation where a method repeatedly accesses the *state* or *instance methods* of another class, making it seem like the method depends on the internal workings of an external object (e.g., `otherObject.getData()` and `otherObject.calculate()`).
+
+In this case, the dependencies on `MetadataTableUtil` are through **static utility methods** (`MetadataTableUtil.getRootTabletDir(context)` and `MetadataTableUtil.getRootLogEntries(...)`). These calls are stateless functions that perform operations based only on their input parameters (`context`, `result`), rather than accessing or manipulating the internal state of an instance of `MetadataTableUtil`.
+
+The actual architectural smell present is **High Coupling** and a violation of the **Single Responsibility Principle (SRP)**, as this method acts as a complex orchestrator that knows too much about how multiple distinct utility classes must interact to perform its task.","NO.
+
+The previous analysis is **incorrectly dismissive** of Feature Envy because it relies too heavily on a narrow, purely mechanical interpretation (""must be instance state access"") while ignoring the core principle behind the smell: **the method knows too much about external implementation details.**
+
+### What is wrong with the agent's reasoning?
+
+The agent correctly identifies that the dependencies are through static utility methods (`MetadataTableUtil.*`). However, this observation is used to dismiss the possibility of Feature Envy entirely. This is a flawed generalization.
+
+While FE typically involves instance state access (e.g., `otherObject.getData()`), the underlying problem it signals is **cohesion violation**—the method is stitching together logic from multiple disparate sources that should ideally be encapsulated within a single domain object or service responsible for the entire workflow.
+
+In this case, `listZookeeper` acts as an orchestrator that:
+1. Calls `MetadataTableUtil` to get root directory info (Domain Logic 1).
+2. Calls `MetadataTableUtil` again to fetch log entries (Domain Logic 2).
+3. Uses a helper method (`getLogURIs`) which likely contains logic specific to how logs are structured and translated into URIs, potentially involving domain knowledge about the log format.
+
+The fact that these interactions require multiple calls to different utility methods, all within one single method body, confirms that this method is not cohesive. It doesn't just *use* utilities; it dictates a complex workflow that spans multiple external components.
+
+### What needs to be corrected?
+
+1. **Acknowledge the core smell:** The primary smell remains **High Coupling** and **SRP violation**, as stated by the agent.
+2. **Correctly categorize the dependency issue:** Instead of arguing that static access *prevents* FE, we should recognize that the method's excessive coordination over multiple external components (even if those components are static utilities) is a strong indicator of poor encapsulation and high coupling. The solution remains the same: encapsulate this orchestration logic into a dedicated service object.
+
+**Refactoring Correction:**
+The goal is to create a new class, perhaps `ZookeeperVolumeListerService`, that takes the `ServerContext` and encapsulates the entire workflow currently in `listZookeeper`. This service should own the responsibility of coordinating the data retrieval from multiple sources (`MetadataTableUtil`) and processing them into the final list of volumes.
+
+*   **Before:** `public static void listZookeeper(ServerContext context)` (The client/caller is responsible for knowing how to list zookeeper volumes).
+*   **After:** A new service class that contains a method like `listVolumes(ServerContext context)` which handles the complex interaction flow internally, hiding the dependency on multiple utility classes from the caller.
+
+The agent's conclusion about SRP and High Coupling was correct, but its dismissal of Feature Envy based purely on the static nature of the calls was technically misleading and incomplete in a holistic architectural review.",NO,NO,"YES
+
+The method `listZookeeper` exhibits a strong indication of Feature Envy, primarily because it acts as an overly complex orchestrator that dictates a workflow spanning multiple external components and utility classes (`MetadataTableUtil`, and implicitly, logic within `getLogURIs`). Although the dependencies are through static utility methods rather than direct instance state access, the core problem remains: **the method's responsibility is too broad.** It does not encapsulate the domain knowledge required to list zookeeper volumes; instead, it stitches together multiple disparate pieces of functionality (getting root directories, fetching log entries, processing logs) from external sources. This high degree of coordination and dependency on multiple external APIs violates cohesion, making the class responsible for this method highly coupled to the internal implementation details of `MetadataTableUtil` and related components.
+
+**Refactoring Recommendation:** This entire workflow should be encapsulated into a dedicated service object (e.g., `ZookeeperVolumeListerService`). This new service would own the responsibility of coordinating data retrieval from all necessary utilities, hiding this complex dependency chain from the calling code.",YES,YES,YES
+3055,gemma4,2026-07-10,Feature Envy,Java,git@github.com:apache/lucene-solr.git,https://github.com/apache/lucene-solr/blob/bca22d58e2d126ec6d349d375d3ea028892104e1/solr/core/src/java/org/apache/solr/handler/admin/SecurityConfHandlerLocal.java/#L99-L103,securityConfEdited,"  @Override
+  protected void securityConfEdited() {
+    // Need to call explicitly since we will not get notified of changes to local security.json
+    cores.securityNodeChanged();
+  }",5,"YES
+The code exhibits Feature Envy because the method's entire function is to call a specific method (`securityNodeChanged()`) on an external object (`cores`). It does not interact with or utilize any internal state or methods of the class it belongs to. Instead, its sole responsibility is delegating behavior entirely to `cores`, indicating that the logic for handling security node changes logically belongs within the `CoreService` (or whatever class `cores` represents).","YES
+The code exhibits Feature Envy because the method's entire function is to call a specific method (`securityNodeChanged()`) on an external object (`cores`). It does not interact with or utilize any internal state or methods of the class it belongs to. Instead, its sole responsibility is delegating behavior entirely to `cores`, indicating that the logic for handling security node changes logically belongs within the `CoreService` (or whatever class `cores` represents).",YES,YES,YES,,,,,,,,

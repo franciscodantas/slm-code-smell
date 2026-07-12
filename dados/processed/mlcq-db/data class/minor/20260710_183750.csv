@@ -1,0 +1,756 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+14518,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/activemq.git,https://github.com/apache/activemq/blob/ccf56875b0660214e0a61bd2f8adc418143551fc/activemq-broker/src/main/java/org/apache/activemq/network/NetworkBridgeStatistics.java/#L26-L102,NetworkBridgeStatistics,"public class NetworkBridgeStatistics extends StatsImpl {
+
+    protected CountStatisticImpl enqueues;
+    protected CountStatisticImpl dequeues;
+    protected CountStatisticImpl receivedCount;
+
+    public NetworkBridgeStatistics() {
+        enqueues = new CountStatisticImpl(""enqueues"", ""The current number of enqueues this bridge has, which is the number of potential messages to be forwarded."");
+        dequeues = new CountStatisticImpl(""dequeues"", ""The current number of dequeues this bridge has, which is the number of messages received by the remote broker."");
+        receivedCount = new CountStatisticImpl(""receivedCount"", ""The number of messages that have been received by the NetworkBridge from the remote broker.  Only applies for Duplex bridges."");
+
+        addStatistic(""enqueues"", enqueues);
+        addStatistic(""dequeues"", dequeues);
+        addStatistic(""receivedCount"", receivedCount);
+    }
+
+    /**
+     * The current number of enqueues this bridge has, which is the number of potential messages to be forwarded
+     * Messages may not be forwarded if there is no subscription
+     *
+     * @return
+     */
+    public CountStatisticImpl getEnqueues() {
+        return enqueues;
+    }
+
+    /**
+     * The current number of dequeues this bridge has, which is the number of
+     * messages actually sent to and received by the remote broker.
+     *
+     * @return
+     */
+    public CountStatisticImpl getDequeues() {
+        return dequeues;
+    }
+
+    /**
+     * The number of messages that have been received by the NetworkBridge from the remote broker.
+     * Only applies for Duplex bridges.
+     *
+     * @return
+     */
+    public CountStatisticImpl getReceivedCount() {
+        return receivedCount;
+    }
+
+    @Override
+    public void reset() {
+        if (this.isDoReset()) {
+            super.reset();
+            enqueues.reset();
+            dequeues.reset();
+            receivedCount.reset();
+        }
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        enqueues.setEnabled(enabled);
+        dequeues.setEnabled(enabled);
+        receivedCount.setEnabled(enabled);
+    }
+
+    public void setParent(NetworkBridgeStatistics parent) {
+        if (parent != null) {
+            enqueues.setParent(parent.enqueues);
+            dequeues.setParent(parent.dequeues);
+            receivedCount.setParent(parent.receivedCount);
+        } else {
+            enqueues.setParent(null);
+            dequeues.setParent(null);
+            receivedCount.setParent(null);
+        }
+    }
+
+}",77
+14847,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:spring-projects/spring-data-examples.git,https://github.com/spring-projects/spring-data-examples/blob/ccae97890f85a3eaf8f4e05a1a07696e2b1e78a4/jpa/deferred/src/main/java/example/model/Customer223.java/#L8-L27,Customer223,"@Entity
+public class Customer223 {
+
+	@Id @GeneratedValue(strategy = GenerationType.AUTO) private long id;
+	private String firstName;
+	private String lastName;
+
+	protected Customer223() {}
+
+	public Customer223(String firstName, String lastName) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+	}
+
+	@Override
+	public String toString() {
+		return String.format(""Customer223[id=%d, firstName='%s', lastName='%s']"", id, firstName, lastName);
+	}
+
+}",20
+13426,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:spring-projects/spring-framework.git,https://github.com/spring-projects/spring-framework/blob/3a0f309e2c9fdbbf7fb2d348be861528177f8555/spring-orm/src/main/java/org/springframework/orm/ObjectRetrievalFailureException.java/#L29-L137,SuppressWarnings,"@SuppressWarnings(""serial"")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				""Object of class ["" + persistentClass.getName() + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				""Object of class ["" + persistentClassName + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}",109
+3293,Phi-4,2026-07-10 18:38:04,data class,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/schema/stats/StatisticsCollectionRunTracker.java/#L129-L159,ColumnFamilyRegionInfo,"    class ColumnFamilyRegionInfo {
+        private RegionInfo regionInfo;
+        private Set<byte[]> familySet;
+
+        public ColumnFamilyRegionInfo(RegionInfo regionInfo, Set<byte[]> familySet) {
+            this.regionInfo = regionInfo;
+            this.familySet = familySet;
+        }
+
+        public RegionInfo getRegionInfo() {
+            return regionInfo;
+        }
+
+        public Set<byte[]> getFamilySet() {
+            return familySet;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (obj == this) { return true; }
+            if (!(obj instanceof ColumnFamilyRegionInfo)) { return false; }
+
+            ColumnFamilyRegionInfo c = (ColumnFamilyRegionInfo)obj;
+            return c.getRegionInfo().equals(this.regionInfo) && ByteUtil.match(this.familySet, c.getFamilySet());
+        }
+
+        @Override
+        public int hashCode() {
+            return this.getRegionInfo().hashCode();
+        }
+    }",31
+13149,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:apache/ignite.git,https://github.com/apache/ignite/blob/7a7c407ea41477aae8508bfe871b4e9a67e1b277/modules/core/src/main/java/org/apache/ignite/internal/util/GridLeanMap.java/#L836-L1027,Map4,"    private static class Map4<K, V> extends Map3<K, V> {
+        /** */
+        private static final long serialVersionUID = 0L;
+
+        /** */
+        protected K k4;
+
+        /** */
+        protected V v4;
+
+        /**
+         * Constructs map.
+         */
+        Map4() {
+            // No-op.
+        }
+
+        /**
+         * Constructs map.
+         *
+         * @param k1 Key1.
+         * @param v1 Value1.
+         * @param k2 Key2.
+         * @param v2 Value2.
+         * @param k3 Key3.
+         * @param v3 Value3.
+         * @param k4 Key4.
+         * @param v4 Value4.
+         */
+        Map4(K k1, V v1, K k2, V v2, K k3, V v3, K k4, V v4) {
+            super(k1, v1, k2, v2, k3, v3);
+
+            this.k4 = k4;
+            this.v4 = v4;
+        }
+
+        /** {@inheritDoc} */
+        @Override public boolean isFull() {
+            return size() == 4;
+        }
+
+        /** {@inheritDoc} */
+        @Nullable @Override public V remove(Object key) {
+            if (F.eq(key, k4)) {
+                V res = v4;
+
+                v4 = null;
+                k4 = null;
+
+                return res;
+            }
+
+            return super.remove(key);
+        }
+
+        /** {@inheritDoc} */
+        @Override public int size() {
+            return super.size() + (k4 != null ? 1 : 0);
+        }
+
+        /** {@inheritDoc} */
+        @Override public boolean containsKey(Object k) {
+            return super.containsKey(k) || (k4 != null && F.eq(k, k4));
+        }
+
+        /** {@inheritDoc} */
+        @Override public boolean containsValue(Object v) {
+            return super.containsValue(v) || (k4 != null && F.eq(v, v4));
+        }
+
+        /** {@inheritDoc} */
+        @Nullable @Override public V get(Object k) {
+            V v = super.get(k);
+
+            return v != null ? v : (k4 != null && F.eq(k, k4)) ? v4 : null;
+        }
+
+        /**
+         * Puts key-value pair into map only if given key is already contained in the map
+         * or there are free slots.
+         * Note that this implementation of {@link Map#put(Object, Object)} does not match
+         * general contract of {@link Map} interface and serves only for internal purposes.
+         *
+         * @param key Key.
+         * @param val Value.
+         * @return Previous value associated with given key.
+         */
+        @Nullable @Override public V put(K key, V val) throws NullPointerException {
+            V oldVal = get(key);
+
+            if (k1 == null || F.eq(k1, key)) {
+                k1 = key;
+                v1 = val;
+            }
+            else if (k2 == null || F.eq(k2, key)) {
+                k2 = key;
+                v2 = val;
+            }
+            else if (k3 == null || F.eq(k3, key)) {
+                k3 = key;
+                v3 = val;
+            }
+            else if (k4 == null || F.eq(k4, key)) {
+                k4 = key;
+                v4 = val;
+            }
+
+            return oldVal;
+        }
+
+        /** {@inheritDoc} */
+        @Override public Set<Entry<K, V>> entrySet() {
+            return new AbstractSet<Entry<K, V>>() {
+                @Override public Iterator<Entry<K, V>> iterator() {
+                    return new Iterator<Entry<K, V>>() {
+                        private int idx;
+
+                        private Entry<K, V> next;
+
+                        {
+                            if (k1 != null) {
+                                idx = 1;
+                                next = e(k1, v1);
+                            }
+                            else if (k2 != null) {
+                                idx = 2;
+                                next = e(k2, v2);
+                            }
+                            else if (k3 != null) {
+                                idx = 3;
+                                next = e(k3, v3);
+                            }
+                            else if (k4 != null) {
+                                idx = 4;
+                                next = e(k4, v4);
+                            }
+                        }
+
+                        @Override public boolean hasNext() {
+                            return next != null;
+                        }
+
+                        @SuppressWarnings(""fallthrough"")
+                        @Override public Entry<K, V> next() {
+                            if (!hasNext())
+                                throw new NoSuchElementException();
+
+                            Entry<K, V> old = next;
+
+                            next = null;
+
+                            switch (idx) {
+                                case 1:
+                                    if (k2 != null) {
+                                        idx = 2;
+                                        next = e(k2, v2);
+
+                                        break;
+                                    }
+
+                                case 2:
+                                    if (k3 != null) {
+                                        idx = 3;
+                                        next = e(k3, v3);
+
+                                        break;
+                                    }
+
+                                case 3:
+                                    if (k4 != null) {
+                                        idx = 4;
+                                        next = e(k4, v4);
+
+                                        break;
+                                    }
+                            }
+
+                            return old;
+                        }
+
+                        @Override public void remove() {
+                            throw new UnsupportedOperationException();
+                        }
+                    };
+                }
+
+                @Override public int size() {
+                    return Map4.this.size();
+                }
+            };
+        }
+    }",192
+14132,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:apache/nifi.git,https://github.com/apache/nifi/blob/c8eff590efa3babcda0b755009224dcac168708b/nifi-api/src/main/java/org/apache/nifi/controller/AbstractControllerService.java/#L28-L120,AbstractControllerService,"public abstract class AbstractControllerService extends AbstractConfigurableComponent implements ControllerService {
+
+    private String identifier;
+    private ControllerServiceLookup serviceLookup;
+    private ComponentLog logger;
+    private StateManager stateManager;
+    private volatile ConfigurationContext configurationContext;
+    private volatile boolean enabled = false;
+
+    @Override
+    public final void initialize(final ControllerServiceInitializationContext context) throws InitializationException {
+        this.identifier = context.getIdentifier();
+        serviceLookup = context.getControllerServiceLookup();
+        logger = context.getLogger();
+        stateManager = context.getStateManager();
+        init(context);
+    }
+
+    @Override
+    public String getIdentifier() {
+        return identifier;
+    }
+
+    /**
+     * @return the {@link ControllerServiceLookup} that was passed to the
+     * {@link #init(ControllerServiceInitializationContext)} method
+     */
+    protected final ControllerServiceLookup getControllerServiceLookup() {
+        return serviceLookup;
+    }
+
+    /**
+     * Provides a mechanism by which subclasses can perform initialization of
+     * the Controller Service before it is scheduled to be run
+     *
+     * @param config of initialization context
+     * @throws InitializationException if unable to init
+     */
+    protected void init(final ControllerServiceInitializationContext config) throws InitializationException {
+    }
+
+    @OnEnabled
+    public final void enabled() {
+        this.enabled = true;
+    }
+
+    @OnDisabled
+    public final void disabled() {
+        this.enabled = false;
+    }
+
+    public boolean isEnabled() {
+        return this.enabled;
+    }
+
+    /**
+     * @return the logger that has been provided to the component by the
+     * framework in its initialize method
+     */
+    protected ComponentLog getLogger() {
+        return logger;
+    }
+
+    /**
+     * @return the StateManager that can be used to store and retrieve state for this Controller Service
+     */
+    protected StateManager getStateManager() {
+        return stateManager;
+    }
+
+    @OnEnabled
+    public final void abstractStoreConfigContext(final ConfigurationContext configContext) {
+        this.configurationContext = configContext;
+    }
+
+    @OnDisabled
+    public final void abstractClearConfigContext() {
+        this.configurationContext = null;
+    }
+
+    protected ConfigurationContext getConfigurationContext() {
+        final ConfigurationContext context = this.configurationContext;
+        if (context == null) {
+            throw new IllegalStateException(""No Configuration Context exists"");
+        }
+
+        return configurationContext;
+    }
+
+    protected PropertyValue getProperty(final PropertyDescriptor descriptor) {
+        return getConfigurationContext().getProperty(descriptor);
+    }
+}",93
+10811,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:eclipse/n4js.git,https://github.com/eclipse/n4js/blob/f715912fce0352ab574ff878086f77d17a78c908/plugins/org.eclipse.n4js.ts/src-gen/org/eclipse/n4js/ts/services/TypeExpressionsGrammarAccess.java/#L201-L255,TypeRefWithoutModifiersElements,"	public class TypeRefWithoutModifiersElements extends AbstractParserRuleElementFinder {
+		private final ParserRule rule = (ParserRule) GrammarUtil.findRuleForName(getGrammar(), ""org.eclipse.n4js.ts.TypeExpressions.TypeRefWithoutModifiers"");
+		private final Alternatives cAlternatives = (Alternatives)rule.eContents().get(1);
+		private final Group cGroup_0 = (Group)cAlternatives.eContents().get(0);
+		private final Alternatives cAlternatives_0_0 = (Alternatives)cGroup_0.eContents().get(0);
+		private final RuleCall cParameterizedTypeRefParserRuleCall_0_0_0 = (RuleCall)cAlternatives_0_0.eContents().get(0);
+		private final RuleCall cThisTypeRefParserRuleCall_0_0_1 = (RuleCall)cAlternatives_0_0.eContents().get(1);
+		private final Assignment cDynamicAssignment_0_1 = (Assignment)cGroup_0.eContents().get(1);
+		private final Keyword cDynamicPlusSignKeyword_0_1_0 = (Keyword)cDynamicAssignment_0_1.eContents().get(0);
+		private final RuleCall cTypeTypeRefParserRuleCall_1 = (RuleCall)cAlternatives.eContents().get(1);
+		private final RuleCall cFunctionTypeExpressionOLDParserRuleCall_2 = (RuleCall)cAlternatives.eContents().get(2);
+		private final RuleCall cUnionTypeExpressionOLDParserRuleCall_3 = (RuleCall)cAlternatives.eContents().get(3);
+		private final RuleCall cIntersectionTypeExpressionOLDParserRuleCall_4 = (RuleCall)cAlternatives.eContents().get(4);
+		
+		//TypeRefWithoutModifiers StaticBaseTypeRef:
+		//	(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'? | TypeTypeRef
+		//	| FunctionTypeExpressionOLD
+		//	| UnionTypeExpressionOLD
+		//	| IntersectionTypeExpressionOLD;
+		@Override public ParserRule getRule() { return rule; }
+		
+		//(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'? | TypeTypeRef | FunctionTypeExpressionOLD | UnionTypeExpressionOLD
+		//| IntersectionTypeExpressionOLD
+		public Alternatives getAlternatives() { return cAlternatives; }
+		
+		//(ParameterizedTypeRef | ThisTypeRef) => dynamic?='+'?
+		public Group getGroup_0() { return cGroup_0; }
+		
+		//ParameterizedTypeRef | ThisTypeRef
+		public Alternatives getAlternatives_0_0() { return cAlternatives_0_0; }
+		
+		//ParameterizedTypeRef
+		public RuleCall getParameterizedTypeRefParserRuleCall_0_0_0() { return cParameterizedTypeRefParserRuleCall_0_0_0; }
+		
+		//ThisTypeRef
+		public RuleCall getThisTypeRefParserRuleCall_0_0_1() { return cThisTypeRefParserRuleCall_0_0_1; }
+		
+		//=> dynamic?='+'?
+		public Assignment getDynamicAssignment_0_1() { return cDynamicAssignment_0_1; }
+		
+		//'+'
+		public Keyword getDynamicPlusSignKeyword_0_1_0() { return cDynamicPlusSignKeyword_0_1_0; }
+		
+		//TypeTypeRef
+		public RuleCall getTypeTypeRefParserRuleCall_1() { return cTypeTypeRefParserRuleCall_1; }
+		
+		//FunctionTypeExpressionOLD
+		public RuleCall getFunctionTypeExpressionOLDParserRuleCall_2() { return cFunctionTypeExpressionOLDParserRuleCall_2; }
+		
+		//UnionTypeExpressionOLD
+		public RuleCall getUnionTypeExpressionOLDParserRuleCall_3() { return cUnionTypeExpressionOLDParserRuleCall_3; }
+		
+		//IntersectionTypeExpressionOLD
+		public RuleCall getIntersectionTypeExpressionOLDParserRuleCall_4() { return cIntersectionTypeExpressionOLDParserRuleCall_4; }
+	}",55
+7022,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:apache/pivot.git,https://github.com/apache/pivot/blob/568543f3396648a646341fe077a714eb06d556c0/core/src/org/apache/pivot/functional/monad/None.java/#L24-L70,SuppressWarnings,"@SuppressWarnings({""unchecked"", ""rawtypes""})
+public final class None<T> extends Option<T> {
+    private static final None INSTANCE = new None<>();
+
+    /**
+     * Get the static instance.
+     * @param <T> The type of this no-value object.
+     * @return the static instance
+     */
+    public static final <T> None<T> getInstance() {
+        return INSTANCE;
+    }
+
+    /**
+     * Default constructor, does nothing.
+     */
+    public None() {
+        // super(null);
+        // no-op
+    }
+
+    @Override
+    public boolean hasValue() {
+        return false;
+    }
+
+    @Override
+    public T getValue() {
+        throw new NoSuchElementException(""None does not contain a value"");
+    }
+
+    @Override
+    public String toString() {
+        return ""None()"";
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return (other == null || other.getClass() != None.class) ? false : true;
+    }
+
+    @Override
+    public int hashCode() {
+        return -31;
+    }
+
+}",47
+11339,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/io/cassandra/src/main/java/org/apache/beam/sdk/io/cassandra/CassandraIO.java/#L936-L957,Builder,"    @AutoValue.Builder
+    abstract static class Builder<T> {
+      abstract Builder<T> setHosts(List<String> hosts);
+
+      abstract Builder<T> setPort(Integer port);
+
+      abstract Builder<T> setKeyspace(String keyspace);
+
+      abstract Builder<T> setEntity(Class<T> entity);
+
+      abstract Builder<T> setUsername(String username);
+
+      abstract Builder<T> setPassword(String password);
+
+      abstract Builder<T> setLocalDc(String localDc);
+
+      abstract Builder<T> setConsistencyLevel(String consistencyLevel);
+
+      abstract Builder<T> setMutationType(MutationType mutationType);
+
+      abstract Write<T> build();
+    }",22
+9567,Phi-4,2026-07-10 18:38:05,data class,Java,git@github.com:spring-projects/spring-framework.git,https://github.com/spring-projects/spring-framework/blob/3a0f309e2c9fdbbf7fb2d348be861528177f8555/spring-orm/src/main/java/org/springframework/orm/ObjectRetrievalFailureException.java/#L29-L137,SuppressWarnings,"@SuppressWarnings(""serial"")
+public class ObjectRetrievalFailureException extends DataRetrievalFailureException {
+
+	@Nullable
+	private final Object persistentClass;
+
+	@Nullable
+	private final Object identifier;
+
+
+	/**
+	 * Create a general ObjectRetrievalFailureException with the given message,
+	 * without any information on the affected object.
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(String msg, Throwable cause) {
+		super(msg, cause);
+		this.persistentClass = null;
+		this.identifier = null;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(Class<?> persistentClass, Object identifier) {
+		this(persistentClass, identifier,
+				""Object of class ["" + persistentClass.getName() + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClass the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			Class<?> persistentClass, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClass;
+		this.identifier = identifier;
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the default ""not found"" message.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 */
+	public ObjectRetrievalFailureException(String persistentClassName, Object identifier) {
+		this(persistentClassName, identifier,
+				""Object of class ["" + persistentClassName + ""] with identifier ["" + identifier + ""]: not found"",
+				null);
+	}
+
+	/**
+	 * Create a new ObjectRetrievalFailureException for the given object,
+	 * with the given explicit message and exception.
+	 * @param persistentClassName the name of the persistent class
+	 * @param identifier the ID of the object that should have been retrieved
+	 * @param msg the detail message
+	 * @param cause the source exception
+	 */
+	public ObjectRetrievalFailureException(
+			String persistentClassName, Object identifier, String msg, @Nullable Throwable cause) {
+
+		super(msg, cause);
+		this.persistentClass = persistentClassName;
+		this.identifier = identifier;
+	}
+
+
+	/**
+	 * Return the persistent class of the object that was not found.
+	 * If no Class was specified, this method returns null.
+	 */
+	@Nullable
+	public Class<?> getPersistentClass() {
+		return (this.persistentClass instanceof Class ? (Class<?>) this.persistentClass : null);
+	}
+
+	/**
+	 * Return the name of the persistent class of the object that was not found.
+	 * Will work for both Class objects and String names.
+	 */
+	@Nullable
+	public String getPersistentClassName() {
+		if (this.persistentClass instanceof Class) {
+			return ((Class<?>) this.persistentClass).getName();
+		}
+		return (this.persistentClass != null ? this.persistentClass.toString() : null);
+	}
+
+	/**
+	 * Return the identifier of the object that was not found.
+	 */
+	@Nullable
+	public Object getIdentifier() {
+		return this.identifier;
+	}
+
+}",109

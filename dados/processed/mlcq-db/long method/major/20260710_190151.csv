@@ -1,0 +1,694 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+4369,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:Esri/arcgis-runtime-samples-android.git,https://github.com/Esri/arcgis-runtime-samples-android/blob/22b9a4c99c82a75a128b64703c0c1ffb2f9f5293/java/sketch-editor/src/main/java/com/esri/arcgisruntime/sample/sketcheditor/MainActivity.java/#L44-L83,onCreate,"  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_main);
+
+    // define symbols
+    mPointSymbol = new SimpleMarkerSymbol(SimpleMarkerSymbol.Style.SQUARE, 0xFFFF0000, 20);
+    mLineSymbol = new SimpleLineSymbol(SimpleLineSymbol.Style.SOLID, 0xFFFF8800, 4);
+    mFillSymbol = new SimpleFillSymbol(SimpleFillSymbol.Style.CROSS, 0x40FFA9A9, mLineSymbol);
+
+    // inflate map view from layout
+    mMapView = findViewById(R.id.mapView);
+    // create a map with the Basemap Type topographic
+    ArcGISMap map = new ArcGISMap(Basemap.Type.LIGHT_GRAY_CANVAS, 34.056295, -117.195800, 16);
+    // set the map to be displayed in this view
+    mMapView.setMap(map);
+
+    mGraphicsOverlay = new GraphicsOverlay();
+    mMapView.getGraphicsOverlays().add(mGraphicsOverlay);
+
+    // create a new sketch editor and add it to the map view
+    mSketchEditor = new SketchEditor();
+    mMapView.setSketchEditor(mSketchEditor);
+
+    // get buttons from layouts
+    mPointButton = findViewById(R.id.pointButton);
+    mMultiPointButton = findViewById(R.id.pointsButton);
+    mPolylineButton = findViewById(R.id.polylineButton);
+    mPolygonButton = findViewById(R.id.polygonButton);
+    mFreehandLineButton = findViewById(R.id.freehandLineButton);
+    mFreehandPolygonButton = findViewById(R.id.freehandPolygonButton);
+
+    // add click listeners
+    mPointButton.setOnClickListener(view -> createModePoint());
+    mMultiPointButton.setOnClickListener(view -> createModeMultipoint());
+    mPolylineButton.setOnClickListener(view -> createModePolyline());
+    mPolygonButton.setOnClickListener(view -> createModePolygon());
+    mFreehandLineButton.setOnClickListener(view -> createModeFreehandLine());
+    mFreehandPolygonButton.setOnClickListener(view -> createModeFreehandPolygon());
+  }",40
+11851,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:apache/pivot.git,https://github.com/apache/pivot/blob/568543f3396648a646341fe077a714eb06d556c0/wtk/src/org/apache/pivot/wtk/skin/ContainerSkin.java/#L57-L118,getNextComponent,"        @Override
+        public Component getNextComponent(final Container container, final Component component,
+            final FocusTraversalDirection direction) {
+            Utils.checkNull(container, ""container"");
+            Utils.checkNull(direction, ""direction"");
+
+            Component nextComponent = null;
+
+            int n = container.getLength();
+            if (n > 0) {
+                switch (direction) {
+                    case FORWARD:
+                        if (component == null) {
+                            // Return the first component in the sequence
+                            nextComponent = container.get(0);
+                        } else {
+                            // Return the next component in the sequence
+                            int index = container.indexOf(component);
+                            if (index == -1) {
+                                throw new IllegalArgumentException(""Component is not a child of the container."");
+                            }
+
+                            if (index < n - 1) {
+                                nextComponent = container.get(index + 1);
+                            } else {
+                                if (wrap) {
+                                    nextComponent = container.get(0);
+                                }
+                            }
+                        }
+
+                        break;
+
+                    case BACKWARD:
+                        if (component == null) {
+                            // Return the last component in the sequence
+                            nextComponent = container.get(n - 1);
+                        } else {
+                            // Return the previous component in the sequence
+                            int index = container.indexOf(component);
+                            if (index == -1) {
+                                throw new IllegalArgumentException(""Component is not a child of the container."");
+                            }
+
+                            if (index > 0) {
+                                nextComponent = container.get(index - 1);
+                            } else {
+                                if (wrap) {
+                                    nextComponent = container.get(n - 1);
+                                }
+                            }
+                        }
+
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+
+            return nextComponent;
+        }",62
+12682,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:Esri/arcgis-runtime-samples-java.git,https://github.com/Esri/arcgis-runtime-samples-java/blob/c7a0b309586495ff9cc9dbed129e411943547793/src/main/java/com/esri/samples/featurelayers/feature_layer_rendering_mode_map/FeatureLayerRenderingModeMapSample.java/#L45-L114,start,"  @Override
+  public void start(Stage stage) {
+
+    try {
+
+      // create splitPane pane and JavaFX app scene
+      SplitPane splitPane = new SplitPane();
+      splitPane.setOrientation(Orientation.VERTICAL);
+      Scene fxScene = new Scene(splitPane);
+
+      // set title, size, and add JavaFX scene to stage
+      stage.setTitle(""Feature Layer Rendering Mode Map Sample"");
+      stage.setWidth(800);
+      stage.setHeight(700);
+      stage.setScene(fxScene);
+      stage.show();
+
+      // create a map (top) and set it to render all features in static rendering mode
+      ArcGISMap mapTop = new ArcGISMap();
+      mapTop.getLoadSettings().setPreferredPointFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+      mapTop.getLoadSettings().setPreferredPolylineFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+      mapTop.getLoadSettings().setPreferredPolygonFeatureRenderingMode(FeatureLayer.RenderingMode.STATIC);
+
+      // create a map (bottom) and set it to render all features in dynamic rendering mode
+      ArcGISMap mapBottom = new ArcGISMap();
+      mapBottom.getLoadSettings().setPreferredPointFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+      mapBottom.getLoadSettings().setPreferredPolylineFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+      mapBottom.getLoadSettings().setPreferredPolygonFeatureRenderingMode(FeatureLayer.RenderingMode.DYNAMIC);
+
+      // creating top map view
+      mapViewTop = new MapView();
+      mapViewTop.setMap(mapTop);
+      splitPane.getItems().add(mapViewTop);
+      // creating bottom map view
+      mapViewBottom = new MapView();
+      mapViewBottom.setMap(mapBottom);
+      splitPane.getItems().add(mapViewBottom);
+
+      // create service feature table using a point, polyline, and polygon service
+      ServiceFeatureTable pointServiceFeatureTable = new ServiceFeatureTable(""http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/0"");
+      ServiceFeatureTable polylineServiceFeatureTable = new ServiceFeatureTable(""http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/8"");
+      ServiceFeatureTable polygonServiceFeatureTable = new ServiceFeatureTable(""http://sampleserver6.arcgisonline.com/arcgis/rest/services/Energy/Geology/FeatureServer/9"");
+
+      // create feature layer from service feature tables
+      FeatureLayer pointFeatureLayer = new FeatureLayer(pointServiceFeatureTable);
+      FeatureLayer polylineFeatureLayer = new FeatureLayer(polylineServiceFeatureTable);
+      FeatureLayer polygonFeatureLayer = new FeatureLayer(polygonServiceFeatureTable);
+
+      // add each layer to top and bottom map
+      mapTop.getOperationalLayers().addAll(Arrays.asList(pointFeatureLayer, polylineFeatureLayer, polygonFeatureLayer));
+      mapBottom.getOperationalLayers().addAll(Arrays.asList(pointFeatureLayer.copy(), polylineFeatureLayer.copy(), polygonFeatureLayer.copy()));
+
+      // viewpoint locations for map view to zoom in and out to
+      Viewpoint zoomOutPoint = new Viewpoint(new Point(-118.37, 34.46, SpatialReferences.getWgs84()), 650000, 0);
+      Viewpoint zoomInPoint = new Viewpoint(new Point(-118.45, 34.395, SpatialReferences.getWgs84()), 50000, 90);
+      mapViewTop.setViewpoint(zoomOutPoint);
+      mapViewBottom.setViewpoint(zoomOutPoint);
+
+      //loop an animation into and out from the zoom in point (5 seconds each) with a 2 second gap between zooming
+      timeline = new Timeline();
+      timeline.setCycleCount(Animation.INDEFINITE);
+      timeline.getKeyFrames().add(new KeyFrame(Duration.seconds(7), event -> zoomTo(zoomInPoint)));
+      timeline.getKeyFrames().add(new KeyFrame(Duration.seconds(14), event -> zoomTo(zoomOutPoint)));
+      timeline.play();
+
+    } catch (Exception e) {
+      // on any error, display the stack trace.
+      e.printStackTrace();
+    }
+  }",70
+15121,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:aws/amazon-kinesis-video-streams-parser-library.git,https://github.com/aws/amazon-kinesis-video-streams-parser-library/blob/c54e6388f0f8e2769369995b9710ffd03cf9cc67/src/main/java/com/amazonaws/kinesisvideo/parser/examples/lambda/KinesisVideoRekognitionLambdaExample.java/#L236-L295,processSingleRecord,"    private void processSingleRecord(final Record record) {
+
+        String data = null;
+        final ObjectMapper mapper = new ObjectMapper();
+        try {
+            final ByteBuffer buffer = record.getData();
+            data = new String(buffer.array(), ""UTF-8"");
+            final RekognitionOutput output = mapper.readValue(data, RekognitionOutput.class);
+
+            // Get the fragment number from Rekognition Output
+            final String fragmentNumber = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getFragmentNumber();
+            final Double frameOffsetInSeconds = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getFrameOffsetInSeconds();
+            final Double serverTimestamp = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getServerTimestamp();
+            final Double producerTimestamp = output
+                    .getInputInformation()
+                    .getKinesisVideo()
+                    .getProducerTimestamp();
+            final double detectedTime = output.getInputInformation().getKinesisVideo().getServerTimestamp()
+                    + output.getInputInformation().getKinesisVideo().getFrameOffsetInSeconds() * 1000L;
+            final RekognizedOutput rekognizedOutput = RekognizedOutput.builder()
+                    .fragmentNumber(fragmentNumber)
+                    .serverTimestamp(serverTimestamp)
+                    .producerTimestamp(producerTimestamp)
+                    .frameOffsetInSeconds(frameOffsetInSeconds)
+                    .detectedTime(detectedTime)
+                    .build();
+
+            // Add face search response
+            final List<FaceSearchResponse> responses = output.getFaceSearchResponse();
+
+            responses.forEach(response -> {
+                final DetectedFace detectedFace = response.getDetectedFace();
+                final List<MatchedFace> matchedFaces = response.getMatchedFaces();
+                final RekognizedOutput.FaceSearchOutput faceSearchOutput = RekognizedOutput.FaceSearchOutput.builder()
+                        .detectedFace(detectedFace)
+                        .matchedFaceList(matchedFaces)
+                        .build();
+                rekognizedOutput.addFaceSearchOutput(faceSearchOutput);
+            });
+
+            // Add it to the index
+            log.info(""Found Rekognized results for fragment number : {}"", fragmentNumber);
+            rekognizedFragmentsIndex.add(fragmentNumber, producerTimestamp.longValue(),
+                    serverTimestamp.longValue(), rekognizedOutput);
+
+        } catch (final NumberFormatException e) {
+            log.warn(""Record does not match sample record format. Ignoring record with data : {}"", data, e);
+        } catch (final Exception e) {
+            log.error(""Unable to process record !"", e);
+        }
+    }",60
+13768,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:apache/aries.git,https://github.com/apache/aries/blob/52293d20268de7c98833846ded2b70d6476773de/spi-fly/spi-fly-static-tool/src/main/java/org/apache/aries/spifly/statictool/Main.java/#L173-L223,weaveDir,"    private static void weaveDir(File dir, String consumerHeaderKey, String consumerHeaderValue, String bundleClassPath) throws Exception {
+        Set<WeavingData> wd = ConsumerHeaderProcessor.processHeader(consumerHeaderKey, consumerHeaderValue);
+
+        URLClassLoader cl = new URLClassLoader(new URL [] {dir.toURI().toURL()}, Main.class.getClassLoader());
+        String dirName = dir.getAbsolutePath();
+
+        DirTree dt = new DirTree(dir);
+        for (File f : dt.getFiles()) {
+            if (!f.getName().endsWith("".class""))
+                continue;
+
+            String className = f.getAbsolutePath().substring(dirName.length());
+            if (className.startsWith(File.separator))
+                className = className.substring(1);
+            className = className.substring(0, className.length() - "".class"".length());
+            className = className.replace(File.separator, ""."");
+
+            InputStream is = new FileInputStream(f);
+            byte[] b;
+            try {
+                ClassReader cr = new ClassReader(is);
+                ClassWriter cw = new StaticToolClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES, cl);
+                TCCLSetterVisitor cv = new TCCLSetterVisitor(cw, className, wd);
+                cr.accept(cv, ClassReader.SKIP_FRAMES);
+                if (cv.isWoven()) {
+                    b = cw.toByteArray();
+                } else {
+                    // if not woven, store the original bytes
+                    b = Streams.suck(new FileInputStream(f));
+                }
+            } finally {
+                is.close();
+            }
+
+            OutputStream os = new FileOutputStream(f);
+            try {
+                os.write(b);
+            } finally {
+                os.close();
+            }
+        }
+
+        if (bundleClassPath != null) {
+            for (String entry : bundleClassPath.split("","")) {
+                File jarFile = new File(dir, entry.trim());
+                if (jarFile.isFile()) {
+                    weaveBCPJar(jarFile, consumerHeaderKey, consumerHeaderValue);
+                }
+            }
+        }
+    }",51
+14790,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/hyracks-fullstack/hyracks/hyracks-dataflow-std/src/main/java/org/apache/hyracks/dataflow/std/join/NestedLoopJoin.java/#L60-L97,NestedLoopJoin,"    public NestedLoopJoin(IHyracksTaskContext ctx, FrameTupleAccessor accessorOuter, FrameTupleAccessor accessorInner,
+            ITuplePairComparator comparatorsOuter2Inner, int memSize, IPredicateEvaluator predEval, boolean isLeftOuter,
+            IMissingWriter[] missingWriters) throws HyracksDataException {
+        this.accessorInner = accessorInner;
+        this.accessorOuter = accessorOuter;
+        this.appender = new FrameTupleAppender();
+        this.tpComparator = comparatorsOuter2Inner;
+        this.outBuffer = new VSizeFrame(ctx);
+        this.innerBuffer = new VSizeFrame(ctx);
+        this.appender.reset(outBuffer, true);
+        if (memSize < 3) {
+            throw new HyracksDataException(""Not enough memory is available for Nested Loop Join"");
+        }
+        this.outerBufferMngr =
+                new VariableFrameMemoryManager(new VariableFramePool(ctx, ctx.getInitialFrameSize() * (memSize - 2)),
+                        FrameFreeSlotPolicyFactory.createFreeSlotPolicy(EnumFreeSlotPolicy.LAST_FIT, memSize - 2));
+
+        this.predEvaluator = predEval;
+        this.isReversed = false;
+
+        this.isLeftOuter = isLeftOuter;
+        if (isLeftOuter) {
+            int innerFieldCount = this.accessorInner.getFieldCount();
+            missingTupleBuilder = new ArrayTupleBuilder(innerFieldCount);
+            DataOutput out = missingTupleBuilder.getDataOutput();
+            for (int i = 0; i < innerFieldCount; i++) {
+                missingWriters[i].writeMissing(out);
+                missingTupleBuilder.addFieldEndOffset();
+            }
+        } else {
+            missingTupleBuilder = null;
+        }
+
+        FileReference file =
+                ctx.getJobletContext().createManagedWorkspaceFile(this.getClass().getSimpleName() + this.toString());
+        runFileWriter = new RunFileWriter(file, ctx.getIoManager());
+        runFileWriter.open();
+    }",38
+12850,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:apache/directory-ldap-api.git,https://github.com/apache/directory-ldap-api/blob/5b93e102556ad2191b5d30411708410d1b1a9d71/ldap/model/src/main/java/org/apache/directory/api/ldap/model/schema/syntaxCheckers/DseTypeSyntaxChecker.java/#L133-L273,isValidSyntax,"    @Override
+    public boolean isValidSyntax( Object value )
+    {
+        String strValue;
+
+        if ( value == null )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, ""null"" ) );
+            }
+            
+            return false;
+        }
+
+        if ( value instanceof String )
+        {
+            strValue = ( String ) value;
+        }
+        else if ( value instanceof byte[] )
+        {
+            strValue = Strings.utf8ToString( ( byte[] ) value );
+        }
+        else
+        {
+            strValue = value.toString();
+        }
+
+        // We must have at least '(cp)', '(xr)' or '(ca)'
+        if ( strValue.length() < 4 )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            
+            return false;
+        }
+
+        // Check the opening and closing parenthesis
+        if ( ( strValue.charAt( 0 ) != '(' )
+            || ( strValue.charAt( strValue.length() - 1 ) != ')' ) )
+        {
+            if ( LOG.isDebugEnabled() )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            
+            return false;
+        }
+
+        Set<String> keywords = new HashSet<>();
+        int len = strValue.length() - 1;
+        boolean needKeyword = true;
+
+        // 
+        for ( int i = 1; i < len; /* */)
+        {
+            // Skip spaces
+            while ( ( i < len ) && ( strValue.charAt( i ) == ' ' ) )
+            {
+                i++;
+            }
+
+            int pos = i;
+
+            // Search for a keyword
+            while ( ( i < len ) && Chars.isAlphaASCII( strValue, pos ) )
+            {
+                pos++;
+            }
+
+            if ( pos == i )
+            {
+                // No keyword : error
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            String keyword = strValue.substring( i, pos );
+            i = pos;
+
+            if ( !DSE_BITS.contains( keyword ) )
+            {
+                // Unknown keyword
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            // Check that the keyword has not been met
+            if ( keywords.contains( keyword ) )
+            {
+                if ( LOG.isDebugEnabled() )
+                {
+                    LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+                }
+                
+                return false;
+            }
+
+            keywords.add( keyword );
+            needKeyword = false;
+
+            // Skip spaces
+            while ( ( i < len ) && ( strValue.charAt( i ) == ' ' ) )
+            {
+                i++;
+            }
+
+            // Do we have another keyword ?
+            if ( ( i < len ) && ( strValue.charAt( i ) == '$' ) )
+            {
+                // yes
+                i++;
+                needKeyword = true;
+            }
+        }
+
+        // We are done
+        if ( LOG.isDebugEnabled() )
+        {
+            if ( needKeyword )
+            {
+                LOG.debug( I18n.err( I18n.ERR_13210_SYNTAX_INVALID, value ) );
+            }
+            else
+            {
+                LOG.debug( I18n.msg( I18n.MSG_13701_SYNTAX_VALID, value ) );
+            }
+        }
+
+        return !needKeyword;
+    }",141
+14706,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:apache/karaf-cellar.git,https://github.com/apache/karaf-cellar/blob/4082b26110e56973dceb2563395f8aed3f294dd1/config/src/main/java/org/apache/karaf/cellar/config/shell/BlockCommand.java/#L56-L132,doExecute,"    public Object doExecute() throws Exception {
+
+        Group group = groupManager.findGroupByName(groupName);
+        if (group == null) {
+            System.err.println(""Cluster group "" + groupName + "" doesn't exist"");
+            return null;
+        }
+
+        CellarSupport support = new CellarSupport();
+        support.setClusterManager(clusterManager);
+        support.setGroupManager(groupManager);
+        support.setConfigurationAdmin(configurationAdmin);
+
+        if (!in && !out) {
+            in = true;
+            out = true;
+        }
+        if (!whitelist && !blacklist) {
+            whitelist = true;
+            blacklist = true;
+        }
+
+        if (pid == null || pid.isEmpty()) {
+            // display mode
+            if (in) {
+                System.out.println(""INBOUND:"");
+                if (whitelist) {
+                    System.out.print(""\twhitelist: "");
+                    Set<String> list = support.getListEntries(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.INBOUND);
+                    System.out.println(list.toString());
+                }
+                if (blacklist) {
+                    System.out.print(""\tblacklist: "");
+                    Set<String> list = support.getListEntries(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.INBOUND);
+                    System.out.println(list.toString());
+                }
+            }
+            if (out) {
+                System.out.println(""OUTBOUND:"");
+                if (whitelist) {
+                    System.out.print(""\twhitelist: "");
+                    Set<String> list = support.getListEntries(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.OUTBOUND);
+                    System.out.println(list.toString());
+                }
+                if (blacklist) {
+                    System.out.print(""\tblacklist: "");
+                    Set<String> list = support.getListEntries(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.OUTBOUND);
+                    System.out.println(list.toString());
+                }
+            }
+        } else {
+            // edit mode
+            System.out.println(""Updating blocking policy for "" + pid);
+            if (in) {
+                if (whitelist) {
+                    System.out.println(""\tinbound whitelist ..."");
+                    support.switchListEntry(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.INBOUND, pid);
+                }
+                if (blacklist) {
+                    System.out.println(""\tinbound blacklist ..."");
+                    support.switchListEntry(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.INBOUND, pid);
+                }
+            }
+            if (out) {
+                if (whitelist) {
+                    System.out.println(""\toutbound whitelist ..."");
+                    support.switchListEntry(Configurations.WHITELIST, groupName, Constants.CATEGORY, EventType.OUTBOUND, pid);
+                }
+                if (blacklist) {
+                    System.out.println(""\toutbound blacklist ..."");
+                    support.switchListEntry(Configurations.BLACKLIST, groupName, Constants.CATEGORY, EventType.OUTBOUND, pid);
+                }
+            }
+        }
+
+        return null;
+    }",77
+13302,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:apache/ignite.git,https://github.com/apache/ignite/blob/7a7c407ea41477aae8508bfe871b4e9a67e1b277/modules/indexing/src/main/java/org/apache/ignite/internal/processors/query/h2/H2ResultSetIterator.java/#L101-L137,fetchNext,"    private boolean fetchNext() throws IgniteCheckedException {
+        if (data == null)
+            return false;
+
+        try {
+            if (!data.next()) {
+                close();
+
+                return false;
+            }
+
+            if (res != null) {
+                Value[] values = res.currentRow();
+
+                for (int c = 0; c < row.length; c++) {
+                    Value val = values[c];
+
+                    if (val instanceof GridH2ValueCacheObject) {
+                        GridH2ValueCacheObject valCacheObj = (GridH2ValueCacheObject)values[c];
+
+                        row[c] = valCacheObj.getObject(true);
+                    }
+                    else
+                        row[c] = val.getObject();
+                }
+            }
+            else {
+                for (int c = 0; c < row.length; c++)
+                    row[c] = data.getObject(c + 1);
+            }
+
+            return true;
+        }
+        catch (SQLException e) {
+            throw new IgniteSQLException(e);
+        }
+    }",37
+8357,Phi-4,2026-07-10 19:02:05,long method,Java,git@github.com:SAP/SapMachine.git,https://github.com/SAP/SapMachine/blob/6e62561730c46dc5000c39665c43951832192ceb/src/java.xml/share/classes/com/sun/org/apache/xerces/internal/impl/xs/XMLSchemaLoader.java/#L1000-L1116,reset,"    public void reset(XMLComponentManager componentManager) throws XMLConfigurationException {
+
+        XMLSecurityPropertyManager spm = (XMLSecurityPropertyManager)componentManager.getProperty(XML_SECURITY_PROPERTY_MANAGER);
+        if (spm == null) {
+            spm = new XMLSecurityPropertyManager();
+            setProperty(XML_SECURITY_PROPERTY_MANAGER, spm);
+        }
+
+        XMLSecurityManager sm = (XMLSecurityManager)componentManager.getProperty(SECURITY_MANAGER);
+        if (sm == null)
+            setProperty(SECURITY_MANAGER,new XMLSecurityManager(true));
+
+        faccessExternalSchema = spm.getValue(XMLSecurityPropertyManager.Property.ACCESS_EXTERNAL_SCHEMA);
+
+        fGrammarBucket.reset();
+
+        fSubGroupHandler.reset();
+
+        boolean parser_settings = true;
+        // If the component manager is the loader config don't bother querying it since it doesn't
+        // recognize the PARSER_SETTINGS feature. Prevents an XMLConfigurationException from being
+        // thrown.
+        if (componentManager != fLoaderConfig) {
+            parser_settings = componentManager.getFeature(PARSER_SETTINGS, true);
+        }
+
+        if (!parser_settings || !fSettingsChanged){
+            // need to reprocess JAXP schema sources
+            fJAXPProcessed = false;
+            // reinitialize grammar bucket
+            initGrammarBucket();
+            if (fDeclPool != null) {
+                fDeclPool.reset();
+            }
+            return;
+        }
+
+        //pass the component manager to the factory..
+        fNodeFactory.reset(componentManager);
+
+        // get registered entity manager to be able to resolve JAXP schema-source property:
+        // Note: in case XMLSchemaValidator has created the loader,
+        // the entity manager property is null
+        fEntityManager = (XMLEntityManager)componentManager.getProperty(ENTITY_MANAGER);
+
+        // get the error reporter
+        fErrorReporter = (XMLErrorReporter)componentManager.getProperty(ERROR_REPORTER);
+
+        // Determine schema dv factory to use
+        SchemaDVFactory dvFactory = null;
+        dvFactory = fSchemaHandler.getDVFactory();
+        if (dvFactory == null) {
+            dvFactory = SchemaDVFactory.getInstance();
+            fSchemaHandler.setDVFactory(dvFactory);
+        }
+
+        // get schema location properties
+        try {
+            fExternalSchemas = (String) componentManager.getProperty(SCHEMA_LOCATION);
+            fExternalNoNSSchema = (String) componentManager.getProperty(SCHEMA_NONS_LOCATION);
+        } catch (XMLConfigurationException e) {
+            fExternalSchemas = null;
+            fExternalNoNSSchema = null;
+        }
+
+        // get JAXP sources if available
+        fJAXPSource = componentManager.getProperty(JAXP_SCHEMA_SOURCE, null);
+        fJAXPProcessed = false;
+
+        // clear grammars, and put the one for schema namespace there
+        fGrammarPool = (XMLGrammarPool) componentManager.getProperty(XMLGRAMMAR_POOL, null);
+        initGrammarBucket();
+
+        boolean psvi = componentManager.getFeature(AUGMENT_PSVI, false);
+
+        // Only use the decl pool when there is no chance that the schema
+        // components will be exposed or cached.
+        // TODO: when someone calls loadGrammar(XMLInputSource), the schema is
+        // always exposed even without the use of a grammar pool.
+        // Disabling the ""decl pool"" feature for now until we understand when
+        // it can be safely used.
+        if (!psvi && fGrammarPool == null && false) {
+            if (fDeclPool != null) {
+                fDeclPool.reset();
+            }
+            else {
+                fDeclPool = new XSDeclarationPool();
+            }
+            fCMBuilder.setDeclPool(fDeclPool);
+            fSchemaHandler.setDeclPool(fDeclPool);
+            if (dvFactory instanceof SchemaDVFactoryImpl) {
+                fDeclPool.setDVFactory((SchemaDVFactoryImpl)dvFactory);
+                ((SchemaDVFactoryImpl)dvFactory).setDeclPool(fDeclPool);
+            }
+        } else {
+            fCMBuilder.setDeclPool(null);
+            fSchemaHandler.setDeclPool(null);
+            if (dvFactory instanceof SchemaDVFactoryImpl) {
+                ((SchemaDVFactoryImpl)dvFactory).setDeclPool(null);
+            }
+        }
+
+        // get continue-after-fatal-error feature
+        try {
+            boolean fatalError = componentManager.getFeature(CONTINUE_AFTER_FATAL_ERROR, false);
+            if (!fatalError) {
+                fErrorReporter.setFeature(CONTINUE_AFTER_FATAL_ERROR, fatalError);
+            }
+        } catch (XMLConfigurationException e) {
+        }
+        // set full validation to false
+        fIsCheckedFully = componentManager.getFeature(SCHEMA_FULL_CHECKING, false);
+
+        // get generate-synthetic-annotations feature
+        fSchemaHandler.setGenerateSyntheticAnnotations(componentManager.getFeature(GENERATE_SYNTHETIC_ANNOTATIONS, false));
+        fSchemaHandler.reset(componentManager);
+    }",117

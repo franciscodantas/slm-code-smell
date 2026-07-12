@@ -1,0 +1,505 @@
+
+===== Test 1 =====
+
+Code:
+@Override
+    protected Catalog<String, Object, ServletWebContext<String, Object>>
+            getCatalog(ServletWebContext<String, Object> context) {
+        /* If the object returned from the passed context is not a valid catalog
+         * then we use the super class's catalog extraction logic to pull it
+         * or to error gracefully.
+         */
+        Object testCatalog = context.get(getCatalogName());
+
+        /* Assume that the underlying implementation is following convention and
+         * returning a catalog with the current context.
+         */
+        @SuppressWarnings("unchecked")
+        Catalog<String, Object, ServletWebContext<String, Object>> catalog =
+                testCatalog != null && testCatalog instanceof Catalog ?
+                    (Catalog<String, Object, ServletWebContext<String, Object>>) testCatalog :
+                    super.getCatalog(context);
+
+        return catalog;
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The provided method does not exhibit Feature Envy. While it interacts with data from the `context` object (a dependency), this interaction is necessary for its core logic—checking if a pre-existing catalog exists in that context. The method's primary responsibility is to manage the flow of catalog retrieval, using local methods (`getCatalogName()`) and delegating fallback behavior to the superclass (`super.getCatalog(context)`). It does not show excessive reliance on the internal state or unique business logic of a separate, distinct class that should be responsible for this data extraction process.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The provided method does not exhibit Feature Envy. While it interacts with data from the `context` object (a dependency), this interaction is necessary for its core logic—checking if a pre-existing catalog exists in that context. The method's primary responsibility is to manage the flow of catalog retrieval, using local methods (`getCatalogName()`) and delegating fallback behavior to the superclass (`super.getCatalog(context)`). It does not show excessive reliance on the internal state or unique business logic of a separate, distinct class that should be responsible for this data extraction process.
+
+========================================================
+
+
+===== Test 2 =====
+
+Code:
+@Override
+    protected void writeTransactionResponse(ResponseCode response, String explanation) throws IOException {
+        HttpCommunicationsSession commSession = (HttpCommunicationsSession) peer.getCommunicationsSession();
+        if(TransferDirection.RECEIVE.equals(direction)){
+            switch (response) {
+                case CONFIRM_TRANSACTION:
+                    logger.debug("{} Confirming transaction. checksum={}", this, explanation);
+                    commSession.setChecksum(explanation);
+                    break;
+                case TRANSACTION_FINISHED:
+                    logger.debug("{} Finishing transaction.", this);
+                    break;
+                case CANCEL_TRANSACTION:
+                    logger.debug("{} Canceling transaction. explanation={}", this, explanation);
+                    TransactionResultEntity resultEntity = apiClient.commitReceivingFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION, null);
+                    ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                    switch (cancelResponse) {
+                        case CANCEL_TRANSACTION:
+                            logger.debug("{} CANCEL_TRANSACTION, The transaction is canceled on server properly.", this);
+                            break;
+                        default:
+                            logger.warn("{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}.", this, cancelResponse);
+                            break;
+                    }
+                    break;
+            }
+        } else {
+            switch (response) {
+                case FINISH_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug("{} Finished sending flow files.", this);
+                    break;
+                case BAD_CHECKSUM: {
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.BAD_CHECKSUM);
+                        ResponseCode badChecksumCancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (badChecksumCancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug("{} BAD_CHECKSUM, The transaction is canceled on server properly.", this);
+                                break;
+                            default:
+                                logger.warn("{} BAD_CHECKSUM, Expected the transaction is canceled on server, but received {}.", this, badChecksumCancelResponse);
+                                break;
+                        }
+
+                    }
+                    break;
+                case CONFIRM_TRANSACTION:
+                    // The actual HTTP request will be sent in readTransactionResponse.
+                    logger.debug("{} Transaction is confirmed.", this);
+                    break;
+                case CANCEL_TRANSACTION: {
+                        logger.debug("{} Canceling transaction.", this);
+                        TransactionResultEntity resultEntity = apiClient.commitTransferFlowFiles(transactionUrl, ResponseCode.CANCEL_TRANSACTION);
+                        ResponseCode cancelResponse = ResponseCode.fromCode(resultEntity.getResponseCode());
+                        switch (cancelResponse) {
+                            case CANCEL_TRANSACTION:
+                                logger.debug("{} CANCEL_TRANSACTION, The transaction is canceled on server properly.", this);
+                                break;
+                            default:
+                                logger.warn("{} CANCEL_TRANSACTION, Expected the transaction is canceled on server, but received {}.", this, cancelResponse);
+                                break;
+                        }
+                    }
+                    break;
+            }
+        }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits Feature Envy. The method `writeTransactionResponse` is responsible for coordinating complex transaction lifecycle actions, such as cancelling a transaction or handling bad checksums. To do this, it repeatedly calls multiple methods on an external dependency, `apiClient` (e.g., `commitReceivingFlowFiles`, `commitTransferFlowFiles`).
+
+Instead of using its own internal state or logic to determine the outcome and action, the method relies heavily on knowing and invoking specific transaction management capabilities provided by `apiClient`. The responsibility for determining *how* a transaction should be committed or canceled based on the response code seems misplaced in this coordinating method; it is envious of the domain knowledge (the API interaction details) that belongs to the service layer represented by `apiClient` or a dedicated Transaction Coordinator class.
+
+**Refactoring Suggestion:** Extract the logic for handling specific responses (like cancellation or bad checksums) into methods within the `apiClient` itself, or create a new `TransactionService` helper class that orchestrates these calls and reduces the complexity of the calling method.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits Feature Envy. The method `writeTransactionResponse` is responsible for coordinating complex transaction lifecycle actions, such as cancelling a transaction or handling bad checksums. To do this, it repeatedly calls multiple methods on an external dependency, `apiClient` (e.g., `commitReceivingFlowFiles`, `commitTransferFlowFiles`).
+
+Instead of using its own internal state or logic to determine the outcome and action, the method relies heavily on knowing and invoking specific transaction management capabilities provided by `apiClient`. The responsibility for determining *how* a transaction should be committed or canceled based on the response code seems misplaced in this coordinating method; it is envious of the domain knowledge (the API interaction details) that belongs to the service layer represented by `apiClient` or a dedicated Transaction Coordinator class.
+
+**Refactoring Suggestion:** Extract the logic for handling specific responses (like cancellation or bad checksums) into methods within the `apiClient` itself, or create a new `TransactionService` helper class that orchestrates these calls and reduces the complexity of the calling method.
+
+========================================================
+
+
+===== Test 3 =====
+
+Code:
+private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println("Listing volumes referenced in zookeeper");
+    TreeSet<String> volumes = new TreeSet<>();
+
+    volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+    ArrayList<LogEntry> result = new ArrayList<>();
+    MetadataTableUtil.getRootLogEntries(context, result);
+    for (LogEntry logEntry : result) {
+      getLogURIs(volumes, logEntry);
+    }
+
+    for (String volume : volumes)
+      System.out.println("\tVolume : " + volume);
+
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit Feature Envy. While the method interacts heavily with external classes (`MetadataTableUtil`), it is acting as a coordinator or orchestrator function responsible for gathering metadata from various sources to fulfill its specific purpose (listing zookeeper volumes). The interactions are primarily through static utility methods, which suggests dependency coupling rather than true "envy." Feature Envy typically involves accessing the internal state or private/protected methods of another object when those functions logically belong within the current class's domain. Here, the method uses utilities to gather data and then processes that data using its own logic flow.
+
+====================================
+Agent 2 (Evaluation):
+NO
+
+The previous agent correctly identifies that the code does not exhibit Feature Envy in the strict, textbook sense of accessing private state or instance methods of another object. However, it mislabels the underlying architectural smell. The problem here is not merely "dependency coupling," but a violation of **Encapsulation** and potentially the **Single Responsibility Principle (SRP)**, which manifests in a pattern that *functionally* behaves like Feature Envy—the method is doing too much work by coordinating complex data retrieval from multiple external sources.
+
+### What's Wrong with the Previous Detection?
+
+1.  **Overly Narrow Definition:** The agent uses an overly narrow definition of Feature Envy, focusing only on instance-level access (`objA accessing objB` vs `objA accessing own fields`). In a broader architectural sense, FE is about **where the responsibility for computation resides.** If a method becomes a "god coordinator" that must know the internal mechanics (which static methods to call) of several external utilities just to gather its inputs, it indicates poor encapsulation.
+2.  **The True Smell: Orchestration/Coordination Logic:** The current method (`listZookeeper`) is responsible for three things simultaneously:
+    a. Knowing how to retrieve tablet URIs (via `MetadataTableUtil`).
+    b. Knowing how to retrieve log entries (via `MetadataTableUtil`).
+    c. Coordinating the processing of those collected items (`getLogURIs` loop).
+
+The method's logic flow is too intertwined with the implementation details of external utilities. This makes the calling class brittle and violates encapsulation because it knows too much about the internal workings of `MetadataTableUtil`.
+
+### What to Correct (Refactoring Strategy)
+
+Instead of viewing this as a pure "Feature Envy" fix, we should treat it as an **Encapsulation/Service Layer** refactor. The goal is to hide the complex data retrieval steps behind a single interface.
+
+**Correction:** Introduce a dedicated service class that encapsulates the entire process of retrieving and preparing zookeeper metadata. This moves the coordination logic out of the calling method, making the caller cleaner and adhering better to SRP.
+
+**Example Refactoring Idea (Conceptual):**
+
+1.  Create `ZookeeperMetadataService`.
+2.  Move the complex data gathering steps into this service:
+
+```java
+// New Service Class Responsibility
+public class ZookeeperMetadataService {
+    // This method encapsulates all the knowledge of *how* to get volumes
+    public List<String> listVolumes(ServerContext context) throws Exception {
+        TreeSet<String> volumes = new TreeSet<>();
+        
+        // The service now owns the coordination logic:
+        volumes.add(getTableURI(MetadataTableUtil.getRootTabletDir(context)));
+        ArrayList<LogEntry> result = new ArrayList<>();
+        MetadataTableUtil.getRootLogEntries(context, result);
+        for (LogEntry logEntry : result) {
+          getLogURIs(volumes, logEntry); // Assuming getLogURIs is now part of the service or passed in
+        }
+        return new ArrayList<>(volumes);
+    }
+}
+
+// The calling class becomes much cleaner:
+private static void listZookeeper(ServerContext context) throws Exception {
+    System.out.println("Listing volumes referenced in zookeeper");
+    
+    // Delegation: We don't care *how* it gets the data, just that we get a list of volumes.
+    List<String> volumes = new ZookeeperMetadataService().listVolumes(context); 
+
+    for (String volume : volumes) {
+      System.out.println("\tVolume : " + volume);
+    }
+}
+```
+
+By doing this, the calling method no longer has to know about `MetadataTableUtil` or the sequence of calls; it simply delegates the entire complex operation to a single, cohesive service boundary. This significantly improves encapsulation and maintainability.
+
+====================================
+[Iteration 2]
+Agent 1 (Detection):
+YES
+
+This code exhibits an architectural form of Feature Envy, specifically manifesting as a violation of Encapsulation and Single Responsibility Principle (SRP). While it does not strictly access private *instance* state of another object in the classic textbook sense, the method's primary responsibility is to coordinate complex data retrieval by making multiple, highly coupled calls to external utility classes (`MetadataTableUtil`).
+
+The core issue is that `listZookeeper` acts as a "god coordinator." It must know:
+1. How to get the root tablet directory URI (via `MetadataTableUtil.getRootTabletDir`).
+2. How to retrieve all log entries (via `MetadataTableUtil.getRootLogEntries`).
+3. The sequence of operations required to piece together the final list of volumes, involving multiple external utilities and helper methods (`getLogURIs`).
+
+The method's logic flow is too intertwined with the implementation details of these external utilities. It reaches out to several different classes just to gather its inputs. This strong coupling means that if `MetadataTableUtil` changes its internal API (e.g., renaming a static method or changing required parameters), this calling class (`listZookeeper`) must also be modified, making it brittle and violating encapsulation.
+
+**Refactoring Solution:**
+The solution is not merely to fix the dependency, but to encapsulate the entire data retrieval process into a dedicated service layer (e.g., `ZookeeperMetadataService`). This service would take ownership of all the knowledge regarding *how* to interact with `MetadataTableUtil` and other dependencies, presenting the calling method with a clean, single interface (e.g., `getVolumes(context)`), thereby isolating the complex coordination logic.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+
+This code exhibits an architectural form of Feature Envy, specifically manifesting as a violation of Encapsulation and Single Responsibility Principle (SRP). While it does not strictly access private *instance* state of another object in the classic textbook sense, the method's primary responsibility is to coordinate complex data retrieval by making multiple, highly coupled calls to external utility classes (`MetadataTableUtil`).
+
+The core issue is that `listZookeeper` acts as a "god coordinator." It must know:
+1. How to get the root tablet directory URI (via `MetadataTableUtil.getRootTabletDir`).
+2. How to retrieve all log entries (via `MetadataTableUtil.getRootLogEntries`).
+3. The sequence of operations required to piece together the final list of volumes, involving multiple external utilities and helper methods (`getLogURIs`).
+
+The method's logic flow is too intertwined with the implementation details of these external utilities. It reaches out to several different classes just to gather its inputs. This strong coupling means that if `MetadataTableUtil` changes its internal API (e.g., renaming a static method or changing required parameters), this calling class (`listZookeeper`) must also be modified, making it brittle and violating encapsulation.
+
+**Refactoring Solution:**
+The solution is not merely to fix the dependency, but to encapsulate the entire data retrieval process into a dedicated service layer (e.g., `ZookeeperMetadataService`). This service would take ownership of all the knowledge regarding *how* to interact with `MetadataTableUtil` and other dependencies, presenting the calling method with a clean, single interface (e.g., `getVolumes(context)`), thereby isolating the complex coordination logic.
+
+========================================================
+
+
+===== Test 4 =====
+
+Code:
+@VisibleForTesting
+   Set<MPath> getMAuthzPaths(long authzSnapshotID, String authzObj) throws Exception {
+    return tm.executeTransactionWithRetry( pm -> {
+      MAuthzPathsMapping mapping = null;
+      pm.setDetachAllOnCommit(true); // No need to detach objects
+      mapping = getMAuthzPathsMappingCore(pm, authzSnapshotID, authzObj);
+      if(mapping != null) {
+        Set<MPath> paths = mapping.getPathsPersisted();
+        return paths;
+      } else {
+        return Collections.emptySet();
+      }
+    });
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+YES
+The code exhibits Feature Envy because the method's logic is entirely focused on coordinating complex interactions with several external dependencies (`tm` - Transaction Manager, `pm` - Persistence Context, and `mapping`). It does not utilize any internal state or methods of the class it resides in; instead, it relies heavily on accessing data and calling methods from other classes to fulfill its purpose. This suggests that the responsibility for executing this complex persistence operation should be moved into a dedicated service layer or repository object that encapsulates these external interactions, allowing the current method to delegate the entire task rather than orchestrating every step itself.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+YES
+The code exhibits Feature Envy because the method's logic is entirely focused on coordinating complex interactions with several external dependencies (`tm` - Transaction Manager, `pm` - Persistence Context, and `mapping`). It does not utilize any internal state or methods of the class it resides in; instead, it relies heavily on accessing data and calling methods from other classes to fulfill its purpose. This suggests that the responsibility for executing this complex persistence operation should be moved into a dedicated service layer or repository object that encapsulates these external interactions, allowing the current method to delegate the entire task rather than orchestrating every step itself.
+
+========================================================
+
+
+===== Test 5 =====
+
+Code:
+@Override
+    public void saw(T element) {
+      long thisElementIndex = nextElementIndex;
+      nextElementIndex++;
+      if (thisElementIndex == nextIndexToReport) {
+        nextIndexToReport = nextElementIndex;
+        report(element);
+      }
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The provided method `saw(T element)` interacts exclusively with fields (`nextElementIndex`, `nextIndexToReport`) and methods (`report()`) belonging to its own class instance. It does not show a preference for accessing or manipulating the data or methods of any other external class, therefore it does not exhibit Feature Envy.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The provided method `saw(T element)` interacts exclusively with fields (`nextElementIndex`, `nextIndexToReport`) and methods (`report()`) belonging to its own class instance. It does not show a preference for accessing or manipulating the data or methods of any other external class, therefore it does not exhibit Feature Envy.
+
+========================================================
+
+
+===== Test 6 =====
+
+Code:
+@Test
+    public void testHtml() throws Exception
+    {
+        HSSFWorkbook workbook;
+        try {
+            workbook = ExcelToHtmlUtils.loadXls( child );
+        } catch ( Exception exc ) {
+            // unable to parse file -- not ExcelToFoConverter fault
+            return;
+        }
+
+        ExcelToHtmlConverter excelToHtmlConverter = new ExcelToHtmlConverter(
+                XMLHelper.getDocumentBuilderFactory().newDocumentBuilder().newDocument() );
+        excelToHtmlConverter.processWorkbook( workbook );
+
+        StringWriter stringWriter = new StringWriter();
+
+        Transformer transformer = TransformerFactory.newInstance()
+                .newTransformer();
+        transformer.setOutputProperty( OutputKeys.ENCODING, "utf-8" );
+        transformer.setOutputProperty( OutputKeys.INDENT, "no" );
+        transformer.setOutputProperty( OutputKeys.METHOD, "html" );
+        transformer.transform(
+                new DOMSource( excelToHtmlConverter.getDocument() ),
+                new StreamResult( stringWriter ) );
+
+        assertNotNull(stringWriter.toString());
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts more with the data or methods of another class than those of its own class. In this case, the `testHtml` method is acting as an orchestrator (a client) that utilizes the public APIs and utilities provided by external classes like `ExcelToHtmlUtils`, `ExcelToHtmlConverter`, and `TransformerFactory`. While it makes many calls to other classes, these interactions are standard usage of well-defined interfaces and dependencies necessary for testing the conversion process. The method is not violating encapsulation or reaching into private state; it is simply coordinating multiple external services.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method interacts more with the data or methods of another class than those of its own class. In this case, the `testHtml` method is acting as an orchestrator (a client) that utilizes the public APIs and utilities provided by external classes like `ExcelToHtmlUtils`, `ExcelToHtmlConverter`, and `TransformerFactory`. While it makes many calls to other classes, these interactions are standard usage of well-defined interfaces and dependencies necessary for testing the conversion process. The method is not violating encapsulation or reaching into private state; it is simply coordinating multiple external services.
+
+========================================================
+
+
+===== Test 7 =====
+
+Code:
+@Override
+    public List<E> subList(int fromIndex, int toIndex)
+    {
+        return actual.subList( fromIndex, toIndex );
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method frequently accesses the data or methods of *another* class rather than its own class's internal state. In this snippet, the method is simply acting as a wrapper or proxy, delegating the entire operation (`subList`) to an existing object reference named `actual`. It does not show preference for external logic; it merely delegates the responsibility, which is standard practice in implementing interfaces via delegation.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The code does not exhibit Feature Envy. Feature Envy occurs when a method frequently accesses the data or methods of *another* class rather than its own class's internal state. In this snippet, the method is simply acting as a wrapper or proxy, delegating the entire operation (`subList`) to an existing object reference named `actual`. It does not show preference for external logic; it merely delegates the responsibility, which is standard practice in implementing interfaces via delegation.
+
+========================================================
+
+
+===== Test 8 =====
+
+Code:
+@Override
+  public <T> T callWithTimeout(Callable<T> callable, long timeoutDuration, TimeUnit timeoutUnit)
+      throws ExecutionException {
+    checkNotNull(callable);
+    checkNotNull(timeoutUnit);
+    try {
+      return callable.call();
+    } catch (RuntimeException e) {
+      throw new UncheckedExecutionException(e);
+    } catch (Exception e) {
+      throw new ExecutionException(e);
+    } catch (Error e) {
+      throw new ExecutionError(e);
+    } catch (Throwable e) {
+      // It's a non-Error, non-Exception Throwable. Such classes are usually intended to extend
+      // Exception, so we'll treat it like an Exception.
+      throw new ExecutionException(e);
+    }
+  }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The method `callWithTimeout` primarily focuses on executing a provided `Callable` object and handling the resulting exceptions. It performs validation checks (`checkNotNull`) and exception mapping/wrapping based on standard Java runtime behavior (catching `RuntimeException`, `Exception`, etc.). The logic does not show signs of interacting more frequently or relying heavily on the data or specific methods of an external class that is *not* related to its core execution purpose. Therefore, it does not exhibit Feature Envy.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The method `callWithTimeout` primarily focuses on executing a provided `Callable` object and handling the resulting exceptions. It performs validation checks (`checkNotNull`) and exception mapping/wrapping based on standard Java runtime behavior (catching `RuntimeException`, `Exception`, etc.). The logic does not show signs of interacting more frequently or relying heavily on the data or specific methods of an external class that is *not* related to its core execution purpose. Therefore, it does not exhibit Feature Envy.
+
+========================================================
+
+
+===== Test 9 =====
+
+Code:
+@GET
+    @Path("downloadtemplate")
+    @Produces("application/vnd.ms-excel")
+    public Response getSavingsTemplate(@QueryParam("officeId")final Long officeId,
+            @QueryParam("staffId")final Long staffId,@QueryParam("dateFormat") final String dateFormat) {
+        return bulkImportWorkbookPopulatorService.getTemplate(GlobalEntityType.SAVINGS_ACCOUNT.toString(),officeId, staffId,dateFormat);
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The code does not exhibit Feature Envy. This method acts as a controller or facade that accepts input parameters from the external environment (HTTP request) and delegates the core business logic to a dedicated service object (`bulkImportWorkbookPopulatorService`). The method's primary responsibility is orchestration, which involves calling other services with necessary data, rather than accessing or manipulating the internal state of another class in an overly dependent manner. This pattern is standard for separating concerns (Controller $\rightarrow$ Service).
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The code does not exhibit Feature Envy. This method acts as a controller or facade that accepts input parameters from the external environment (HTTP request) and delegates the core business logic to a dedicated service object (`bulkImportWorkbookPopulatorService`). The method's primary responsibility is orchestration, which involves calling other services with necessary data, rather than accessing or manipulating the internal state of another class in an overly dependent manner. This pattern is standard for separating concerns (Controller $\rightarrow$ Service).
+
+========================================================
+
+
+===== Test 10 =====
+
+Code:
+@RequestMapping("/ping")
+    @ResponseBody
+    public String ping() {
+        return "pong";
+    }
+
+[Iteration 1]
+Agent 1 (Detection):
+NO
+The provided method `ping()` is extremely simple; it only returns a hardcoded string literal ("pong"). It does not interact with or access any data, fields, or methods belonging to any class other than the one containing the method itself. Therefore, it cannot exhibit Feature Envy.
+
+====================================
+Agent 2 (Evaluation):
+YES
+
+====================================
+
+FINAL RESULT
+NO
+The provided method `ping()` is extremely simple; it only returns a hardcoded string literal ("pong"). It does not interact with or access any data, fields, or methods belonging to any class other than the one containing the method itself. Therefore, it cannot exhibit Feature Envy.
+
+========================================================
+

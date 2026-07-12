@@ -1,0 +1,264 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+11985,Phi-4,2026-07-10 19:02:02,long method,Java,git@github.com:apache/hive.git,https://github.com/apache/hive/blob/2fa22bf360898dc8fd1408bfcc96e1c6aeaf9a53/standalone-metastore/metastore-server/src/main/java/org/apache/hadoop/hive/metastore/HiveMetaStore.java/#L2854-L2895,alterTableStatsForTruncate,"    private void alterTableStatsForTruncate(RawStore ms, String catName, String dbName,
+        String tableName, Table table, List<String> partNames,
+        String validWriteIds, long writeId) throws Exception {
+      if (partNames == null) {
+        if (0 != table.getPartitionKeysSize()) {
+          for (Partition partition : ms.getPartitions(catName, dbName, tableName, Integer.MAX_VALUE)) {
+            alterPartitionForTruncate(ms, catName, dbName, tableName, table, partition,
+                validWriteIds, writeId);
+          }
+        } else {
+          EnvironmentContext environmentContext = new EnvironmentContext();
+          updateStatsForTruncate(table.getParameters(), environmentContext);
+
+          if (!transactionalListeners.isEmpty()) {
+            MetaStoreListenerNotifier.notifyEvent(transactionalListeners,
+                    EventType.ALTER_TABLE,
+                    new AlterTableEvent(table, table, true, true,
+                            writeId, this));
+          }
+
+          if (!listeners.isEmpty()) {
+            MetaStoreListenerNotifier.notifyEvent(listeners,
+                    EventType.ALTER_TABLE,
+                    new AlterTableEvent(table, table, true, true,
+                            writeId, this));
+          }
+
+          // TODO: this should actually pass thru and set writeId for txn stats.
+          if (writeId > 0) {
+            table.setWriteId(writeId);
+          }
+          alterHandler.alterTable(ms, wh, catName, dbName, tableName, table,
+              environmentContext, this, validWriteIds);
+        }
+      } else {
+        for (Partition partition : ms.getPartitionsByNames(catName, dbName, tableName, partNames)) {
+          alterPartitionForTruncate(ms, catName, dbName, tableName, table, partition,
+              validWriteIds, writeId);
+        }
+      }
+      return;
+    }",42
+3920,Phi-4,2026-07-10 19:02:02,long method,Java,git@github.com:eclipse/orion.server.git,https://github.com/eclipse/orion.server/blob/24624b85e0d543e8f3cea2bc30f3f589b37de4f0/bundles/org.eclipse.orion.server.logs/src/org/eclipse/orion/server/logs/servlets/FileAppenderHandler.java/#L43-L70,downloadLog,"	protected boolean downloadLog(HttpServletRequest request,
+			HttpServletResponse response, ILogService logService,
+			String appenderName) throws ServletException {
+
+		FileAppender<ILoggingEvent> appender = logService
+				.getFileAppender(appenderName);
+		if (appender == null) {
+			String msg = NLS.bind(""Appender not found: {0}"", appenderName);
+			final ServerStatus error = new ServerStatus(IStatus.ERROR,
+					HttpServletResponse.SC_NOT_FOUND, msg, null);
+			return statusHandler.handleRequest(request, response, error);
+		}
+
+		File logFile = new File(appender.getFile());
+		try {
+			LogUtils.provideLogFile(logFile, response);
+		} catch (Exception ex) {
+			String msg = NLS.bind(""An error occured when looking for log {0}."",
+					logFile.getName());
+			final ServerStatus error = new ServerStatus(IStatus.ERROR,
+					HttpServletResponse.SC_INTERNAL_SERVER_ERROR, msg, ex);
+
+			LogHelper.log(error);
+			return statusHandler.handleRequest(request, response, error);
+		}
+
+		return true;
+	}",28
+12558,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:apache/fluo.git,https://github.com/apache/fluo/blob/8e06204d4167651e2d3b5219b8c1397644e6ba6e/modules/core/src/main/java/org/apache/fluo/core/oracle/OracleServer.java/#L448-L467,childEvent,"  @Override
+  public void childEvent(CuratorFramework curatorFramework, PathChildrenCacheEvent event)
+      throws Exception {
+
+    try {
+      if (isConnected() && (event.getType().equals(PathChildrenCacheEvent.Type.CHILD_ADDED)
+          || event.getType().equals(PathChildrenCacheEvent.Type.CHILD_REMOVED)
+          || event.getType().equals(PathChildrenCacheEvent.Type.CHILD_UPDATED))) {
+        synchronized (this) {
+          Participant participant = leaderLatch.getLeader();
+          if (isLeader(participant) && !leaderLatch.hasLeadership()) {
+            // in case current instance becomes leader, we want to know who came before it.
+            currentLeader = participant;
+          }
+        }
+      }
+    } catch (InterruptedException e) {
+      log.warn(""Oracle leadership watcher has been interrupted unexpectedly"");
+    }
+  }",20
+9286,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:vmware/hillview.git,https://github.com/vmware/hillview/blob/b5086fe08f9b5e5e3e6a280b5bbd6955f7e897e2/platform/src/main/java/org/hillview/storage/GenericLogs.java/#L88-L112,LogFileLoader,"        LogFileLoader(final String path, @Nullable Instant start, @Nullable Instant end) {
+            super(path);
+            this.grokCompiler = GrokCompiler.newInstance();
+            this.grokCompiler.registerDefaultPatterns();
+            this.grokCompiler.registerPatternFromClasspath(""/patterns/log-patterns"");
+            this.grok = grokCompiler.compile(logFormat, true);
+            this.start = start;
+            this.end = end;
+            this.parsingErrors = new StringListColumn(
+                new ColumnDescription(parseErrorColumn, ContentsKind.String));
+            this.lineNumber = new IntListColumn(
+                    new ColumnDescription(lineNumberColumn, ContentsKind.Integer));
+            String originalPattern = this.grok.getOriginalGrokPattern();
+            String timestampPattern = GrokExtra.extractGroupPattern(
+                    this.grokCompiler.getPatternDefinitions(),
+                    originalPattern, GenericLogs.timestampColumnName);
+            if (timestampPattern == null) {
+                HillviewLogger.instance.warn(""Pattern does not contain column named 'Timestamp'"",
+                        ""{0}"", originalPattern);
+                this.dateTime = null;
+            } else {
+                this.dateTime = this.grokCompiler.compile(
+                        ""%{"" + timestampPattern + "":"" + GenericLogs.timestampColumnName + ""}"", true);
+            }
+        }",25
+11373,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/asterixdb/asterix-app/src/main/java/org/apache/asterix/hyracks/bootstrap/ApplicationConfigurator.java/#L45-L65,registerConfigOptions,"    static void registerConfigOptions(IConfigManager configManager) {
+        AsterixProperties.registerConfigOptions(configManager);
+        ControllerConfig.Option.DEFAULT_DIR
+                .setDefaultValue(FileUtil.joinPath(System.getProperty(ConfigurationUtil.JAVA_IO_TMPDIR), ""asterixdb""));
+        NCConfig.Option.APP_CLASS.setDefaultValue(NCApplication.class.getName());
+        CCConfig.Option.APP_CLASS.setDefaultValue(CCApplication.class.getName());
+        try {
+            InputStream propertyStream =
+                    ApplicationConfigurator.class.getClassLoader().getResourceAsStream(""git.properties"");
+            if (propertyStream != null) {
+                Properties gitProperties = new Properties();
+                gitProperties.load(propertyStream);
+                StringWriter sw = new StringWriter();
+                gitProperties.store(sw, null);
+                configManager.setVersionString(sw.toString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+
+    }",21
+11179,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:apache/camel.git,https://github.com/apache/camel/blob/8a85a70643c4d6eec2d3abddeea44ecb06c2f486/tooling/maven/camel-maven-plugin/src/main/java/org/apache/camel/maven/RunMojo.java/#L734-L761,addRelevantPluginDependenciesToClasspath,"    private void addRelevantPluginDependenciesToClasspath(Set<URL> path) throws MojoExecutionException {
+        if (hasCommandlineArgs()) {
+            arguments = parseCommandlineArgs();
+        }
+
+        try {
+            Iterator<Artifact> iter = this.determineRelevantPluginDependencies().iterator();
+            while (iter.hasNext()) {
+                Artifact classPathElement = iter.next();
+
+                // we must skip org.osgi.core, otherwise we get a
+                // java.lang.NoClassDefFoundError: org.osgi.vendor.framework property not set
+                if (classPathElement.getArtifactId().equals(""org.osgi.core"")) {
+                    if (getLog().isDebugEnabled()) {
+                        getLog().debug(""Skipping org.osgi.core -> "" + classPathElement.getGroupId() + ""/"" + classPathElement.getArtifactId() + ""/"" + classPathElement.getVersion());
+                    }
+                    continue;
+                }
+
+                getLog().debug(""Adding plugin dependency artifact: "" + classPathElement.getArtifactId()
+                                   + "" to classpath"");
+                path.add(classPathElement.getFile().toURI().toURL());
+            }
+        } catch (MalformedURLException e) {
+            throw new MojoExecutionException(""Error during setting up classpath"", e);
+        }
+
+    }",28
+7555,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:apache/james-project.git,https://github.com/apache/james-project/blob/fa24a096a5853459c3769a34ccc68feb91626bfa/mailbox/store/src/main/java/org/apache/james/mailbox/store/search/MessageSearches.java/#L624-L641,createFormat,"    private SimpleDateFormat createFormat(DateResolution dateResolution) {
+        switch (dateResolution) {
+        case Year:
+            return new SimpleDateFormat(""yyyy"");
+        case Month:
+            return new SimpleDateFormat(""yyyyMM"");
+        case Day:
+            return new SimpleDateFormat(""yyyyMMdd"");
+        case Hour:
+            return new SimpleDateFormat(""yyyyMMddhh"");
+        case Minute:
+            return new SimpleDateFormat(""yyyyMMddhhmm"");
+        case Second:
+            return new SimpleDateFormat(""yyyyMMddhhmmss"");
+        default:
+            return new SimpleDateFormat(""yyyyMMddhhmmssSSS"");
+        }
+    }",18
+14325,Phi-4,2026-07-10 19:02:03,long method,Java,git@github.com:uber/NullAway.git,https://github.com/uber/NullAway/blob/31a184261daaf05f3d353146f44e8e8f12fd7a4d/nullaway/src/main/java/com/uber/nullaway/handlers/RxNullabilityPropagator.java/#L287-L315,handleChainFromFilter,"  private void handleChainFromFilter(
+      StreamTypeRecord streamType,
+      MethodInvocationTree observableDotFilter,
+      Tree filterMethodOrLambda,
+      VisitorState state) {
+    MethodInvocationTree outerCallInChain = observableDotFilter;
+    if (outerCallInChain == null) {
+      return;
+    }
+    // Traverse the observable call chain out through any pass-through methods
+    do {
+      outerCallInChain = observableOuterCallInChain.get(outerCallInChain);
+      // Check for a map method (which might be a pass-through method or the first method after a
+      // pass-through chain)
+      MethodInvocationTree mapCallsite = observableOuterCallInChain.get(observableDotFilter);
+      if (observableCallToInnerMethodOrLambda.containsKey(outerCallInChain)) {
+        // Update mapToFilterMap
+        Symbol.MethodSymbol mapMethod = ASTHelpers.getSymbol(outerCallInChain);
+        if (streamType.isMapMethod(mapMethod)) {
+          MaplikeToFilterInstanceRecord record =
+              new MaplikeToFilterInstanceRecord(
+                  streamType.getMaplikeMethodRecord(mapMethod), filterMethodOrLambda);
+          mapToFilterMap.put(observableCallToInnerMethodOrLambda.get(outerCallInChain), record);
+        }
+      }
+    } while (outerCallInChain != null
+        && streamType.matchesType(ASTHelpers.getReceiverType(outerCallInChain), state)
+        && streamType.isPassthroughMethod(ASTHelpers.getSymbol(outerCallInChain)));
+  }",29
+3109,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:vmware/xenon.git,https://github.com/vmware/xenon/blob/b6fb48b745985af2efc59b7ee0e5e7d69a289fbc/xenon-common/src/main/java/com/vmware/xenon/common/OperationProcessingChain.java/#L345-L354,log,"    private void log(Operation op, OperationProcessingContext context, String msg, Level logLevel) {
+        String hostId = context.host != null ? context.host.getId() : """";
+        String path = op.getUri() != null ? op.getUri().getPath() : """";
+        Filter filter = this.filters.get(context.currentFilterPosition);
+        String filterName = filter != null ? filter.getClass().getSimpleName() : """";
+        String logMsg = String.format(""(host: %s, op %d %s %s) filter %s: %s"",
+                hostId, op.getId(), op.getAction(),  path, filterName, msg);
+        Level level = logLevel != null ? logLevel : Level.INFO;
+        Utils.log(getClass(), op.getUri().getPath(), level, logMsg);
+    }",10
+6124,Phi-4,2026-07-10 19:02:04,long method,Java,git@github.com:apache/hadoop-mapreduce.git,https://github.com/apache/hadoop-mapreduce/blob/307cb5b316e10defdbbc228d8cdcdb627191ea15/src/contrib/eclipse-plugin/src/java/org/apache/hadoop/eclipse/view/servers/ServerView.java/#L369-L410,getColumnText,"  public String getColumnText(Object element, int columnIndex) {
+    if (element instanceof HadoopServer) {
+      HadoopServer server = (HadoopServer) element;
+
+      switch (columnIndex) {
+        case 0:
+          return server.getLocationName();
+        case 1:
+          return server.getMasterHostName().toString();
+        case 2:
+          return server.getState();
+        case 3:
+          return """";
+      }
+    } else if (element instanceof HadoopJob) {
+      HadoopJob job = (HadoopJob) element;
+
+      switch (columnIndex) {
+        case 0:
+          return job.getJobID().toString();
+        case 1:
+          return """";
+        case 2:
+          return job.getState().toString();
+        case 3:
+          return job.getStatus();
+      }
+    } else if (element instanceof JarModule) {
+      JarModule jar = (JarModule) element;
+
+      switch (columnIndex) {
+        case 0:
+          return jar.toString();
+        case 1:
+          return ""Publishing jar to server.."";
+        case 2:
+          return """";
+      }
+    }
+
+    return null;
+  }",42

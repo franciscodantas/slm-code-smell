@@ -1,0 +1,212 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count
+14847,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:spring-projects/spring-data-examples.git,https://github.com/spring-projects/spring-data-examples/blob/ccae97890f85a3eaf8f4e05a1a07696e2b1e78a4/jpa/deferred/src/main/java/example/model/Customer223.java/#L8-L27,Customer223,"@Entity
+public class Customer223 {
+
+	@Id @GeneratedValue(strategy = GenerationType.AUTO) private long id;
+	private String firstName;
+	private String lastName;
+
+	protected Customer223() {}
+
+	public Customer223(String firstName, String lastName) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+	}
+
+	@Override
+	public String toString() {
+		return String.format(""Customer223[id=%d, firstName='%s', lastName='%s']"", id, firstName, lastName);
+	}
+
+}",20
+11339,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:apache/beam.git,https://github.com/apache/beam/blob/a956ff77a8448e5f2c12f6695fec608348b5ab60/sdks/java/io/cassandra/src/main/java/org/apache/beam/sdk/io/cassandra/CassandraIO.java/#L936-L957,Builder,"    @AutoValue.Builder
+    abstract static class Builder<T> {
+      abstract Builder<T> setHosts(List<String> hosts);
+
+      abstract Builder<T> setPort(Integer port);
+
+      abstract Builder<T> setKeyspace(String keyspace);
+
+      abstract Builder<T> setEntity(Class<T> entity);
+
+      abstract Builder<T> setUsername(String username);
+
+      abstract Builder<T> setPassword(String password);
+
+      abstract Builder<T> setLocalDc(String localDc);
+
+      abstract Builder<T> setConsistencyLevel(String consistencyLevel);
+
+      abstract Builder<T> setMutationType(MutationType mutationType);
+
+      abstract Write<T> build();
+    }",22
+1169,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:oracle/oci-java-sdk.git,https://github.com/oracle/oci-java-sdk/blob/76e9cecd7b309d9f12e5efe96c74167c66a98872/bmc-objectstorage/bmc-objectstorage-extensions/src/main/java/com/oracle/bmc/objectstorage/transfer/ProgressTrackingInputStreamFactory.java/#L95-L120,DuplicatableProgressTrackingInputStream,"    private final static class DuplicatableProgressTrackingInputStream
+            extends ProgressTrackingInputStream implements DuplicatableInputStream {
+
+        private DuplicatableProgressTrackingInputStream(
+                final InputStream source, final ProgressTracker progressTracker) {
+            super(source, progressTracker);
+
+            if (!(source instanceof DuplicatableInputStream)) {
+                throw new IllegalStateException(""Source MUST be a DuplicatableInputStream"");
+            }
+        }
+
+        /**
+         * The progress tracking input stream resulting from this call will re-use the progress tracker from the parent
+         * progress tracking input stream after resetting it, thus invalidating the progress tracked by the parent
+         * stream until now. To ensure correctness of the progress tracking functionality, do NOT read from the parent
+         * stream after duplicating from it.
+         * @return The duplicated progress tracking input stream.
+         */
+        @Override
+        public InputStream duplicate() {
+            return ProgressTrackingInputStreamFactory.create(
+                    ((DuplicatableInputStream) getSource()).duplicate(),
+                    getProgressTracker().reset());
+        }
+    }",26
+11348,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:apache/tomee.git,https://github.com/apache/tomee/blob/d21933b313aff812fe5188b57bf572a9ad649148/examples/webservice-inheritance/src/main/java/org/superbiz/inheritance/Tower.java/#L21-L50,Tower,"@Entity
+public class Tower extends Item {
+
+    private Fit fit;
+    private String tubing;
+
+    public static enum Fit {
+        Custom,
+        Exact,
+        Universal
+    }
+
+    public Fit getFit() {
+        return fit;
+    }
+
+    public void setFit(Fit fit) {
+        this.fit = fit;
+    }
+
+    public String getTubing() {
+        return tubing;
+    }
+
+    public void setTubing(String tubing) {
+        this.tubing = tubing;
+    }
+
+    ;
+}",30
+9556,Phi-4,2026-07-10 18:38:52,data class,Java,git@github.com:apache/activemq-artemis.git,https://github.com/apache/activemq-artemis/blob/5bd5c610195d6f4a3dd1ac28170727003f8a5a54/artemis-protocols/artemis-stomp-protocol/src/main/java/org/apache/activemq/artemis/core/protocol/stomp/StompFrame.java/#L158-L175,Header,"   public class Header {
+
+      public String key;
+      public String val;
+
+      public Header(String key, String val) {
+         this.key = key;
+         this.val = val;
+      }
+
+      public String getEncodedKey() {
+         return encode(key);
+      }
+
+      public String getEncodedValue() {
+         return encode(val);
+      }
+   }",18
+13529,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:apache/jena.git,https://github.com/apache/jena/blob/1cca775bbf0bb0fd3ee8ac55e31f0f30cdde3b77/jena-arq/src/main/java/org/apache/jena/sparql/util/IsoMatcher.java/#L113-L122,Cause,"    static class Cause {
+        final Tuple<Node> tuple ;
+        final Mapping     mapping ;
+
+        public Cause(Tuple<Node> tuple, Mapping mapping) {
+            super() ;
+            this.tuple = tuple ;
+            this.mapping = mapping ;
+        }
+    }",10
+4576,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:apache/incubator-druid.git,https://github.com/apache/incubator-druid/blob/8ca7cb4886dcaeeaaea3a06aceb9e6d50eeecab5/indexing-service/src/main/java/org/apache/druid/indexing/worker/WorkerHistoryItem.java/#L64-L89,TaskRemoval,"  class TaskRemoval implements WorkerHistoryItem
+  {
+    private final String taskId;
+
+    @JsonCreator
+    public TaskRemoval(
+        @JsonProperty(""taskId"") String taskId
+    )
+    {
+      this.taskId = taskId;
+    }
+
+    @JsonProperty
+    public String getTaskId()
+    {
+      return taskId;
+    }
+
+    @Override
+    public String toString()
+    {
+      return ""TaskRemoval{"" +
+             ""taskId='"" + taskId + '\'' +
+             '}';
+    }
+  }",26
+13438,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:apache/archiva.git,https://github.com/apache/archiva/blob/d1242030bf232c0d9b68e4402188ee261924bf4b/archiva-modules/archiva-web/archiva-rest/archiva-rest-api/src/main/java/org/apache/archiva/rest/api/model/ArtifactTransferRequest.java/#L29-L45,XmlRootElement,"@XmlRootElement( name = ""artifactTransferRequest"" )
+public class ArtifactTransferRequest
+    extends Artifact
+    implements Serializable
+{
+    private String targetRepositoryId;
+
+    public String getTargetRepositoryId()
+    {
+        return targetRepositoryId;
+    }
+
+    public void setTargetRepositoryId( String targetRepositoryId )
+    {
+        this.targetRepositoryId = targetRepositoryId;
+    }
+}",17
+13695,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:eclipse/che.git,https://github.com/eclipse/che/blob/c5498c2ac562cd8a2fc79a6bb0446d291f05a201/ide/che-core-ide-api/src/main/java/org/eclipse/che/ide/api/workspace/event/MachineStoppedEvent.java/#L19-L47,MachineStoppedEvent,"public class MachineStoppedEvent extends GwtEvent<MachineStoppedEvent.Handler> {
+
+  public static final Type<MachineStoppedEvent.Handler> TYPE = new Type<>();
+
+  private final MachineImpl machine;
+
+  public MachineStoppedEvent(MachineImpl machine) {
+    this.machine = machine;
+  }
+
+  /** Returns the stopped machine. */
+  public MachineImpl getMachine() {
+    return machine;
+  }
+
+  @Override
+  public Type<Handler> getAssociatedType() {
+    return TYPE;
+  }
+
+  @Override
+  protected void dispatch(Handler handler) {
+    handler.onMachineStopped(this);
+  }
+
+  public interface Handler extends EventHandler {
+    void onMachineStopped(MachineStoppedEvent event);
+  }
+}",29
+3896,Phi-4,2026-07-10 18:38:53,data class,Java,git@github.com:eclipse/jnosql.git,https://github.com/eclipse/jnosql/blob/9f03fa6ffe2dd4b538f7dbce424649aa4e484657/communication/diana-column/src/main/java/org/jnosql/diana/api/column/query/JsonObjects.java/#L28-L40,JsonObjects,"final class JsonObjects {
+
+    private static final Jsonb JSON = JsonbBuilder.create();
+
+    private JsonObjects() {
+    }
+
+    static List<Column> getColumns(JsonObject jsonObject) {
+        Map<String, Object> map = JSON.fromJson(jsonObject.toString(), Map.class);
+        return Columns.of(map);
+    }
+
+}",13

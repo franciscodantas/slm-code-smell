@@ -1,0 +1,394 @@
+Id,LLM,Date,Code Smell,Language,Project,URL,Method,Code,Line Count,Output,1° - Detection,1° - Evaluation,1° - Detected smell?,1° - Evaluator agrees?
+14771,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/cxf.git,https://github.com/apache/cxf/blob/6bf89e9c8804c8845ec4d38583dd33eea8256439/rt/rs/security/jose-parent/jose/src/main/java/org/apache/cxf/rs/security/jose/jwk/JwkUtils.java/#L448-L469,fromRSAPrivateKey,"    public static JsonWebKey fromRSAPrivateKey(RSAPrivateKey pk, String algo, String kid) {
+        JsonWebKey jwk = prepareRSAJwk(pk.getModulus(), algo, kid);
+        String encodedPrivateExponent = Base64UrlUtility.encode(pk.getPrivateExponent().toByteArray());
+        jwk.setProperty(JsonWebKey.RSA_PRIVATE_EXP, encodedPrivateExponent);
+        if (pk instanceof RSAPrivateCrtKey) {
+            RSAPrivateCrtKey pkCrt = (RSAPrivateCrtKey)pk;
+            jwk.setProperty(JsonWebKey.RSA_PUBLIC_EXP,
+                            Base64UrlUtility.encode(pkCrt.getPublicExponent().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_FACTOR,
+                            Base64UrlUtility.encode(pkCrt.getPrimeQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentP().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_SECOND_PRIME_CRT,
+                            Base64UrlUtility.encode(pkCrt.getPrimeExponentQ().toByteArray()));
+            jwk.setProperty(JsonWebKey.RSA_FIRST_CRT_COEFFICIENT,
+                            Base64UrlUtility.encode(pkCrt.getCrtCoefficient().toByteArray()));
+        }
+        // ""oth"" can be populated too if needed
+        return jwk;
+    }",22,"YES
+
+The method `fromRSAPrivateKey` appears to exhibit the Feature Envy code smell. It interacts heavily with the data and methods of the `RSAPrivateKey`, `RSAPrivateCrtKey`, and `Base64UrlUtility` classes, rather than focusing on its own class's responsibilities. The method is primarily concerned with extracting information from these other classes to construct a `JsonWebKey`. This suggests that the method might be better placed within or related more closely to the classes it interacts with, such as by moving it into the `RSAPrivateKey` or `Base64UrlUtility` class, or by redistributing responsibilities so that each class handles its own data more directly.","YES
+
+The method `fromRSAPrivateKey` appears to exhibit the Feature Envy code smell. It interacts heavily with the data and methods of the `RSAPrivateKey`, `RSAPrivateCrtKey`, and `Base64UrlUtility` classes, rather than focusing on its own class's responsibilities. The method is primarily concerned with extracting information from these other classes to construct a `JsonWebKey`. This suggests that the method might be better placed within or related more closely to the classes it interacts with, such as by moving it into the `RSAPrivateKey` or `Base64UrlUtility` class, or by redistributing responsibilities so that each class handles its own data more directly.","YES
+
+The previous analysis correctly identifies the Feature Envy code smell in the `fromRSAPrivateKey` method. This method primarily interacts with data from the `RSAPrivateKey`, `RSAPrivateCrtKey`, and `Base64UrlUtility` classes, rather than focusing on its own responsibilities. It extracts information from these other classes to construct a `JsonWebKey`.
+
+To refactor this code smell:
+
+1. **Move Method Responsibility**: Consider moving the method into the `RSAPrivateKey` or `RSAPrivateCrtKey` class if it makes sense for those classes to handle the conversion to `JsonWebKey`. This would align the method with the data it primarily manipulates.
+
+2. **Redistribute Responsibilities**: Alternatively, create a new class responsible for converting keys to JSON Web Keys (JWKs). This class could have methods that take an `RSAPrivateKey` as input and perform the conversion, thus encapsulating this functionality separately from the key classes themselves.
+
+3. **Utilize Helper Methods**: If moving the method is not feasible, consider creating helper methods within the `RSAPrivateKey` or `RSAPrivateCrtKey` classes that expose necessary data in a format suitable for JWK creation. This would reduce direct interaction with these classes' internals from outside.
+
+By refactoring in one of these ways, you can better adhere to principles like encapsulation and single responsibility, making the code more maintainable and understandable.",YES,YES
+3173,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/incubator-sentry.git,https://github.com/apache/incubator-sentry/blob/4643f988a5e0ce2b9749e6365edea3a16482de86/sentry-hdfs/sentry-hdfs-common/src/gen/thrift/gen-javabean/org/apache/sentry/hdfs/service/thrift/SentryHDFSService.java/#L1004-L1010,write,"      public void write(org.apache.thrift.protocol.TProtocol oprot, handle_hms_notification_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }",7,"YES
+
+The method `write` exhibits the Feature Envy code smell because it interacts more with the data of the `struct` parameter (an instance of `handle_hms_notification_result`) than with its own class. The primary responsibility of this method seems to be writing or serializing the `struct`, yet it is located in a different class, likely one associated with protocol handling (`TProtocol`). This suggests that the method would be more appropriately placed within the `handle_hms_notification_result` class itself, where it can directly access and manipulate its own data. By moving this method to the class of `handle_hms_notification_result`, we can better encapsulate the behavior related to serialization within the class that owns the data, thus adhering to the principle of cohesion.","YES
+
+The method `write` exhibits the Feature Envy code smell because it interacts more with the data of the `struct` parameter (an instance of `handle_hms_notification_result`) than with its own class. The primary responsibility of this method seems to be writing or serializing the `struct`, yet it is located in a different class, likely one associated with protocol handling (`TProtocol`). This suggests that the method would be more appropriately placed within the `handle_hms_notification_result` class itself, where it can directly access and manipulate its own data. By moving this method to the class of `handle_hms_notification_result`, we can better encapsulate the behavior related to serialization within the class that owns the data, thus adhering to the principle of cohesion.","YES
+
+The analysis provided by the previous agent correctly identifies the Feature Envy code smell in the `write` method. The method primarily interacts with the data of the `struct` parameter (an instance of `handle_hms_notification_result`) rather than its own class (`TProtocol`). It is responsible for serializing or writing out the structure, which indicates that its functionality is more closely related to the `handle_hms_notification_result` class.
+
+By moving this method to the `handle_hms_notification_result` class, we can improve cohesion. The class owning the data would then also own the responsibility of knowing how to serialize itself. This move adheres to object-oriented design principles by keeping data and behavior that operates on it within the same class, thus reducing dependencies on external classes for operations directly related to its state.
+
+In summary, the previous agent's identification of the Feature Envy code smell is justified, and their suggested refactoring approach—moving the method to the `handle_hms_notification_result` class—is appropriate.",YES,YES
+10762,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/fop.git,https://github.com/apache/fop/blob/caced35327f6b6d6eeac2a13543f3c458e902101/fop-core/src/main/java/org/apache/fop/fo/flow/Leader.java/#L72-L106,bind,"    public void bind(PropertyList pList) throws FOPException {
+        super.bind(pList);
+        alignmentAdjust = pList.get(PR_ALIGNMENT_ADJUST).getLength();
+        alignmentBaseline = pList.get(PR_ALIGNMENT_BASELINE).getEnum();
+        baselineShift = pList.get(PR_BASELINE_SHIFT).getLength();
+        dominantBaseline = pList.get(PR_DOMINANT_BASELINE).getEnum();
+        leaderAlignment = pList.get(PR_LEADER_ALIGNMENT).getEnum();
+        leaderLength = pList.get(PR_LEADER_LENGTH).getLengthRange();
+        leaderPattern = pList.get(PR_LEADER_PATTERN).getEnum();
+        leaderPatternWidth = pList.get(PR_LEADER_PATTERN_WIDTH).getLength();
+        // use default rule thickness as a default
+        ruleThickness = getPropertyMakerFor(PR_RULE_THICKNESS).make(pList).getLength();
+        switch(leaderPattern) {
+        case EN_SPACE:
+            // use Space
+            break;
+        case EN_RULE:
+            // the following properties only apply
+            // for leader-pattern = ""rule""
+            ruleStyle = pList.get(PR_RULE_STYLE).getEnum();
+            // use specified rule thickness to override default (established above)
+            ruleThickness = pList.get(PR_RULE_THICKNESS).getLength();
+            break;
+        case EN_DOTS:
+            break;
+        case EN_USECONTENT:
+            // use inline layout manager to create inline areas
+            // add the inline parent multiple times until leader full
+            break;
+        default:
+            throw new RuntimeException(""Invalid leader pattern: "" + leaderPattern);
+        }
+        // letterSpacing = pList.get(PR_LETTER_SPACING);
+        // textShadow = pList.get(PR_TEXT_SHADOW);
+    }",35,"YES
+
+The `bind` method exhibits the Feature Envy code smell because it interacts extensively with the `PropertyList` class (`pList`) to retrieve various properties. The method accesses numerous methods of `PropertyList`, such as `get()`, `getLength()`, `getEnum()`, and `getLengthRange()`. This indicates that the `bind` method is more interested in the data or behavior of the `PropertyList` class than its own containing class, which suggests a potential violation of encapsulation.
+
+To refactor this code smell:
+
+1. **Move Logic to PropertyList**: If it makes sense, consider moving some of these property retrieval methods into the class that contains `bind`. Create helper methods in that class that interact with `PropertyList` internally and provide the necessary data. This way, `bind` would only call its own class's methods.
+
+2. **Redistribute Responsibilities**: Evaluate if some responsibilities should be moved to another class or if new classes should be introduced to better encapsulate behavior related to these properties. For example, a dedicated handler for leader patterns could manage the logic associated with different cases (`EN_SPACE`, `EN_RULE`, etc.).
+
+3. **Create a Data Access Object (DAO)**: If `PropertyList` is central to many operations, consider creating a DAO or similar pattern that encapsulates interactions with `PropertyList`. This would allow `bind` and other methods to interact with the properties through this intermediary, reducing direct dependencies.
+
+By applying these strategies, you can reduce the method's dependency on another class and improve the overall design of the code.","YES
+
+The `bind` method exhibits the Feature Envy code smell because it interacts extensively with the `PropertyList` class (`pList`) to retrieve various properties. The method accesses numerous methods of `PropertyList`, such as `get()`, `getLength()`, `getEnum()`, and `getLengthRange()`. This indicates that the `bind` method is more interested in the data or behavior of the `PropertyList` class than its own containing class, which suggests a potential violation of encapsulation.
+
+To refactor this code smell:
+
+1. **Move Logic to PropertyList**: If it makes sense, consider moving some of these property retrieval methods into the class that contains `bind`. Create helper methods in that class that interact with `PropertyList` internally and provide the necessary data. This way, `bind` would only call its own class's methods.
+
+2. **Redistribute Responsibilities**: Evaluate if some responsibilities should be moved to another class or if new classes should be introduced to better encapsulate behavior related to these properties. For example, a dedicated handler for leader patterns could manage the logic associated with different cases (`EN_SPACE`, `EN_RULE`, etc.).
+
+3. **Create a Data Access Object (DAO)**: If `PropertyList` is central to many operations, consider creating a DAO or similar pattern that encapsulates interactions with `PropertyList`. This would allow `bind` and other methods to interact with the properties through this intermediary, reducing direct dependencies.
+
+By applying these strategies, you can reduce the method's dependency on another class and improve the overall design of the code.","YES
+
+The previous analysis correctly identifies that the `bind` method exhibits the Feature Envy code smell. Here’s why:
+
+1. **High Interaction with Another Class**: The method heavily interacts with the `PropertyList` class by calling its methods like `get()`, `getLength()`, `getEnum()`, and `getLengthRange()` multiple times to retrieve various properties. This suggests that the logic within `bind` is more concerned with the data or behavior of `PropertyList` than with the responsibilities of its own containing class.
+
+2. **Encapsulation Concerns**: The method’s reliance on another class for data retrieval indicates a potential violation of encapsulation principles. Ideally, a method should primarily interact with its own class's data and methods to maintain cohesion within that class.
+
+3. **Refactoring Suggestions**:
+   - **Move Logic to the Containing Class**: Consider moving some logic related to property retrieval into helper methods within the containing class of `bind`. This would encapsulate the interaction with `PropertyList` within these helper methods, allowing `bind` to call its own class's methods.
+   
+   - **Redistribute Responsibilities**: Evaluate if responsibilities can be distributed differently. For instance, creating a dedicated handler or service for managing leader patterns could centralize the logic associated with different cases (`EN_SPACE`, `EN_RULE`, etc.), reducing the complexity within `bind`.
+   
+   - **Use of Data Access Object (DAO)**: Introducing a DAO pattern to manage interactions with `PropertyList` can encapsulate these interactions, allowing `bind` and other methods to interact through this intermediary. This would reduce direct dependencies on `PropertyList`.
+
+Overall, the analysis is justified in identifying Feature Envy and providing appropriate refactoring strategies to improve code design by enhancing cohesion and reducing coupling between classes.",YES,YES
+8254,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/commons-net.git,https://github.com/apache/commons-net/blob/fb7aae4c64f7d2bf6dced00c49c3ffc428b2d572/src/main/java/org/apache/commons/net/discard/DiscardUDPClient.java/#L63-L71,send,"    public void send(byte[] data, int length, InetAddress host, int port)
+    throws IOException
+    {
+        _sendPacket.setData(data);
+        _sendPacket.setLength(length);
+        _sendPacket.setAddress(host);
+        _sendPacket.setPort(port);
+        _socket_.send(_sendPacket);
+    }",9,"YES
+
+The method `send` exhibits the Feature Envy code smell because it primarily interacts with the fields or methods of another class (`_sendPacket`) rather than its own class. The operations within the method, such as setting data, length, address, and port, are all performed on `_sendPacket`, indicating that this method is more interested in manipulating `_sendPacket`'s state rather than its own class's responsibilities. This suggests that `send` might be better suited to reside within the `_sendPacket` class or a related class where it can directly manipulate these properties without needing to access them through another object.","YES
+
+The method `send` exhibits the Feature Envy code smell because it primarily interacts with the fields or methods of another class (`_sendPacket`) rather than its own class. The operations within the method, such as setting data, length, address, and port, are all performed on `_sendPacket`, indicating that this method is more interested in manipulating `_sendPacket`'s state rather than its own class's responsibilities. This suggests that `send` might be better suited to reside within the `_sendPacket` class or a related class where it can directly manipulate these properties without needing to access them through another object.","YES
+
+The previous analysis correctly identifies a Feature Envy code smell in the `send` method. Here’s why:
+
+1. **Interaction with Another Class**: The `send` method primarily interacts with the `_sendPacket` object by calling its methods (`setData`, `setLength`, `setAddress`, and `setPort`). This indicates that the primary responsibility of this method is to manipulate the state of `_sendPacket`.
+
+2. **Limited Self-Interest**: The method does little in terms of interacting with or manipulating data within its own class, except for calling `_socket_.send(_sendPacket)`. Most of its logic revolves around setting up the `_sendPacket` object.
+
+3. **Refactoring Suggestion**: To address this code smell, you could consider moving the `send` method to the `_sendPacket` class or creating a new method within `_sendPacket` that encapsulates this behavior. This would make it more cohesive and ensure that the logic related to setting up and sending the packet is contained within the same class.
+
+By refactoring in this way, you improve code organization by aligning methods with the data they primarily manipulate, thus adhering to principles of object-oriented design like cohesion and encapsulation.",YES,YES
+1807,phi4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/xtext-idea.git,https://github.com/eclipse/xtext-idea/blob/3aa1424ae35f1942dd7c3a457057006f9131de5e/org.eclipse.xtext.core.idea.tests/src-gen/org/eclipse/xtext/parser/assignments/idea/highlighting/AssignmentsTestLanguageBaseColorSettingsPage.java/#L13-L16,getDisplayName,"	@Override
+	public String getDisplayName() {
+		return AssignmentsTestLanguageLanguage.INSTANCE.getDisplayName();
+	}",4,"YES
+
+The method `getDisplayName()` exhibits the Feature Envy smell because it primarily interacts with data from another class (`AssignmentsTestLanguageLanguage.INSTANCE`) rather than its own. The method is fetching a display name from an instance of another class, indicating that the responsibility for providing this information might be better placed within the `AssignmentsTestLanguageLanguage` class itself or through a more appropriate design pattern. This could involve moving the method to `AssignmentsTestLanguageLanguage` or creating a utility method there that can be called by other classes as needed.","YES
+
+The method `getDisplayName()` exhibits the Feature Envy smell because it primarily interacts with data from another class (`AssignmentsTestLanguageLanguage.INSTANCE`) rather than its own. The method is fetching a display name from an instance of another class, indicating that the responsibility for providing this information might be better placed within the `AssignmentsTestLanguageLanguage` class itself or through a more appropriate design pattern. This could involve moving the method to `AssignmentsTestLanguageLanguage` or creating a utility method there that can be called by other classes as needed.","YES
+
+The previous analysis correctly identifies a Feature Envy smell in the `getDisplayName()` method. This method primarily interacts with data from another class (`AssignmentsTestLanguageLanguage.INSTANCE`) rather than its own. It simply retrieves a display name from an instance of another class, which suggests that this responsibility might be better placed within the `AssignmentsTestLanguageLanguage` class itself.
+
+To refactor and resolve this code smell, you could consider one or more of the following approaches:
+
+1. **Move Method**: If appropriate, move the `getDisplayName()` method to the `AssignmentsTestLanguageLanguage` class. This would make it a static method in that class if no instance-specific data is required.
+
+2. **Utility Method**: Create a utility method within the `AssignmentsTestLanguageLanguage` class that provides access to the display name. Other classes can then call this utility method, which centralizes the responsibility.
+
+3. **Design Pattern**: Consider using design patterns such as Factory or Strategy if there's a more complex logic behind obtaining the display name, although for simple retrieval, moving the method might suffice.
+
+By applying one of these refactoring strategies, you align responsibilities with the class that owns the data, thereby reducing Feature Envy and improving code maintainability.",YES,YES
+10776,phi4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/xtext-extras.git,https://github.com/eclipse/xtext-extras/blob/5634c291880cd46fe2f8e9a47e48ef88b85e8bda/org.eclipse.xtext.xbase/src-gen/org/eclipse/xtext/xbase/annotations/parser/antlr/internal/InternalXbaseWithAnnotationsParser.java/#L22612-L22671,specialStateTransition,"        public int specialStateTransition(int s, IntStream _input) throws NoViableAltException {
+            TokenStream input = (TokenStream)_input;
+        	int _s = s;
+            switch ( s ) {
+                    case 0 : 
+                        int LA60_0 = input.LA(1);
+
+                         
+                        int index60_0 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (LA60_0==RULE_ID) ) {s = 1;}
+
+                        else if ( (LA60_0==14) ) {s = 2;}
+
+                        else if ( (LA60_0==39) && (synpred33_InternalXbaseWithAnnotations())) {s = 3;}
+
+                        else if ( ((LA60_0>=RULE_STRING && LA60_0<=RULE_DECIMAL)||(LA60_0>=18 && LA60_0<=19)||LA60_0==26||(LA60_0>=42 && LA60_0<=43)||LA60_0==48||LA60_0==55||LA60_0==59||LA60_0==61||(LA60_0>=65 && LA60_0<=67)||(LA60_0>=70 && LA60_0<=82)||LA60_0==84) ) {s = 4;}
+
+                         
+                        input.seek(index60_0);
+                        if ( s>=0 ) return s;
+                        break;
+                    case 1 : 
+                        int LA60_1 = input.LA(1);
+
+                         
+                        int index60_1 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (synpred33_InternalXbaseWithAnnotations()) ) {s = 3;}
+
+                        else if ( (true) ) {s = 4;}
+
+                         
+                        input.seek(index60_1);
+                        if ( s>=0 ) return s;
+                        break;
+                    case 2 : 
+                        int LA60_2 = input.LA(1);
+
+                         
+                        int index60_2 = input.index();
+                        input.rewind();
+                        s = -1;
+                        if ( (synpred33_InternalXbaseWithAnnotations()) ) {s = 3;}
+
+                        else if ( (true) ) {s = 4;}
+
+                         
+                        input.seek(index60_2);
+                        if ( s>=0 ) return s;
+                        break;
+            }
+            if (state.backtracking>0) {state.failed=true; return -1;}
+            NoViableAltException nvae =
+                new NoViableAltException(getDescription(), 60, _s, input);
+            error(nvae);
+            throw nvae;
+        }",60,"YES
+
+The method `specialStateTransition` exhibits the Feature Envy code smell. This is because it interacts more frequently with the data or methods of the `TokenStream` class (referred to as `_input`) than with those of its own containing class. The method heavily relies on the `LA1`, `index()`, and `rewind()` methods from the `TokenStream` instance, indicating that it is more interested in the behavior and data of the `TokenStream` class rather than its own class's responsibilities. This suggests a stronger coupling with the `TokenStream` class, which is characteristic of Feature Envy. To refactor this, you could consider moving the method to the `TokenStream` class or redistributing responsibilities between classes to better align methods with the data they operate on.","YES
+
+The method `specialStateTransition` exhibits the Feature Envy code smell. This is because it interacts more frequently with the data or methods of the `TokenStream` class (referred to as `_input`) than with those of its own containing class. The method heavily relies on the `LA1`, `index()`, and `rewind()` methods from the `TokenStream` instance, indicating that it is more interested in the behavior and data of the `TokenStream` class rather than its own class's responsibilities. This suggests a stronger coupling with the `TokenStream` class, which is characteristic of Feature Envy. To refactor this, you could consider moving the method to the `TokenStream` class or redistributing responsibilities between classes to better align methods with the data they operate on.","YES
+
+The previous agent's analysis correctly identifies the Feature Envy code smell in the `specialStateTransition` method. The method primarily interacts with the `TokenStream` class by using its methods such as `LA1`, `index()`, and `rewind()`. This indicates that the method is more concerned with the data and behavior of the `TokenStream` than with its own containing class.
+
+The heavy reliance on `TokenStream` suggests that the method might be better suited within the `TokenStream` class itself, as it operates extensively on its data. This misalignment between where a method is defined and where it primarily interacts or manipulates data is characteristic of Feature Envy.
+
+To refactor this code smell, consider moving the `specialStateTransition` method to the `TokenStream` class or redistributing responsibilities so that methods are more closely aligned with the data they manipulate. This would reduce coupling between classes and improve cohesion within each class.",YES,YES
+9334,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/asterixdb.git,https://github.com/apache/asterixdb/blob/223d13a06c4a4a58408aeac19674ac1f36f5ff35/hyracks-fullstack/hyracks/hyracks-storage-am-lsm-rtree/src/main/java/org/apache/hyracks/storage/am/lsm/rtree/dataflow/LSMRTreeWithAntiMatterLocalResource.java/#L96-L109,createInstance,"    @Override
+    public ILSMIndex createInstance(INCServiceContext serviceCtx) throws HyracksDataException {
+        IIOManager ioManager = serviceCtx.getIoManager();
+        FileReference file = ioManager.resolve(path);
+        List<IVirtualBufferCache> virtualBufferCaches = vbcProvider.getVirtualBufferCaches(serviceCtx, file);
+        ioOpCallbackFactory.initialize(serviceCtx, this);
+        return LSMRTreeUtils.createLSMTreeWithAntiMatterTuples(ioManager, virtualBufferCaches, file,
+                storageManager.getBufferCache(serviceCtx), typeTraits, cmpFactories, btreeCmpFactories,
+                valueProviderFactories, rtreePolicyType,
+                mergePolicyFactory.createMergePolicy(mergePolicyProperties, serviceCtx),
+                opTrackerProvider.getOperationTracker(serviceCtx, this), ioSchedulerProvider.getIoScheduler(serviceCtx),
+                ioOpCallbackFactory, linearizeCmpFactory, rtreeFields, filterTypeTraits, filterCmpFactories,
+                filterFields, durable, isPointMBR, metadataPageManagerFactory);
+    }",14,"YES
+
+The method `createInstance` exhibits the Feature Envy smell. It interacts more with the data or methods of other classes than its own class (the one containing this method). Specifically, it uses many parameters from `serviceCtx`, such as `ioManager`, and various providers like `vbcProvider`, `storageManager`, `mergePolicyFactory`, etc., to create an instance of `LSMRTreeUtils.createLSMTreeWithAntiMatterTuples`. The method seems more interested in the responsibilities and data encapsulated by these other classes rather than its own class. This indicates that the method might be better suited within one or more of those external classes, such as `serviceCtx` or a new class dedicated to handling this specific creation logic. Refactoring could involve moving the method to a class where it interacts most frequently, like creating a factory class for LSM tree instances that encapsulates all these dependencies and responsibilities.","YES
+
+The method `createInstance` exhibits the Feature Envy smell. It interacts more with the data or methods of other classes than its own class (the one containing this method). Specifically, it uses many parameters from `serviceCtx`, such as `ioManager`, and various providers like `vbcProvider`, `storageManager`, `mergePolicyFactory`, etc., to create an instance of `LSMRTreeUtils.createLSMTreeWithAntiMatterTuples`. The method seems more interested in the responsibilities and data encapsulated by these other classes rather than its own class. This indicates that the method might be better suited within one or more of those external classes, such as `serviceCtx` or a new class dedicated to handling this specific creation logic. Refactoring could involve moving the method to a class where it interacts most frequently, like creating a factory class for LSM tree instances that encapsulates all these dependencies and responsibilities.","YES
+
+The analysis provided by the previous agent correctly identifies the Feature Envy smell in the `createInstance` method. This method indeed interacts more extensively with data and methods from other classes than those of its own class. Here are some key points that justify this detection:
+
+1. **Dependencies on External Classes**: The method heavily relies on external objects such as `serviceCtx`, `vbcProvider`, `storageManager`, `mergePolicyFactory`, etc., which indicates that it is more interested in the data and behavior provided by these classes.
+
+2. **Parameter Usage**: Many parameters from `serviceCtx` are being extracted and used within the method, suggesting a strong coupling with this context class rather than its own class.
+
+3. **Creation Logic**: The core functionality of creating an instance using `LSMRTreeUtils.createLSMTreeWithAntiMatterTuples` involves numerous dependencies that are external to the containing class, further indicating that this logic might belong elsewhere.
+
+4. **Potential Refactoring**: Moving the method to a more appropriate location, such as within a dedicated factory class for creating LSM tree instances, would align better with its responsibilities and interactions. This refactoring would encapsulate all related dependencies and creation logic in one place, reducing coupling and improving cohesion.
+
+Overall, the previous agent's detection of Feature Envy is justified, and their suggested approach to refactor by relocating the method or redistributing responsibilities is appropriate.",YES,YES
+9355,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/phoenix.git,https://github.com/apache/phoenix/blob/69e5bb0b304a53967cef40b2a4cfc66e69ecaa51/phoenix-core/src/main/java/org/apache/phoenix/hbase/index/write/IndexWriter.java/#L87-L100,getFailurePolicy,"  public static IndexFailurePolicy getFailurePolicy(RegionCoprocessorEnvironment env)
+      throws IOException {
+    Configuration conf = env.getConfiguration();
+    try {
+      IndexFailurePolicy committer =
+          conf.getClass(INDEX_FAILURE_POLICY_CONF_KEY, PhoenixIndexFailurePolicy.class,
+            IndexFailurePolicy.class).newInstance();
+      return committer;
+    } catch (InstantiationException e) {
+      throw new IOException(e);
+    } catch (IllegalAccessException e) {
+      throw new IOException(e);
+    }
+  }",14,"YES
+
+The method `getFailurePolicy` interacts more frequently with the data or methods of the `Configuration` class (through `env.getConfiguration()`) than with its own class. It primarily uses the configuration to determine which implementation of `IndexFailurePolicy` to instantiate and return. This suggests that the logic is more interested in the `Configuration` class rather than where it currently resides, indicating a Feature Envy smell.
+
+To refactor this, you could move the method to the `RegionCoprocessorEnvironment` or another relevant class that handles configuration-related responsibilities. Alternatively, you might introduce a new class responsible for managing failure policies and delegate the responsibility of creating these policies from there.","YES
+
+The method `getFailurePolicy` interacts more frequently with the data or methods of the `Configuration` class (through `env.getConfiguration()`) than with its own class. It primarily uses the configuration to determine which implementation of `IndexFailurePolicy` to instantiate and return. This suggests that the logic is more interested in the `Configuration` class rather than where it currently resides, indicating a Feature Envy smell.
+
+To refactor this, you could move the method to the `RegionCoprocessorEnvironment` or another relevant class that handles configuration-related responsibilities. Alternatively, you might introduce a new class responsible for managing failure policies and delegate the responsibility of creating these policies from there.","YES
+
+The previous analysis correctly identifies a Feature Envy code smell in the `getFailurePolicy` method. The method primarily interacts with data and methods from the `Configuration` class via the `env.getConfiguration()` call. It uses this configuration to determine which implementation of `IndexFailurePolicy` should be instantiated, suggesting that its primary concern is with the configuration rather than any logic or responsibilities belonging to its current class.
+
+To refactor:
+
+1. **Move Method**: Consider moving the method to a more appropriate class such as `RegionCoprocessorEnvironment` if it makes sense for this class to handle failure policy instantiation based on configuration. This would align the method's responsibilities with the class that provides the necessary data (`Configuration`).
+
+2. **Create a New Class**: Alternatively, create a new utility or factory class dedicated to handling the creation of `IndexFailurePolicy` instances. This class could encapsulate all logic related to determining and instantiating failure policies based on configuration settings.
+
+Both approaches aim to relocate the method closer to the data it frequently interacts with, thereby reducing Feature Envy and improving code organization and maintainability.",YES,YES
+3063,phi4,2026-07-10,Feature Envy,Java,git@github.com:apache/tinkerpop.git,https://github.com/apache/tinkerpop/blob/7d9df0f0acf08f9e675ca7b337fc5e0243c09b53/gremlin-core/src/main/java/org/apache/tinkerpop/gremlin/process/traversal/util/TraversalUtil.java/#L99-L103,applyAll,"    public static final <S, E> Iterator<E> applyAll(final S start, final Traversal.Admin<S, E> traversal) {
+        traversal.reset();
+        traversal.addStart(traversal.getTraverserGenerator().generate(start, traversal.getStartStep(), 1l));
+        return traversal; // flatMap
+    }",5,"YES
+
+The method `applyAll` interacts more frequently with the data and methods of the `Traversal.Admin<S, E>` class than with its own class. It calls multiple methods (`reset`, `addStart`, `getTraverserGenerator`, `generate`, `getStartStep`) on the `traversal` object, indicating that it is more interested in the operations provided by the `Traversal.Admin<S, E>` class rather than performing its own logic. This suggests a Feature Envy smell because the method could be better placed within or associated more closely with the `Traversal.Admin<S, E>` class to align responsibilities and reduce cross-class dependencies.","YES
+
+The method `applyAll` interacts more frequently with the data and methods of the `Traversal.Admin<S, E>` class than with its own class. It calls multiple methods (`reset`, `addStart`, `getTraverserGenerator`, `generate`, `getStartStep`) on the `traversal` object, indicating that it is more interested in the operations provided by the `Traversal.Admin<S, E>` class rather than performing its own logic. This suggests a Feature Envy smell because the method could be better placed within or associated more closely with the `Traversal.Admin<S, E>` class to align responsibilities and reduce cross-class dependencies.","YES
+
+The detection of the Feature Envy code smell in this case is justified. The method `applyAll` primarily interacts with the methods and data of the `Traversal.Admin<S, E>` class rather than its own logic or data. It calls several methods on the `traversal` object (`reset`, `addStart`, `getTraverserGenerator`, `generate`, `getStartStep`), indicating that it relies heavily on the functionality provided by the `Traversal.Admin<S, E>` class.
+
+This behavior suggests that `applyAll` is more concerned with the operations of `Traversal.Admin<S, E>` than its own responsibilities. To refactor this and address the Feature Envy smell, you could consider moving the method to be a member of the `Traversal.Admin<S, E>` class or making it an inner function within that class. This would align the method's responsibilities more closely with the data and operations it is most interested in, reducing cross-class dependencies and improving cohesion.
+
+Alternatively, if `applyAll` needs to remain static for some reason, you could refactor by creating a new method within the `Traversal.Admin<S, E>` class that encapsulates this behavior. This would keep related functionality together and maintain better organization of responsibilities.",YES,YES
+6853,phi4,2026-07-10,Feature Envy,Java,git@github.com:eclipse/che.git,https://github.com/eclipse/che/blob/c5498c2ac562cd8a2fc79a6bb0446d291f05a201/wsagent/che-core-api-languageserver/src/main/java/org/eclipse/che/api/languageserver/InitializeParamsProvider.java/#L73-L114,get,"  InitializeParams get(String id) throws LanguageServerException {
+    InitializeParams initializeParams = new InitializeParams();
+    LOG.debug(""Initialize params constructing: started"");
+
+    Boolean locality = localityRegistry.get(id);
+    LOG.debug(""Locality: {}"", locality);
+
+    Integer processId = locality ? ProcessIdProvider.get() : null;
+    initializeParams.setProcessId(processId);
+    LOG.debug(""Process id: {}"", processId);
+
+    String projectsRoot = projectsRootRegistry.getOrNull(id);
+
+    String rootPath;
+    if (projectsRoot != null) {
+      rootPath = projectsRoot;
+    } else {
+      rootPath = Paths.get(rootUri).toAbsolutePath().toString();
+    }
+    initializeParams.setRootPath(rootPath);
+    LOG.debug(""Root path: {}"", rootPath);
+
+    String rootUri;
+    if (projectsRoot != null) {
+      rootUri = Paths.get(projectsRoot).toUri().toString();
+    } else {
+      rootUri = this.rootUri.toString();
+    }
+    initializeParams.setRootUri(rootUri);
+    LOG.debug(""Root URI: {}"", rootUri);
+
+    ClientCapabilities capabilities = ClientCapabilitiesProvider.get();
+    initializeParams.setCapabilities(capabilities);
+    LOG.debug(""Client capabilities: {}"", capabilities);
+
+    String clientName = ClientCapabilitiesProvider.CLIENT_NAME;
+    initializeParams.setClientName(clientName);
+    LOG.debug(""Client name: {}"", clientName);
+
+    LOG.debug(""Initialize params constructing: finished"");
+    return initializeParams;
+  }",42,"YES
+
+The method `get(String id)` exhibits the Feature Envy smell because it interacts more frequently with data or methods from other classes than its own class. Specifically:
+
+1. **LocalityRegistry**: It uses `localityRegistry.get(id)` to determine locality, which is external to this method's containing class.
+2. **ProcessIdProvider**: It calls `ProcessIdProvider.get()` based on the locality result, another external dependency.
+3. **ProjectsRootRegistry**: It retrieves a project root using `projectsRootRegistry.getOrNull(id)`.
+4. **ClientCapabilitiesProvider**: It fetches client capabilities and name via `ClientCapabilitiesProvider.get()` and `ClientCapabilitiesProvider.CLIENT_NAME`.
+
+These interactions suggest that the method is more interested in data or behavior from these other classes than its own, indicating Feature Envy. Refactoring could involve moving this method to a class where these dependencies are naturally managed or redistributing responsibilities to better align with class boundaries.","YES
+
+The method `get(String id)` exhibits the Feature Envy smell because it interacts more frequently with data or methods from other classes than its own class. Specifically:
+
+1. **LocalityRegistry**: It uses `localityRegistry.get(id)` to determine locality, which is external to this method's containing class.
+2. **ProcessIdProvider**: It calls `ProcessIdProvider.get()` based on the locality result, another external dependency.
+3. **ProjectsRootRegistry**: It retrieves a project root using `projectsRootRegistry.getOrNull(id)`.
+4. **ClientCapabilitiesProvider**: It fetches client capabilities and name via `ClientCapabilitiesProvider.get()` and `ClientCapabilitiesProvider.CLIENT_NAME`.
+
+These interactions suggest that the method is more interested in data or behavior from these other classes than its own, indicating Feature Envy. Refactoring could involve moving this method to a class where these dependencies are naturally managed or redistributing responsibilities to better align with class boundaries.","YES
+
+The analysis correctly identifies the Feature Envy smell in the `get(String id)` method. This method primarily interacts with external classes and their methods rather than its own class, which is a hallmark of Feature Envy. Here’s why the detection is justified:
+
+1. **External Dependencies**: The method heavily relies on several other classes:
+   - It uses `localityRegistry.get(id)`, `ProcessIdProvider.get()`, `projectsRootRegistry.getOrNull(id)`, and `ClientCapabilitiesProvider` methods.
+   - These dependencies suggest that the method's logic is more aligned with these external classes than its own.
+
+2. **Limited Own Class Interaction**: The method does not perform any significant operations on data or methods belonging to its own class, except for constructing an `InitializeParams` object and setting its fields.
+
+3. **Refactoring Options**:
+   - **Move the Method**: Consider moving this method to a class that naturally manages these dependencies, such as a service or manager class.
+   - **Redistribute Responsibilities**: Alternatively, refactor by creating helper methods in the classes where these dependencies are defined, allowing them to handle parts of the logic.
+
+Overall, the detection is accurate and aligns with the characteristics of Feature Envy. The method should be refactored to improve cohesion within its own class or better distribute responsibilities among related classes.",YES,YES
